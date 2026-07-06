@@ -1,0 +1,19 @@
+`include "constants.vams"
+`include "disciplines.vams"
+
+module MEM1T1R(WL, BL, SL);
+    inout WL, BL, SL;
+    electrical WL, BL, SL;
+
+    parameter real Ron = 10k;
+    parameter real Roff = 1e6;
+    parameter real InitialState = 0.5;
+    parameter real Wsel = 1u;
+    parameter real Lsel = 90n;
+
+    analog begin
+        // TODO: Replace this gate-weighted conductance with a real selector device
+        // and a proper embedded MEM compact model instance.
+        I(BL, SL) <+ transition(V(WL) > 0.6 ? V(BL, SL) / (Ron * InitialState + Roff * (1.0 - InitialState)) : 0.0, 0.0, 1n);
+    end
+endmodule

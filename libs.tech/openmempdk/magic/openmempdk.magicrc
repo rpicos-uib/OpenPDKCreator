@@ -1,0 +1,8 @@
+# OpenMemPDK Magic startup file
+tech load openmempdk
+box 0 0 0 0
+snap internal
+grid 0.05um
+
+# TODO: Add display, extraction, and CIF/GDS preferences once the layout flow
+# is exercised with real mask export requirements.

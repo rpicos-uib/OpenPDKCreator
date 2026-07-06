@@ -1,0 +1,8 @@
+* OpenMemPDK MEMSER primitive
+* TODO: Replace the equivalent abstraction with generated explicit instances for arbitrary N.
+.subckt MEMSER TE BE PARAMS: N=2 Pitch=0.2u Orientation=VERTICAL Ron=10k Roff=1Meg InitialState=0.5
+.param Req_on = {N * Ron}
+.param Req_off = {N * Roff}
+.param x = {limit(InitialState, 0.0, 1.0)}
+G_SER TE BE VALUE = { V(TE,BE) / (Req_on * x + Req_off * (1 - x)) }
+.ends MEMSER

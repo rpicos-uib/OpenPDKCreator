@@ -1,0 +1,8 @@
+library(openmempdk_memanti_placeholder) {
+  delay_model : table_lookup;
+  cell(MEMANTI) {
+    area : 2.0;
+    pin(TE) { direction : inout; }
+    pin(BE) { direction : inout; }
+  }
+}

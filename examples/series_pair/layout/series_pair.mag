@@ -1,0 +1,14 @@
+magic
+tech openmempdk
+timestamp 0
+<< M1 >>
+rect 0 0 20 60
+<< MEMOX >>
+rect 5 10 15 20
+rect 5 40 15 50
+<< M2 >>
+rect 20 0 40 60
+<< TEXT >>
+rlabel M2 22 46 34 54 0 TOP
+rlabel M1 2 6 14 14 0 BOT
+<< end >>

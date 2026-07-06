@@ -1,0 +1,8 @@
+* OpenMemPDK SS compact-model placeholder
+* TODO: Replace synthetic slow-corner values with fitted slow-corner data.
+
+.subckt MEM_MODEL_TE_BE TE BE PARAMS: Ron=12k Roff=1.2Meg Vset=1.1 Vreset=-1.1 Ton=15n Toff=20n InitialState=0.5 Temperature=300 Area=1.0
+.param x0 = {InitialState}
+.func gmem(x) = {1/(Ron*x + Roff*(1-x))}
+Gmem TE BE VALUE = { V(TE,BE) * gmem(limit(x0, 0.0, 1.0)) * Area }
+.ends MEM_MODEL_TE_BE

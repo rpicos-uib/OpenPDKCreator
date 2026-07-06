@@ -1,0 +1,7 @@
+# OpenMemPDK layer map
+M1      1   0
+MEMOX   10  0
+M2      2   0
+MEMVIA  20  0
+PIN     30  0
+TEXT    31  0

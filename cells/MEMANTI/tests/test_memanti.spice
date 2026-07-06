@@ -1,0 +1,10 @@
+* Smoke test for MEMANTI primitive
+.include "../../../models/tt/mem.spice"
+.include "../spice/memanti.spice"
+
+VTOP top 0 0.5
+VBOT bot 0 0
+X1 top bot MEMANTI InitialState=0.6
+
+.op
+.end

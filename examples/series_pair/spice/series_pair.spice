@@ -1,0 +1,11 @@
+* series_pair example for OpenMemPDK
+.include "../../../models/tt/mem.spice"
+.include "../../../cells/MEMSER/spice/memser.spice"
+
+VTOP top 0 0
+VBOT bot 0 0
+XSTACK top bot MEMSER N=2 Pitch=0.2u Orientation=VERTICAL
+
+.dc VTOP 0 2.0 0.05
+.print dc I(VTOP)
+.end

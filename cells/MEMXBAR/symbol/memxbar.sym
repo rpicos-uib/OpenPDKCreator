@@ -1,0 +1,9 @@
+v {xschem placeholder symbol}
+G {}
+K {type=subcircuit
+format="@name @pinlist @symname Rows=@Rows Columns=@Columns PitchX=@PitchX PitchY=@PitchY LineWidth=@LineWidth SelectorPresent=@SelectorPresent"
+template="name=XXBAR Rows=8 Columns=8 PitchX=0.4u PitchY=0.4u LineWidth=0.1u SelectorPresent=0"}
+T {MEMXBAR} 12 -5 0 0 0.35 0.35 {}
+B 5 15 -25 85 25 {name=BODY}
+P 4 0 10 -20 10 {name=WL_BUS dir=input}
+P 4 0 -10 -20 -10 {name=BL_BUS dir=input}

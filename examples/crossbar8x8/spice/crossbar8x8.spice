@@ -1,0 +1,9 @@
+* crossbar8x8 example for OpenMemPDK
+.include "../../../cells/MEMXBAR/spice/memxbar.spice"
+
+XARRAY wl0 wl1 wl2 wl3 wl4 wl5 wl6 wl7 bl0 bl1 bl2 bl3 bl4 bl5 bl6 bl7 MEMXBAR \
++ Rows=8 Columns=8 PitchX=0.4u PitchY=0.4u LineWidth=0.1u SelectorPresent=0
+
+.param VREAD=0.2
+* TODO: Add realistic stimulus and readout structure once compact models and parasitics are calibrated.
+.end

@@ -1,0 +1,8 @@
+* OpenMemPDK FF compact-model placeholder
+* TODO: Replace synthetic speed-up factors with fitted fast-corner data.
+
+.subckt MEM_MODEL_TE_BE TE BE PARAMS: Ron=8k Roff=800k Vset=0.9 Vreset=-0.9 Ton=5n Toff=5n InitialState=0.5 Temperature=300 Area=1.0
+.param x0 = {InitialState}
+.func gmem(x) = {1/(Ron*x + Roff*(1-x))}
+Gmem TE BE VALUE = { V(TE,BE) * gmem(limit(x0, 0.0, 1.0)) * Area }
+.ends MEM_MODEL_TE_BE

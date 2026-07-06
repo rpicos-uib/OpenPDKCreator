@@ -1,0 +1,47 @@
+tech openmempdk
+timestamp 0
+
+style lambda=0.01
+drc euclidean on
+
+planes
+    routing
+    annotation
+end
+
+types
+    M1      routing
+    MEMOX   routing
+    M2      routing
+    MEMVIA  routing
+    PIN     annotation
+    TEXT    annotation
+end
+
+contact MEM_DEVICE M1 MEMOX M2
+contact MEMVIA_CONTACT M1 MEMVIA M2
+
+compose M1 MEMOX mem_bottom_overlap
+compose M2 MEMOX mem_top_overlap
+
+extract
+    style openmempdk
+    device MEM M1 MEMOX M2
+    terminals TE=M2 BE=M1
+    parameter Ron
+    parameter Roff
+    parameter Vset
+    parameter Vreset
+    parameter Ton
+    parameter Toff
+    parameter InitialState
+    parameter Temperature
+    parameter Area
+    # TODO: Replace this extraction stub with a qualified Magic extraction rule
+    # once device recognition and parameter annotation strategy are agreed.
+end
+
+drc
+    # TODO: Centralize DRC values once Magic and KLayout decks are derived from
+    # a single rule database.
+end

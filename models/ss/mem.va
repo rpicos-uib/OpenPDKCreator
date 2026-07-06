@@ -1,0 +1,22 @@
+`include "constants.vams"
+`include "disciplines.vams"
+
+module MEM_MODEL_TE_BE(TE, BE);
+    inout TE, BE;
+    electrical TE, BE;
+
+    // TODO: Replace placeholder SS values with a calibrated slow-switching corner.
+    parameter real Ron = 12k;
+    parameter real Roff = 1.2e6;
+    parameter real Vset = 1.1;
+    parameter real Vreset = -1.1;
+    parameter real Ton = 15n;
+    parameter real Toff = 20n;
+    parameter real InitialState = 0.5;
+    parameter real Temperature = 300.0;
+    parameter real Area = 1.0;
+
+    analog begin
+        I(TE, BE) <+ V(TE, BE) / (Ron * InitialState + Roff * (1.0 - InitialState)) * Area;
+    end
+endmodule

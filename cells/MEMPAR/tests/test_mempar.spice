@@ -1,0 +1,9 @@
+* Smoke test for MEMPAR primitive
+.include "../spice/mempar.spice"
+
+VTOP top 0 1.0
+VBOT bot 0 0
+X1 top bot MEMPAR N=4 InitialState=0.5
+
+.op
+.end

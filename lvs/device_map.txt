@@ -1,0 +1,13 @@
+# OpenMemPDK device map
+#
+# Layer stack interpretation:
+#   M1     -> bottom electrode / BE terminal
+#   MEMOX  -> switching medium
+#   M2     -> top electrode / TE terminal
+#
+# Extraction result:
+#   M1 + MEMOX + M2 => MEM(TE, BE)
+#
+# Composite device note:
+#   MEM1T1R is currently treated as a schematic hierarchy combining a selector
+#   placeholder and a MEM instance. Native extraction remains TODO.

@@ -1,0 +1,6 @@
+* crossbar32x32 example for OpenMemPDK
+.include "../../../cells/MEMXBAR/spice/memxbar.spice"
+
+* TODO: Replace short form with generated bus expansion when regression infrastructure is added.
+XARRAY wl_bus bl_bus MEMXBAR Rows=32 Columns=32 PitchX=0.4u PitchY=0.4u LineWidth=0.1u SelectorPresent=1
+.end

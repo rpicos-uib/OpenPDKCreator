@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-properties>
+ <properties>
+  <source>1/0@1</source>
+  <name>M1</name>
+  <frame-color>#1f77b4</frame-color>
+  <fill-color>#9ecae1</fill-color>
+ </properties>
+ <properties>
+  <source>10/0@1</source>
+  <name>MEMOX</name>
+  <frame-color>#d62728</frame-color>
+  <fill-color>#fcbba1</fill-color>
+ </properties>
+ <properties>
+  <source>2/0@1</source>
+  <name>M2</name>
+  <frame-color>#2ca02c</frame-color>
+  <fill-color>#a1d99b</fill-color>
+ </properties>
+ <properties>
+  <source>20/0@1</source>
+  <name>MEMVIA</name>
+  <frame-color>#9467bd</frame-color>
+  <fill-color>#d4b9da</fill-color>
+ </properties>
+ <properties>
+  <source>30/0@1</source>
+  <name>PIN</name>
+  <frame-color>#ff7f0e</frame-color>
+  <fill-color>#fdd0a2</fill-color>
+ </properties>
+ <properties>
+  <source>31/0@1</source>
+  <name>TEXT</name>
+  <frame-color>#7f7f7f</frame-color>
+  <fill-color>#d9d9d9</fill-color>
+ </properties>
+</layer-properties>

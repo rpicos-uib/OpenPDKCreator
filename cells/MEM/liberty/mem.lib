@@ -1,0 +1,16 @@
+library(openmempdk_mem_placeholder) {
+  delay_model : table_lookup;
+  capacitive_load_unit(1.0, pf);
+  time_unit : "1ns";
+  voltage_unit : "1V";
+  current_unit : "1mA";
+  pulling_resistance_unit : "1kohm";
+
+  /* TODO: Replace with a flow-specific abstraction if Liberty becomes useful
+   * for selector arrays or digital wrappers. */
+  cell(MEM) {
+    area : 1.0;
+    pin(TE) { direction : inout; }
+    pin(BE) { direction : inout; }
+  }
+}

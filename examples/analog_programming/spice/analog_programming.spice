@@ -1,0 +1,11 @@
+* analog_programming example for OpenMemPDK
+.include "../../../models/tt/mem.spice"
+.include "../../../cells/MEM/spice/mem.spice"
+
+VPROG te 0 PULSE(0 1.1 0n 1n 1n 10n 20n)
+VREF be 0 0
+XMEM te be MEM Ron=8k Roff=500k Vset=1.0 Vreset=-0.9 Ton=5n Toff=8n InitialState=0.3 Temperature=300 Area=1.0
+
+.tran 0.5n 200n
+.print tran V(te)
+.end

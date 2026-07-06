@@ -1,0 +1,10 @@
+magic
+tech openmempdk
+timestamp 0
+<< M1 >>
+rect 0 0 60 20
+<< MEMOX >>
+rect 20 5 40 15
+<< M2 >>
+rect 0 20 60 40
+<< end >>

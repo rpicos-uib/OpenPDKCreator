@@ -1,0 +1,6 @@
+* OpenMemPDK MEMXBAR primitive
+* TODO: Replace aggregate buses with generated expanded ports for the chosen simulator flow.
+.subckt MEMXBAR WL_BUS BL_BUS PARAMS: Rows=8 Columns=8 PitchX=0.4u PitchY=0.4u LineWidth=0.1u SelectorPresent=0
+* Aggregate-bus placeholder only. Real array elaboration should be generated from parameters.
+.param ArrayArea = {Rows * Columns * PitchX * PitchY}
+.ends MEMXBAR

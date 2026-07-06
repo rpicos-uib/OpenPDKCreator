@@ -1,0 +1,65 @@
+# OpenMemPDK KLayout DRC placeholder
+#
+# This deck uses realistic KLayout DRC syntax, but the numerical values remain
+# provisional. Each value is documented as a virtual demonstrator placeholder,
+# not a manufacturing claim.
+
+report("OpenMemPDK placeholder DRC")
+
+dbu_um = 0.001
+
+m1 = input(1, 0)
+memox = input(10, 0)
+m2 = input(2, 0)
+memvia = input(20, 0)
+pin = input(30, 0)
+
+# Provisional values. TODO: Replace with traceable technology data.
+min_width_um = 0.10        # Why: preserve drawable conductors. Source: virtual demonstrator placeholder.
+min_spacing_um = 0.10      # Why: prevent ambiguous adjacency. Source: virtual demonstrator placeholder.
+min_overlap_um = 0.08      # Why: enforce non-zero active device area. Source: virtual demonstrator placeholder.
+min_enclosure_um = 0.02    # Why: preserve via overlay margin. Source: virtual demonstrator placeholder.
+max_j_a_per_cm2 = 1.0e6    # Why: placeholder reliability guard. Source: generic thin-metal order-of-magnitude value.
+max_crossbar_dim_um = 256  # Why: keep baseline research arrays manageable. Source: architecture placeholder.
+max_metal_length_um = 1000 # Why: force parasitic-awareness discussions. Source: demonstrator placeholder.
+
+m1.width(min_width_um.um).output("M1.WIDTH", "M1 width below placeholder minimum")
+m2.width(min_width_um.um).output("M2.WIDTH", "M2 width below placeholder minimum")
+memox.width(min_width_um.um).output("MEMOX.WIDTH", "MEMOX width below placeholder minimum")
+
+m1.space(min_spacing_um.um).output("M1.SPACE", "M1 spacing below placeholder minimum")
+m2.space(min_spacing_um.um).output("M2.SPACE", "M2 spacing below placeholder minimum")
+memox.space(min_spacing_um.um).output("MEMOX.SPACE", "MEMOX spacing below placeholder minimum")
+
+mem_overlap = m1 & memox & m2
+mem_overlap.sized(-min_overlap_um.um).output(
+  "MEM.OVERLAP",
+  "M1/MEMOX/M2 overlap too small to define a robust placeholder MEM device"
+)
+
+memvia.enclosing(m1, min_enclosure_um.um).output(
+  "MEMVIA.ENC.M1",
+  "MEMVIA enclosure by M1 below placeholder minimum"
+)
+memvia.enclosing(m2, min_enclosure_um.um).output(
+  "MEMVIA.ENC.M2",
+  "MEMVIA enclosure by M2 below placeholder minimum"
+)
+
+large_arrays = memox.with_bbox_max(max_crossbar_dim_um.um, max_crossbar_dim_um.um)
+large_arrays.output(
+  "XBAR.DIM",
+  "Crossbar-like MEMOX extent exceeds placeholder maximum research-array dimension"
+)
+
+long_m1 = m1.with_bbox_width(max_metal_length_um.um) + m1.with_bbox_height(max_metal_length_um.um)
+long_m1.output("M1.LENGTH", "M1 conductor extent exceeds placeholder maximum metal length")
+long_m2 = m2.with_bbox_width(max_metal_length_um.um) + m2.with_bbox_height(max_metal_length_um.um)
+long_m2.output("M2.LENGTH", "M2 conductor extent exceeds placeholder maximum metal length")
+
+# TODO: Replace this geometric proxy with actual current-density analysis once
+# extraction and simulation are integrated.
+(m1 & pin).output(
+  "M1.JMAX",
+  "Placeholder current-density marker: requires extracted current information to become meaningful"
+)

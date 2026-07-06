@@ -1,0 +1,20 @@
+`include "constants.vams"
+`include "disciplines.vams"
+
+module MEM_MODEL_TE_BE(TE, BE);
+    inout TE, BE;
+    electrical TE, BE;
+
+    // TODO: Connect these variability parameters to a simulator-supported
+    // statistical infrastructure once a target simulator matrix is agreed.
+    parameter real Ron = 10k;
+    parameter real Roff = 1e6;
+    parameter real SigmaRon = 0.1;
+    parameter real SigmaRoff = 0.1;
+    parameter real InitialState = 0.5;
+    parameter real Area = 1.0;
+
+    analog begin
+        I(TE, BE) <+ V(TE, BE) / (Ron * InitialState + Roff * (1.0 - InitialState)) * Area;
+    end
+endmodule

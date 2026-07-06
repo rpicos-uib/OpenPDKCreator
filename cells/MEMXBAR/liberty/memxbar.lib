@@ -1,0 +1,8 @@
+library(openmempdk_memxbar_placeholder) {
+  delay_model : table_lookup;
+  cell(MEMXBAR) {
+    area : 64.0;
+    pin(WL_BUS) { direction : input; }
+    pin(BL_BUS) { direction : input; }
+  }
+}

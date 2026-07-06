@@ -1,0 +1,26 @@
+`include "constants.vams"
+`include "disciplines.vams"
+
+// OpenMemPDK MEM primitive wrapper.
+// TODO: Replace the placeholder state variable with the selected research model.
+module MEM(TE, BE);
+    inout TE, BE;
+    electrical TE, BE;
+
+    parameter real Ron = 10k;
+    parameter real Roff = 1e6;
+    parameter real Vset = 1.0;
+    parameter real Vreset = -1.0;
+    parameter real Ton = 10n;
+    parameter real Toff = 10n;
+    parameter real InitialState = 0.5;
+    parameter real Temperature = 300.0;
+    parameter real Area = 1.0;
+
+    real x;
+    analog begin
+        x = (InitialState < 0.0) ? 0.0 : ((InitialState > 1.0) ? 1.0 : InitialState);
+        I(TE, BE) <+ V(TE, BE) / (Ron * x + Roff * (1.0 - x)) * Area;
+        // TODO: Add ddt()-based state evolution and threshold-aware switching.
+    end
+endmodule

@@ -1,0 +1,10 @@
+* OpenMemPDK MEM1T1R primitive
+.include "../../MEM/spice/mem.spice"
+
+.model SWSEL SW(Ron=50 Roff=1e9 Vt=0.6 Vh=0.1)
+
+.subckt MEM1T1R WL BL SL PARAMS: Ron=10k Roff=1Meg Vset=1.0 Vreset=-1.0 Ton=10n Toff=10n InitialState=0.5 Temperature=300 Area=1.0 Wsel=1u Lsel=90n
+* TODO: Replace the switch selector with an NMOS compact model and extraction-aware device.
+SSEL BL NINT WL 0 SWSEL
+XMEM NINT SL MEM Ron={Ron} Roff={Roff} Vset={Vset} Vreset={Vreset} Ton={Ton} Toff={Toff} InitialState={InitialState} Temperature={Temperature} Area={Area}
+.ends MEM1T1R

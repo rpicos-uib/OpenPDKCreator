@@ -1,0 +1,11 @@
+* Smoke test for MEM1T1R primitive
+.include "../../../models/tt/mem.spice"
+.include "../spice/mem1t1r.spice"
+
+VWL wl 0 1.2
+VBL bl 0 0.5
+VSL sl 0 0
+X1 wl bl sl MEM1T1R InitialState=0.4
+
+.op
+.end

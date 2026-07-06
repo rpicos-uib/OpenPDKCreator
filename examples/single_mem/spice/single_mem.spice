@@ -1,0 +1,11 @@
+* single_mem example for OpenMemPDK
+.include "../../../models/tt/mem.spice"
+.include "../../../cells/MEM/spice/mem.spice"
+
+VTE te 0 0
+VBE be 0 0
+XMEM te be MEM Ron=10k Roff=1Meg Vset=1.2 Vreset=-1.0 Ton=10n Toff=20n InitialState=0.1 Temperature=300 Area=1.0
+
+.dc VTE -1.5 1.5 0.05
+.print dc V(te) I(VTE)
+.end

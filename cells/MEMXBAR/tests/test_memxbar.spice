@@ -1,0 +1,7 @@
+* Smoke test for MEMXBAR primitive
+.include "../spice/memxbar.spice"
+
+X1 wl_bus bl_bus MEMXBAR Rows=4 Columns=4 PitchX=0.4u PitchY=0.4u LineWidth=0.1u SelectorPresent=0
+
+.op
+.end

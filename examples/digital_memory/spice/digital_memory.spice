@@ -1,0 +1,11 @@
+* digital_memory example for OpenMemPDK
+.include "../../../models/tt/mem.spice"
+.include "../../../cells/MEM1T1R/spice/mem1t1r.spice"
+
+VWL wl 0 PULSE(0 1.2 0n 0.5n 0.5n 10n 40n)
+VBL bl 0 PULSE(0 1.0 2n 0.5n 0.5n 10n 40n)
+VSL sl 0 0
+XBIT wl bl sl MEM1T1R Ron=10k Roff=1Meg Vset=1.1 Vreset=-1.0 Ton=10n Toff=10n InitialState=0.2 Temperature=300 Area=1.0 Wsel=1u Lsel=90n
+
+.tran 0.5n 200n
+.end

@@ -1,0 +1,9 @@
+library(openmempdk_mem1t1r_placeholder) {
+  delay_model : table_lookup;
+  cell(MEM1T1R) {
+    area : 4.0;
+    pin(WL) { direction : input; }
+    pin(BL) { direction : inout; }
+    pin(SL) { direction : inout; }
+  }
+}

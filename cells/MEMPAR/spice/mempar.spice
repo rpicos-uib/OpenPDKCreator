@@ -1,0 +1,8 @@
+* OpenMemPDK MEMPAR primitive
+* TODO: Replace the equivalent abstraction with generated explicit branches for arbitrary N.
+.subckt MEMPAR TE BE PARAMS: N=2 Pitch=0.2u Ron=10k Roff=1Meg InitialState=0.5
+.param Req_on = {Ron / max(N, 1)}
+.param Req_off = {Roff / max(N, 1)}
+.param x = {limit(InitialState, 0.0, 1.0)}
+G_PAR TE BE VALUE = { V(TE,BE) / (Req_on * x + Req_off * (1 - x)) }
+.ends MEMPAR

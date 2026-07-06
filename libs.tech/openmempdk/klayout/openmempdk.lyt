@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<technology>
+ <name>openmempdk</name>
+ <description>Generic memristive research technology for OpenMemPDK</description>
+ <dbu>0.001</dbu>
+ <base-path>./</base-path>
+ <layer-properties_file>openmempdk.lyp</layer-properties_file>
+ <reader-options>
+  <lefdef>
+   <produce-cell-outlines>true</produce-cell-outlines>
+  </lefdef>
+ </reader-options>
+ <connectivity>
+  <symbols>
+   <connection>
+    <name>MEM</name>
+    <source-layer>M1</source-layer>
+    <through-layer>MEMOX</through-layer>
+    <target-layer>M2</target-layer>
+   </connection>
+  </symbols>
+ </connectivity>
+ <!-- TODO: Add full connectivity and extraction options after the LVS flow is qualified. -->
+</technology>
