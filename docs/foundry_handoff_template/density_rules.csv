@@ -1,0 +1,5 @@
+rule_id,rule_description,value,units,applies_to,net_qualifier,source_provenance,classification,condition,process_revision,owner,check_type
+DENS.MIN.1,Minimum local routing density,FILL_THE_CORRECT_VALUE,percent,crossbar,not_applicable,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,"Define window size in companion note",FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,density_window
+DENS.MAX.1,Maximum local routing density,FILL_THE_CORRECT_VALUE,percent,crossbar,not_applicable,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,"Define window size in companion note",FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,density_window
+FILL.MIN.1,Minimum fill spacing to active MEM area,FILL_THE_CORRECT_VALUE,um,MEM array,all,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,min_spacing
+FILL.MAX.1,Maximum fill exclusion distance from crossbar edge,FILL_THE_CORRECT_VALUE,um,crossbar,not_applicable,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,max_dimension
