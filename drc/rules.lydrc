@@ -1,8 +1,7 @@
-# OpenMemPDK KLayout DRC placeholder
+# OpenMemPDK KLayout DRC deck -- GENERATED FILE - do not hand edit. Source of truth is rules_db/; regenerate via scripts/pdk_wizard (see docs/ADR/0002-rule-database-and-pdk-wizard.md).
 #
-# This deck uses realistic KLayout DRC syntax, but the numerical values remain
-# provisional. Each value is documented as a virtual demonstrator placeholder,
-# not a manufacturing claim.
+# Numerical values remain provisional demonstrator placeholders unless a
+# rule's status in rules_db/design_rules.yaml is 'confirmed'.
 
 report("OpenMemPDK placeholder DRC")
 
@@ -15,51 +14,64 @@ memvia = input(20, 0)
 pin = input(30, 0)
 
 # Provisional values. TODO: Replace with traceable technology data.
-min_width_um = 0.10        # Why: preserve drawable conductors. Source: virtual demonstrator placeholder.
-min_spacing_um = 0.10      # Why: prevent ambiguous adjacency. Source: virtual demonstrator placeholder.
-min_overlap_um = 0.08      # Why: enforce non-zero active device area. Source: virtual demonstrator placeholder.
-min_enclosure_um = 0.02    # Why: preserve via overlay margin. Source: virtual demonstrator placeholder.
-max_j_a_per_cm2 = 1.0e6    # Why: placeholder reliability guard. Source: generic thin-metal order-of-magnitude value.
-max_crossbar_dim_um = 256  # Why: keep baseline research arrays manageable. Source: architecture placeholder.
-max_metal_length_um = 1000 # Why: force parasitic-awareness discussions. Source: demonstrator placeholder.
+v_m1_w_1 = 0.1  # Why: preserve drawable conductors. Source: virtual demonstrator placeholder.
+v_m1_s_1 = 0.1  # Why: prevent ambiguous adjacency. Source: virtual demonstrator placeholder.
+v_m2_w_1 = 0.1  # Why: preserve drawable conductors. Source: virtual demonstrator placeholder.
+v_m2_s_1 = 0.1  # Why: prevent ambiguous adjacency. Source: virtual demonstrator placeholder.
+v_memox_w_1 = 0.1  # Why: preserve drawable conductors. Source: virtual demonstrator placeholder.
+v_memox_s_1 = 0.1  # Why: prevent ambiguous adjacency. Source: virtual demonstrator placeholder.
+v_memvia_enc_1 = 0.02  # Why: preserve via overlay margin. Source: virtual demonstrator placeholder.
+v_memvia_enc_2 = 0.02  # Why: preserve via overlay margin. Source: virtual demonstrator placeholder.
+v_mem_stack_ov_1 = 0.08  # Why: enforce non-zero active device area. Source: virtual demonstrator placeholder.
+v_m1_max_1 = 1000  # Why: force parasitic-awareness discussions. Source: virtual demonstrator placeholder.
+v_m2_max_1 = 1000  # Why: force parasitic-awareness discussions. Source: virtual demonstrator placeholder.
+v_m1_min_1 = 1000000.0  # Why: placeholder reliability guard; requires extracted current information to become meaningful. Source: generic thin-metal order-of-magnitude value.
+v_xbar_max_1 = 256  # Why: keep baseline research arrays manageable. Source: architecture placeholder.
+v_xbar_max_2 = 256  # Why: keep baseline research arrays manageable. Source: architecture placeholder.
 
-m1.width(min_width_um.um).output("M1.WIDTH", "M1 width below placeholder minimum")
-m2.width(min_width_um.um).output("M2.WIDTH", "M2 width below placeholder minimum")
-memox.width(min_width_um.um).output("MEMOX.WIDTH", "MEMOX width below placeholder minimum")
+m1.width(v_m1_w_1.um).output("M1.WIDTH", "Minimum M1 width")
+m2.width(v_m2_w_1.um).output("M2.WIDTH", "Minimum M2 width")
+memox.width(v_memox_w_1.um).output("MEMOX.WIDTH", "Minimum MEMOX width")
 
-m1.space(min_spacing_um.um).output("M1.SPACE", "M1 spacing below placeholder minimum")
-m2.space(min_spacing_um.um).output("M2.SPACE", "M2 spacing below placeholder minimum")
-memox.space(min_spacing_um.um).output("MEMOX.SPACE", "MEMOX spacing below placeholder minimum")
+m1.space(v_m1_s_1.um).output("M1.SPACE", "Minimum M1 spacing")
+m2.space(v_m2_s_1.um).output("M2.SPACE", "Minimum M2 spacing")
+memox.space(v_memox_s_1.um).output("MEMOX.SPACE", "Minimum MEMOX spacing")
 
-mem_overlap = m1 & memox & m2
-mem_overlap.sized(-min_overlap_um.um).output(
-  "MEM.OVERLAP",
-  "M1/MEMOX/M2 overlap too small to define a robust placeholder MEM device"
+overlap_mem_stack_ov_1 = m1 & memox & m2
+overlap_mem_stack_ov_1.sized(-v_mem_stack_ov_1.um).output(
+  "MEM.STACK.OV.1",
+  "Minimum common overlap width for MEM formation"
 )
 
-memvia.enclosing(m1, min_enclosure_um.um).output(
-  "MEMVIA.ENC.M1",
-  "MEMVIA enclosure by M1 below placeholder minimum"
+memvia.enclosing(m1, v_memvia_enc_1.um).output(
+  "MEMVIA.ENC.1",
+  "Minimum MEMVIA enclosure by M1"
 )
-memvia.enclosing(m2, min_enclosure_um.um).output(
-  "MEMVIA.ENC.M2",
-  "MEMVIA enclosure by M2 below placeholder minimum"
-)
-
-large_arrays = memox.with_bbox_max(max_crossbar_dim_um.um, max_crossbar_dim_um.um)
-large_arrays.output(
-  "XBAR.DIM",
-  "Crossbar-like MEMOX extent exceeds placeholder maximum research-array dimension"
+memvia.enclosing(m2, v_memvia_enc_2.um).output(
+  "MEMVIA.ENC.2",
+  "Minimum MEMVIA enclosure by M2"
 )
 
-long_m1 = m1.with_bbox_width(max_metal_length_um.um) + m1.with_bbox_height(max_metal_length_um.um)
-long_m1.output("M1.LENGTH", "M1 conductor extent exceeds placeholder maximum metal length")
-long_m2 = m2.with_bbox_width(max_metal_length_um.um) + m2.with_bbox_height(max_metal_length_um.um)
-long_m2.output("M2.LENGTH", "M2 conductor extent exceeds placeholder maximum metal length")
+long_m1_m1_max_1 = m1.with_bbox_width(v_m1_max_1.um) + m1.with_bbox_height(v_m1_max_1.um)
+long_m1_m1_max_1.output("M1.MAX.1", "Maximum unsegmented M1 length")
+long_m2_m2_max_1 = m2.with_bbox_width(v_m2_max_1.um) + m2.with_bbox_height(v_m2_max_1.um)
+long_m2_m2_max_1.output("M2.MAX.1", "Maximum unsegmented M2 length")
 
-# TODO: Replace this geometric proxy with actual current-density analysis once
-# extraction and simulation are integrated.
+# TODO: Replace this geometric proxy with actual current-density analysis
+# once extraction and simulation are integrated.
 (m1 & pin).output(
-  "M1.JMAX",
-  "Placeholder current-density marker: requires extracted current information to become meaningful"
+  "M1.MIN.1",
+  "Maximum allowed M1 current density -- placeholder current-density marker, limit 1000000.0 A_per_cm2: requires extracted current information to become meaningful"
 )
+(m2 & pin).output(
+  "M2.MIN.1",
+  "Maximum allowed M2 current density -- placeholder current-density marker, limit TBD A_per_cm2: requires extracted current information to become meaningful"
+)
+
+# TODO: The following rules have no generic KLayout translation yet
+# (they describe array/device-level bounds rather than a single layer's
+# geometry). Author these checks by hand once a convention exists.
+# XBAR.MAX.1: Maximum supported crossbar row count (limit: 256 count)
+# XBAR.MAX.2: Maximum supported crossbar column count (limit: 256 count)
+# DENS.DENS.1: Minimum local metal density (limit: TBD percent)
+# DENS.DENS.2: Maximum local metal density (limit: TBD percent)

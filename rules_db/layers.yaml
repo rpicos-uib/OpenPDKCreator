@@ -1,0 +1,66 @@
+- name: M1
+  gds_layer: 1
+  gds_datatype: 0
+  purpose: drawing
+  plane: routing
+  stack_order: 0
+  frame_color: '#1f77b4'
+  fill_color: '#9ecae1'
+  streamout_allowed: null
+  notes: Bottom conductor / bottom electrode layer
+  status: confirmed
+- name: MEMOX
+  gds_layer: 10
+  gds_datatype: 0
+  purpose: drawing
+  plane: routing
+  stack_order: 1
+  frame_color: '#d62728'
+  fill_color: '#fcbba1'
+  streamout_allowed: null
+  notes: Active memristive switching layer
+  status: confirmed
+- name: M2
+  gds_layer: 2
+  gds_datatype: 0
+  purpose: drawing
+  plane: routing
+  stack_order: 2
+  frame_color: '#2ca02c'
+  fill_color: '#a1d99b'
+  streamout_allowed: null
+  notes: Top conductor / top electrode layer
+  status: confirmed
+- name: MEMVIA
+  gds_layer: 20
+  gds_datatype: 0
+  purpose: drawing
+  plane: routing
+  stack_order: 3
+  frame_color: '#9467bd'
+  fill_color: '#d4b9da'
+  streamout_allowed: null
+  notes: Vertical interconnect or selector-contact layer if publicly exposed
+  status: confirmed
+- name: PIN
+  gds_layer: 30
+  gds_datatype: 0
+  purpose: pin
+  plane: annotation
+  stack_order: 4
+  frame_color: '#ff7f0e'
+  fill_color: '#fdd0a2'
+  streamout_allowed: null
+  notes: Pin marker / net attachment annotation
+  status: confirmed
+- name: TEXT
+  gds_layer: 31
+  gds_datatype: 0
+  purpose: label
+  plane: annotation
+  stack_order: 5
+  frame_color: '#7f7f7f'
+  fill_color: '#d9d9d9'
+  streamout_allowed: null
+  notes: Text and labeling layer
+  status: confirmed

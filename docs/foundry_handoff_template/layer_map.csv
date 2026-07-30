@@ -1,12 +1,7 @@
 public_name,gds_layer,gds_datatype,purpose,streamout_allowed,notes
-M1,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,drawing,FILL_THE_CORRECT_VALUE,"Bottom conductor / bottom electrode layer"
-MEMOX,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,drawing,FILL_THE_CORRECT_VALUE,"Active memristive switching layer"
-M2,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,drawing,FILL_THE_CORRECT_VALUE,"Top conductor / top electrode layer"
-MEMVIA,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,drawing,FILL_THE_CORRECT_VALUE,"Vertical interconnect or selector-contact layer if publicly exposed"
-PIN,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,pin,FILL_THE_CORRECT_VALUE,"Pin marker layer used for logical attachment points"
-TEXT,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,label,FILL_THE_CORRECT_VALUE,"Extraction-visible labels or annotation text"
-MEM_POLARITY,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,marker,FILL_THE_CORRECT_VALUE,"Optional polarity marker if stack order alone is insufficient"
-MEM_EXCLUDE,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,exclude,FILL_THE_CORRECT_VALUE,"Optional marker that suppresses MEM extraction"
-LVS_BLOCK,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,marker,FILL_THE_CORRECT_VALUE,"Optional marker used to block or modify LVS behavior"
-DUMMY_FILL,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,fill,FILL_THE_CORRECT_VALUE,"Optional fill-only geometry if density control is required"
-DENSITY_EXCLUDE,FILL_THE_CORRECT_VALUE,FILL_THE_CORRECT_VALUE,exclude,FILL_THE_CORRECT_VALUE,"Optional marker for density-rule exclusion windows"
+M1,1,0,drawing,FILL_THE_CORRECT_VALUE,Bottom conductor / bottom electrode layer
+MEMOX,10,0,drawing,FILL_THE_CORRECT_VALUE,Active memristive switching layer
+M2,2,0,drawing,FILL_THE_CORRECT_VALUE,Top conductor / top electrode layer
+MEMVIA,20,0,drawing,FILL_THE_CORRECT_VALUE,Vertical interconnect or selector-contact layer if publicly exposed
+PIN,30,0,pin,FILL_THE_CORRECT_VALUE,Pin marker / net attachment annotation
+TEXT,31,0,label,FILL_THE_CORRECT_VALUE,Text and labeling layer

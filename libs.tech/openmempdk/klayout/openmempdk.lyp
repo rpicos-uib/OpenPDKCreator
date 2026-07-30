@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- GENERATED FILE - do not hand edit. Source of truth is rules_db/; regenerate via scripts/pdk_wizard (see docs/ADR/0002-rule-database-and-pdk-wizard.md). -->
 <layer-properties>
  <properties>
   <source>1/0@1</source>

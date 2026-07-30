@@ -1,4 +1,4 @@
-# OpenMemPDK layer map
+# OpenMemPDK layer map -- GENERATED FILE - do not hand edit. Source of truth is rules_db/; regenerate via scripts/pdk_wizard (see docs/ADR/0002-rule-database-and-pdk-wizard.md).
 M1      1   0
 MEMOX   10  0
 M2      2   0

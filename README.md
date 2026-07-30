@@ -47,6 +47,9 @@ The canonical layer numbering is documented in `docs/layer-definitions.md` and i
 3. Review `docs/model-integration.md` for the boundary between physical and simulation collateral.
 4. Inspect `libs.tech/openmempdk/` for technology-tool entry points.
 5. Explore `cells/` and `examples/` for primitive usage patterns.
+6. Run `python3 wizard.py` to edit layers and design rules through the
+   PDK Wizard GUI instead of hand-editing `rules_db/`; see
+   `scripts/pdk_wizard/README.md`.
 
 ## Status
 

@@ -1,0 +1,405 @@
+- rule_id: M1.W.1
+  description: Minimum M1 width
+  check_type: min_width
+  layers:
+  - M1
+  applies_to_override: null
+  value: 0.1
+  units: um
+  net_qualifier: all
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: virtual demonstrator placeholder
+  why: preserve drawable conductors
+  status: placeholder
+- rule_id: M1.S.1
+  description: Minimum M1 spacing
+  check_type: min_spacing
+  layers:
+  - M1
+  applies_to_override: null
+  value: 0.1
+  units: um
+  net_qualifier: different_net
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: virtual demonstrator placeholder
+  why: prevent ambiguous adjacency
+  status: placeholder
+- rule_id: M1.A.1
+  description: Minimum M1 area
+  check_type: min_area
+  layers:
+  - M1
+  applies_to_override: null
+  value: null
+  units: um2
+  net_qualifier: not_applicable
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: ''
+  why: ''
+  status: placeholder
+- rule_id: M2.W.1
+  description: Minimum M2 width
+  check_type: min_width
+  layers:
+  - M2
+  applies_to_override: null
+  value: 0.1
+  units: um
+  net_qualifier: all
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: virtual demonstrator placeholder
+  why: preserve drawable conductors
+  status: placeholder
+- rule_id: M2.S.1
+  description: Minimum M2 spacing
+  check_type: min_spacing
+  layers:
+  - M2
+  applies_to_override: null
+  value: 0.1
+  units: um
+  net_qualifier: different_net
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: virtual demonstrator placeholder
+  why: prevent ambiguous adjacency
+  status: placeholder
+- rule_id: M2.A.1
+  description: Minimum M2 area
+  check_type: min_area
+  layers:
+  - M2
+  applies_to_override: null
+  value: null
+  units: um2
+  net_qualifier: not_applicable
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: ''
+  why: ''
+  status: placeholder
+- rule_id: MEMOX.W.1
+  description: Minimum MEMOX width
+  check_type: min_width
+  layers:
+  - MEMOX
+  applies_to_override: null
+  value: 0.1
+  units: um
+  net_qualifier: all
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: virtual demonstrator placeholder
+  why: preserve drawable conductors
+  status: placeholder
+- rule_id: MEMOX.S.1
+  description: Minimum MEMOX spacing
+  check_type: min_spacing
+  layers:
+  - MEMOX
+  applies_to_override: null
+  value: 0.1
+  units: um
+  net_qualifier: different_net
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: virtual demonstrator placeholder
+  why: prevent ambiguous adjacency
+  status: placeholder
+- rule_id: MEMOX.A.1
+  description: Minimum MEMOX area
+  check_type: min_area
+  layers:
+  - MEMOX
+  applies_to_override: null
+  value: null
+  units: um2
+  net_qualifier: not_applicable
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: ''
+  why: ''
+  status: placeholder
+- rule_id: MEMVIA.W.1
+  description: Minimum MEMVIA width
+  check_type: min_width
+  layers:
+  - MEMVIA
+  applies_to_override: null
+  value: null
+  units: um
+  net_qualifier: all
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: ''
+  why: ''
+  status: placeholder
+- rule_id: MEMVIA.S.1
+  description: Minimum MEMVIA spacing
+  check_type: min_spacing
+  layers:
+  - MEMVIA
+  applies_to_override: null
+  value: null
+  units: um
+  net_qualifier: different_net
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: ''
+  why: ''
+  status: placeholder
+- rule_id: MEMVIA.ENC.1
+  description: Minimum MEMVIA enclosure by M1
+  check_type: min_enclosure
+  layers:
+  - MEMVIA
+  - M1
+  applies_to_override: null
+  value: 0.02
+  units: um
+  net_qualifier: all
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: virtual demonstrator placeholder
+  why: preserve via overlay margin
+  status: placeholder
+- rule_id: MEMVIA.ENC.2
+  description: Minimum MEMVIA enclosure by M2
+  check_type: min_enclosure
+  layers:
+  - MEMVIA
+  - M2
+  applies_to_override: null
+  value: 0.02
+  units: um
+  net_qualifier: all
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: virtual demonstrator placeholder
+  why: preserve via overlay margin
+  status: placeholder
+- rule_id: MEM.STACK.OV.1
+  description: Minimum common overlap width for MEM formation
+  check_type: min_overlap
+  layers:
+  - M1
+  - MEMOX
+  - M2
+  applies_to_override: null
+  value: 0.08
+  units: um
+  net_qualifier: all
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: virtual demonstrator placeholder
+  why: enforce non-zero active device area
+  status: placeholder
+- rule_id: MEM.STACK.A.1
+  description: Minimum active overlap area for MEM formation
+  check_type: min_area
+  layers:
+  - M1
+  - MEMOX
+  - M2
+  applies_to_override: null
+  value: null
+  units: um2
+  net_qualifier: all
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: ''
+  why: ''
+  status: placeholder
+- rule_id: MEMOX.ENC.1
+  description: Minimum MEMOX enclosure by bottom electrode
+  check_type: min_enclosure
+  layers:
+  - MEMOX
+  - M1
+  applies_to_override: null
+  value: null
+  units: um
+  net_qualifier: all
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: ''
+  why: ''
+  status: placeholder
+- rule_id: MEMOX.ENC.2
+  description: Minimum MEMOX enclosure by top electrode
+  check_type: min_enclosure
+  layers:
+  - MEMOX
+  - M2
+  applies_to_override: null
+  value: null
+  units: um
+  net_qualifier: all
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: ''
+  why: ''
+  status: placeholder
+- rule_id: M1.MAX.1
+  description: Maximum unsegmented M1 length
+  check_type: max_length
+  layers:
+  - M1
+  applies_to_override: null
+  value: 1000
+  units: um
+  net_qualifier: not_applicable
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: virtual demonstrator placeholder
+  why: force parasitic-awareness discussions
+  status: placeholder
+- rule_id: M2.MAX.1
+  description: Maximum unsegmented M2 length
+  check_type: max_length
+  layers:
+  - M2
+  applies_to_override: null
+  value: 1000
+  units: um
+  net_qualifier: not_applicable
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: virtual demonstrator placeholder
+  why: force parasitic-awareness discussions
+  status: placeholder
+- rule_id: M1.MIN.1
+  description: Maximum allowed M1 current density
+  check_type: max_current_density
+  layers:
+  - M1
+  applies_to_override: null
+  value: 1000000.0
+  units: A_per_cm2
+  net_qualifier: not_applicable
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: generic thin-metal order-of-magnitude value
+  why: placeholder reliability guard; requires extracted current information to become
+    meaningful
+  status: placeholder
+- rule_id: M2.MIN.1
+  description: Maximum allowed M2 current density
+  check_type: max_current_density
+  layers:
+  - M2
+  applies_to_override: null
+  value: null
+  units: A_per_cm2
+  net_qualifier: not_applicable
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: ''
+  why: ''
+  status: placeholder
+- rule_id: XBAR.MAX.1
+  description: Maximum supported crossbar row count
+  check_type: max_dimension
+  layers: []
+  applies_to_override: MEM array
+  value: 256
+  units: count
+  net_qualifier: not_applicable
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: architecture placeholder
+  why: keep baseline research arrays manageable
+  status: placeholder
+- rule_id: XBAR.MAX.2
+  description: Maximum supported crossbar column count
+  check_type: max_dimension
+  layers: []
+  applies_to_override: MEM array
+  value: 256
+  units: count
+  net_qualifier: not_applicable
+  classification: ''
+  condition: ''
+  process_revision: ''
+  owner: ''
+  source_provenance: architecture placeholder
+  why: keep baseline research arrays manageable
+  status: placeholder
+- rule_id: DENS.DENS.1
+  description: Minimum local metal density
+  check_type: density_window
+  layers: []
+  applies_to_override: crossbar
+  value: null
+  units: percent
+  net_qualifier: not_applicable
+  classification: ''
+  condition: Window definition must be documented separately
+  process_revision: ''
+  owner: ''
+  source_provenance: ''
+  why: ''
+  status: placeholder
+- rule_id: DENS.DENS.2
+  description: Maximum local metal density
+  check_type: density_window
+  layers: []
+  applies_to_override: crossbar
+  value: null
+  units: percent
+  net_qualifier: not_applicable
+  classification: ''
+  condition: Window definition must be documented separately
+  process_revision: ''
+  owner: ''
+  source_provenance: ''
+  why: ''
+  status: placeholder

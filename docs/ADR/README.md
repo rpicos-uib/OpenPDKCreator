@@ -16,6 +16,7 @@ sources conflict with an ADR, the ADR wins.
 | ADR | Title | Status |
 | --- | --- | --- |
 | [0001](0001-project-philosophy.md) | Project Philosophy and Repository Architecture | Accepted |
+| [0002](0002-rule-database-and-pdk-wizard.md) | Rule Database (`rules_db/`) and the PDK Wizard as Its GUI Editor | Accepted |
 
 ## Process
 
