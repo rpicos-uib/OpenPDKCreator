@@ -142,9 +142,27 @@ ngspice
 
 Xyce
 
+OpenVAF
+
+xschem
+
 OpenROAD
 
+OpenSTA
+
 OpenLane
+
+Icarus Verilog
+
+Verilator
+
+GTKWave
+
+cocotb
+
+See docs/ADR/0007-foss-eda-toolchain.md for which of these is
+responsible for which cell view, and docs/eda-toolchain.md for
+installation guidance and the analog/digital/mixed-signal workflows.
 
 Support should be modular.
 

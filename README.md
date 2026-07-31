@@ -50,11 +50,17 @@ The canonical layer numbering is documented in `docs/layer-definitions.md` and i
 6. Run `python3 wizard.py` for the PDK Wizard GUI: layers, design rules,
    extraction (PEX) parameters, device recognition, device-to-model
    bindings, compact-model definitions and parameter cards, a device's
-   extraction procedure and schematic symbol, and a per-device "By
-   Element" navigation view, instead of hand-editing `rules_db/` or the
+   extraction procedure and schematic symbol, a per-device "By
+   Element" navigation view, and a Toolchain tab that checks which FOSS
+   EDA tools are installed, instead of hand-editing `rules_db/` or the
    generated files directly; see `scripts/pdk_wizard/README.md` and
-   `docs/ADR/` (0002 through 0006) for why each piece is separated the
+   `docs/ADR/` (0002 through 0007) for why each piece is separated the
    way it is.
+7. See `docs/eda-toolchain.md` for the full FOSS toolchain (schematic
+   capture, analog/digital/mixed-signal simulation, layout, DRC, LVS,
+   digital synthesis/place-and-route) this PDK is designed against, and
+   how to check what you have installed
+   (`python3 scripts/eda_tools.py check`).
 
 ## Status
 

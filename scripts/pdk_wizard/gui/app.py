@@ -36,6 +36,7 @@ from .overview_view import OverviewView
 from .parameter_cards_view import ParameterCardsView
 from .rules_view import RulesView
 from .symbol_view import SymbolView
+from .tools_view import ToolsView
 
 # Each editing view exposes exactly one of these "commit the form into the
 # model" methods; save() calls whichever one a view has before writing.
@@ -67,11 +68,17 @@ ABOUT_TEXT = (
     "and the Extracted tab holds a native device's real extraction "
     "algorithm (cells/<device>/extracted/<device>.tcl) -- a view "
     "alongside layout/symbol/spice/veriloga/verilog/liberty/tests.\n\n"
+    "The Toolchain tab checks which tools in OpenMemPDK's FOSS EDA "
+    "toolchain (schematic capture, analog/digital/mixed-signal "
+    "simulation, layout, DRC, LVS, digital synthesis/place-and-route) "
+    "are installed, via the standalone scripts/eda_tools.py -- also not "
+    "part of the Save flow.\n\n"
     "See docs/ADR/0002-rule-database-and-pdk-wizard.md, "
     "docs/ADR/0003-device-recognition-rules.md, "
     "docs/ADR/0004-compact-model-parameter-linkage.md, "
-    "docs/ADR/0005-lvs-extraction-procedures-are-hand-authored.md, and "
-    "docs/ADR/0006-extracted-view-per-cell.md for the architecture, and "
+    "docs/ADR/0005-lvs-extraction-procedures-are-hand-authored.md, "
+    "docs/ADR/0006-extracted-view-per-cell.md, and "
+    "docs/ADR/0007-foss-eda-toolchain.md for the architecture, and "
     "Help > PDK Wizard Guide for usage."
 )
 
@@ -100,6 +107,7 @@ class WizardApp:
         self._add_tab("Device Models", DeviceModelsView(self.notebook, self))
         self._add_tab("Models", ModelsView(self.notebook, self))
         self._add_tab("Parameter Cards", ParameterCardsView(self.notebook, self))
+        self._add_tab("Toolchain", ToolsView(self.notebook, self))
         self._add_tab("Docs", DocsView(self.notebook, self))
         self.notebook.bind("<<NotebookTabChanged>>", self._on_tab_changed)
 

@@ -4,8 +4,9 @@ A Tkinter GUI for authoring OpenMemPDK's rule database
 (`rules_db/`). See [ADR 0002](../../docs/ADR/0002-rule-database-and-pdk-wizard.md),
 [ADR 0003](../../docs/ADR/0003-device-recognition-rules.md),
 [ADR 0004](../../docs/ADR/0004-compact-model-parameter-linkage.md),
-[ADR 0005](../../docs/ADR/0005-lvs-extraction-procedures-are-hand-authored.md), and
-[ADR 0006](../../docs/ADR/0006-extracted-view-per-cell.md)
+[ADR 0005](../../docs/ADR/0005-lvs-extraction-procedures-are-hand-authored.md),
+[ADR 0006](../../docs/ADR/0006-extracted-view-per-cell.md), and
+[ADR 0007](../../docs/ADR/0007-foss-eda-toolchain.md)
 for why this exists and what it owns.
 
 ## Running it
@@ -114,6 +115,20 @@ Tkinter ships with CPython.
   [ADR 0004](../../docs/ADR/0004-compact-model-parameter-linkage.md) for
   why the model (equations) and its cards (values) are two separate
   tabs/files rather than one.
+- **Toolchain tab** — checks which tools in OpenMemPDK's FOSS EDA
+  toolchain (schematic capture, analog/digital/mixed-signal simulation,
+  layout, DRC, LVS, digital synthesis/place-and-route/timing signoff)
+  are installed, with a detail pane per tool (purpose, which view it
+  serves, install guidance for your detected package manager). "Copy
+  install command" copies it to the clipboard; "Install now" only
+  appears for a tool with a non-privileged, single-command install
+  (currently OpenLane2, cocotb) and always asks for confirmation naming
+  the exact command before running it, streaming real output into a log
+  pane. All detection/install logic lives in the standalone
+  `scripts/eda_tools.py` (usable on its own, no GUI needed) — this tab
+  is a thin presentation layer over it, the same shape every other tab
+  follows. See [ADR 0007](../../docs/ADR/0007-foss-eda-toolchain.md) and
+  `../../docs/eda-toolchain.md`.
 - **Docs tab** — browse every Markdown file in the repo; View by default,
   Edit to make it editable, Save to write it back to disk.
 - **Help menu** — "PDK Wizard Guide" opens this file in the Docs tab;
@@ -158,8 +173,14 @@ pdk_wizard/
     ├── device_models_view.py        # device <-> named-model selector
     ├── models_view.py                 # model definition (equations) text editor
     ├── parameter_cards_view.py         # per-corner parameter card (values only) text editor
+    ├── tools_view.py                    # Toolchain tab: thin presentation layer over ../../eda_tools.py
     └── docs_view.py                     # Markdown browser / view-edit-save
 ```
+
+`eda_tools.py` (the Toolchain tab's data source) lives one level up, at
+`scripts/eda_tools.py`, not inside this package — see
+`../README.md` and [ADR 0007](../../docs/ADR/0007-foss-eda-toolchain.md)
+for why it is a standalone script rather than wizard-only code.
 
 ## Extending it
 
@@ -200,6 +221,18 @@ the Extracted tab, never generated. See
 [ADR 0005](../../docs/ADR/0005-lvs-extraction-procedures-are-hand-authored.md)
 for the same category of mistake caught in this domain after being
 fixed for compact models.
+
+**The Toolchain tab (`gui/tools_view.py`) is a pure presentation
+layer, not a domain, for the same reason.** Every tool's id, purpose,
+detection command, and install guidance lives in
+`scripts/eda_tools.py`'s `TOOL_REGISTRY` (a plain tuple of `Tool`
+dataclasses, the same registry-of-dataclasses shape `schema.py` uses);
+adding a new tool to the toolchain means adding one entry there, not
+touching the tab. Unlike `schema.py`'s registries, this one lives
+outside the `pdk_wizard` package entirely, because tool presence is
+host-machine state a plain terminal command should be able to check
+with no GUI and no other project dependency involved — see
+[ADR 0007](../../docs/ADR/0007-foss-eda-toolchain.md).
 
 **The By Element tab (`gui/element_view.py`) is a pure navigation
 layer, not a domain.** It never reads or writes any file itself; it

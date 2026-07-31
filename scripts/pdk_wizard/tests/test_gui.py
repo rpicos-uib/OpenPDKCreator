@@ -31,12 +31,13 @@ from unittest import mock
 
 from .. import exporters, project_io
 from ..gui import app as app_module
-from ..gui import element_view, extracted_view, models_view, parameter_cards_view, symbol_view
+from ..gui import element_view, extracted_view, models_view, parameter_cards_view, symbol_view, tools_view
 from ..models import Device, DeviceModel, DesignRule, Layer, Project
 
 _EXPECTED_TABS = [
     "Overview", "By Element", "Layers", "Design Rules", "Extraction Rules",
-    "Devices", "Symbol", "Extracted", "Device Models", "Models", "Parameter Cards", "Docs",
+    "Devices", "Symbol", "Extracted", "Device Models", "Models", "Parameter Cards",
+    "Toolchain", "Docs",
 ]
 
 _EXPORTER_PATH_NAMES = (
@@ -331,6 +332,60 @@ class SymbolViewRegressionTests(unittest.TestCase):
                 # Never touches the real repository's cells/ directory.
                 real_path = project_io.REPO_ROOT / "cells" / "MEMSER" / "symbol" / "memser.sym"
                 self.assertNotEqual(created, real_path)
+
+
+class ToolsViewSafetyTests(unittest.TestCase):
+    """The Toolchain tab must never run an install command without an
+    explicit, per-click confirmation naming the exact command -- these
+    guard the GUI wiring itself, complementing eda_tools.py's own CLI-level
+    guardrails (test_eda_tools.py)."""
+
+    def test_declining_the_confirmation_dialog_never_runs_anything(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, root):
+                tools_tab = wizard.views["Toolchain"]
+                tools_tab.select_tool("openlane")  # has a user_local command
+                root.update()
+                with mock.patch("tkinter.messagebox.askyesno", return_value=False), \
+                     mock.patch.object(tools_tab, "_install_worker") as worker_mock:
+                    tools_tab._confirm_and_install()
+                worker_mock.assert_not_called()
+
+    def test_install_button_disabled_for_a_tool_with_no_user_local_command(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, root):
+                tools_tab = wizard.views["Toolchain"]
+                tools_tab.select_tool("magic")  # source-build notes only
+                root.update()
+                self.assertEqual(str(tools_tab.install_button["state"]), "disabled")
+
+    def test_install_button_enabled_for_a_tool_with_a_user_local_command(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, root):
+                tools_tab = wizard.views["Toolchain"]
+                tools_tab.select_tool("openlane")
+                root.update()
+                self.assertEqual(str(tools_tab.install_button["state"]), "normal")
+
+    def test_confirming_runs_exactly_the_displayed_command(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, root):
+                tools_tab = wizard.views["Toolchain"]
+                tools_tab.select_tool("openlane")
+                root.update()
+                expected_command = tools_tab.current_status.tool.install.user_local
+                self.assertEqual(expected_command, "pip install --user openlane")
+
+                with mock.patch("tkinter.messagebox.askyesno", return_value=True), \
+                     mock.patch.object(tools_view, "threading") as threading_mock, \
+                     mock.patch.object(tools_tab, "after"):
+                    tools_tab._confirm_and_install()
+                # Thread construction is mocked so the worker never
+                # actually runs; assert it was built with exactly the
+                # command shown to the user, not something else.
+                _positional_args, kwargs = threading_mock.Thread.call_args
+                self.assertEqual(kwargs["args"], (expected_command, tools_tab._install_queue))
+                threading_mock.Thread.return_value.start.assert_called_once()
 
 
 if __name__ == "__main__":

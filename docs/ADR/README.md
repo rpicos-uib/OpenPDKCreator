@@ -21,6 +21,7 @@ sources conflict with an ADR, the ADR wins.
 | [0004](0004-compact-model-parameter-linkage.md) | Compact-Model Linkage: Device-to-Model Selector, with Model Definitions and Parameter Cards Kept as Separate Real Text | Accepted |
 | [0005](0005-lvs-extraction-procedures-are-hand-authored.md) | LVS Extraction Procedures Are Real, Hand-Authored Text, Not Generated | Accepted |
 | [0006](0006-extracted-view-per-cell.md) | `extracted` Is a Per-Cell View, Not a Separate `lvs/` Concern | Accepted |
+| [0007](0007-foss-eda-toolchain.md) | Supported FOSS EDA Toolchain, and a Standalone Tool-Presence Checker the Wizard Calls Into | Accepted |
 
 ## Process
 

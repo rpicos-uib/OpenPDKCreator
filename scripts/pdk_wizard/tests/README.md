@@ -42,7 +42,18 @@ only) extends to its tests.
   with every view's hardcoded `REPO_ROOT`-derived write path
   monkeypatched into a temp directory. Specifically locks in three bugs
   that were caught by hand during development so they can't come back
-  silently — see the module docstring.
+  silently — see the module docstring. Also has a `ToolsViewSafetyTests`
+  class that guards the Toolchain tab's confirm-before-installing wiring
+  specifically (does the confirmation dialog actually gate the install,
+  is the button disabled for a tool with no safe install command).
+- `test_eda_tools.py` — the standalone `scripts/eda_tools.py` (not part
+  of the `pdk_wizard` package, but imported the same way the wizard does
+  since `scripts/` is on `sys.path` for this whole suite): registry
+  sanity, tool detection with `subprocess`/`shutil.which` mocked, and the
+  CLI's install-safety guarantees (a privileged or manual-only tool's
+  `--run` always refuses; `--run` executes nothing but the one recorded
+  `user_local` command; `install` without `--run` never calls
+  `subprocess` at all).
 
 ## Isolation discipline
 

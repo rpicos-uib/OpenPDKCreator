@@ -80,6 +80,18 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
   in it writes to the real repository. Run with `python3 -m unittest
   discover -s scripts/pdk_wizard/tests -t scripts -v` from
   `openmempdk/`.
+- `docs/ADR/0007-foss-eda-toolchain.md` and `docs/eda-toolchain.md`: the
+  reference FOSS EDA toolchain (xschem, ngspice/Xyce, OpenVAF, Magic,
+  KLayout, Netgen, Yosys, OpenROAD, OpenSTA, Icarus Verilog/Verilator,
+  OpenLane2, GTKWave, cocotb), one tool per concern, each tied to a
+  specific `cells/<device>` view or `rules_db/`-generated file, covering
+  analog, digital, and mixed-signal design against this PDK. New
+  standalone, dependency-free `scripts/eda_tools.py` checks (and, for a
+  safe non-privileged few, installs) each tool, usable on its own
+  (`python3 scripts/eda_tools.py check`) or from the wizard's new
+  **Toolchain tab**, which is a thin presentation layer over it and
+  never runs an install command without an explicit, per-click
+  confirmation naming the exact command.
 
 ## [0.1.0] - 2026-07-06
 

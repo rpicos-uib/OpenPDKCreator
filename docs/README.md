@@ -10,7 +10,8 @@ This directory collects project-level documentation for users, researchers, and 
 4. `device-philosophy.md`
 5. `foundry-information-requirements.md`
 6. `model-integration.md`
-7. `roadmap.md`
+7. `eda-toolchain.md`
+8. `roadmap.md`
 
 ## Design intent
 

@@ -1,6 +1,6 @@
 # Session notes — resume point
 
-Last updated: 2026-07-31.
+Last updated: 2026-08-01.
 
 This file exists so work on OpenMemPDK can pick up cleanly from a
 different computer. It is a snapshot, not part of the PDK specification
@@ -71,6 +71,17 @@ below if you're the one who has to redo that extraction again.
     model's definition (`models/<name>.spice`/`.va`, equations) and its
     per-corner parameter cards (`models/<corner>/<name>.spice`/`.va`,
     values only — `tt`/`ff`/`ss`/`mc`).
+  - **Toolchain** — checks (and, for a safe non-privileged few, installs)
+    the FOSS EDA toolchain (xschem, ngspice/Xyce, OpenVAF, Magic,
+    KLayout, Netgen, Yosys, OpenROAD, OpenSTA, Icarus Verilog/Verilator,
+    OpenLane2, GTKWave, cocotb — see ADR 0007 and
+    `docs/eda-toolchain.md`). A thin presentation layer over the
+    standalone `scripts/eda_tools.py`, which does all the detection and
+    holds all install guidance and is independently usable
+    (`python3 scripts/eda_tools.py check`). Never runs an install
+    command without an explicit, per-click confirmation naming the exact
+    command; "Install now" only exists for a tool with a non-privileged
+    single-command install.
   - **Docs** — browse/view/edit any Markdown file in the repo.
   - **Help menu** — opens the wizard's own README as in-app guidance;
     About dialog.
