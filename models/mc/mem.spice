@@ -1,10 +1,22 @@
-* OpenMemPDK Monte Carlo compact-model placeholder
-* TODO: Replace placeholder distributions with measured or literature-backed
-* variability models for Ron, Roff, threshold voltages, and switching times.
+* MEM mc parameter card -- values only, no equations.
+* Monte-Carlo variability is expressed here as agauss() directly on the
+* parameter values themselves (a standard SPICE technique); the model
+* (models/mem.spice) is unchanged and has no Monte-Carlo-specific code
+* path -- it just uses Ron/Roff normally. Combine with models/mem.spice
+* at simulation time. See
+* docs/ADR/0004-compact-model-parameter-linkage.md.
+* TODO: Replace placeholder distributions with measured or
+* literature-backed variability models for Ron, Roff, threshold
+* voltages, and switching times.
 
-.subckt MEM_MODEL_TE_BE TE BE PARAMS: Ron=10k Roff=1Meg Vset=1.0 Vreset=-1.0 Ton=10n Toff=10n InitialState=0.5 Temperature=300 Area=1.0 SigmaRon=0.1 SigmaRoff=0.1
-.param Ron_mc = {Ron * (1 + agauss(0, SigmaRon, 3))}
-.param Roff_mc = {Roff * (1 + agauss(0, SigmaRoff, 3))}
-.func gmem(x) = {1/(Ron_mc*x + Roff_mc*(1-x))}
-Gmem TE BE VALUE = { V(TE,BE) * gmem(limit(InitialState, 0.0, 1.0)) * Area }
-.ends MEM_MODEL_TE_BE
+.param SigmaRon = 0.1
+.param SigmaRoff = 0.1
+.param Ron = 'agauss(10k, 10k*SigmaRon, 3)'
+.param Roff = 'agauss(1Meg, 1Meg*SigmaRoff, 3)'
+.param Vset = 1.0
+.param Vreset = -1.0
+.param Ton = 10n
+.param Toff = 10n
+.param InitialState = 0.5
+.param Temperature = 300
+.param Area = 1.0

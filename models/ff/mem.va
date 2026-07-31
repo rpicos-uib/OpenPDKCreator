@@ -1,22 +1,14 @@
-`include "constants.vams"
-`include "disciplines.vams"
+// MEM ff parameter card -- values only, no equations.
+// TODO: Replace placeholder FF values with a calibrated fast-switching corner.
+// Combine with models/mem.va (the model definition) at simulation time.
+// See docs/ADR/0004-compact-model-parameter-linkage.md.
 
-module MEM_MODEL_TE_BE(TE, BE);
-    inout TE, BE;
-    electrical TE, BE;
-
-    // TODO: Replace placeholder FF values with a calibrated fast-switching corner.
-    parameter real Ron = 8k;
-    parameter real Roff = 8e5;
-    parameter real Vset = 0.9;
-    parameter real Vreset = -0.9;
-    parameter real Ton = 5n;
-    parameter real Toff = 5n;
-    parameter real InitialState = 0.5;
-    parameter real Temperature = 300.0;
-    parameter real Area = 1.0;
-
-    analog begin
-        I(TE, BE) <+ V(TE, BE) / (Ron * InitialState + Roff * (1.0 - InitialState)) * Area;
-    end
-endmodule
+`define MEM_FF_Ron 8k
+`define MEM_FF_Roff 8e5
+`define MEM_FF_Vset 0.9
+`define MEM_FF_Vreset -0.9
+`define MEM_FF_Ton 5n
+`define MEM_FF_Toff 5n
+`define MEM_FF_InitialState 0.5
+`define MEM_FF_Temperature 300.0
+`define MEM_FF_Area 1.0

@@ -1,0 +1,97 @@
+- device_id: MEM
+  label: Generic two-terminal memristor
+  extraction_type: native
+  stack_layers:
+  - M1
+  - MEMOX
+  - M2
+  terminals:
+    BE: M1
+    TE: M2
+  composed_of: []
+  boolean_prefix: MEM
+  boolean_overrides: {}
+  area_parameter: ''
+  perimeter_parameter: ''
+  notes: 'Canonical mapping: M1 + MEMOX + M2 -> MEM(TE, BE). See cells/MEM/README.md
+    and docs/lvs.md.'
+  why: Only physically-recognized primitive today; every other primitive is a hierarchical
+    composition of MEM per claude.md's primitive-composition rule.
+  status: placeholder
+- device_id: MEMSER
+  label: N memristors in series
+  extraction_type: hierarchical
+  stack_layers: []
+  terminals: {}
+  composed_of:
+  - MEM
+  boolean_prefix: MEMSER
+  boolean_overrides: {}
+  area_parameter: ''
+  perimeter_parameter: ''
+  notes: Compact placeholder abstraction; a future generator should emit explicit
+    intermediate nodes and per-device MEM instances. See cells/MEMSER/README.md.
+  why: ''
+  status: placeholder
+- device_id: MEMPAR
+  label: N memristors in parallel
+  extraction_type: hierarchical
+  stack_layers: []
+  terminals: {}
+  composed_of:
+  - MEM
+  boolean_prefix: MEMPAR
+  boolean_overrides: {}
+  area_parameter: ''
+  perimeter_parameter: ''
+  notes: Compact placeholder abstraction; future work should generate explicit branches.
+    See cells/MEMPAR/README.md.
+  why: ''
+  status: placeholder
+- device_id: MEMANTI
+  label: Two memristors, anti-parallel
+  extraction_type: hierarchical
+  stack_layers: []
+  terminals: {}
+  composed_of:
+  - MEM
+  - MEM
+  boolean_prefix: MEMANTI
+  boolean_overrides: {}
+  area_parameter: ''
+  perimeter_parameter: ''
+  notes: One MEM oriented TE->BE, one oriented BE->TE, sharing the same two external
+    terminals. See cells/MEMANTI/README.md.
+  why: ''
+  status: placeholder
+- device_id: MEM1T1R
+  label: One-transistor-one-resistor storage element
+  extraction_type: hierarchical
+  stack_layers: []
+  terminals: {}
+  composed_of:
+  - MEM
+  boolean_prefix: MEM1T1R
+  boolean_overrides: {}
+  area_parameter: ''
+  perimeter_parameter: ''
+  notes: Treated as a hierarchical subcircuit (MEM plus a selector placeholder) until
+    a real selector model and native extraction flow exist. See docs/lvs.md's
+    Selector-aware devices note and cells/MEM1T1R/README.md.
+  why: ''
+  status: placeholder
+- device_id: MEMXBAR
+  label: Parameterized memristive crossbar
+  extraction_type: hierarchical
+  stack_layers: []
+  terminals: {}
+  composed_of:
+  - MEM
+  boolean_prefix: MEMXBAR
+  boolean_overrides: {}
+  area_parameter: ''
+  perimeter_parameter: ''
+  notes: Aggregate bus placeholder; full port expansion and distributed parasitics
+    remain TODO. See cells/MEMXBAR/README.md.
+  why: ''
+  status: placeholder

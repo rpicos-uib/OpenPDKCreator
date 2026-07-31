@@ -76,6 +76,18 @@ def extraction_parameter_summary(project: Project) -> SectionSummary:
     )
 
 
+def device_summary(project: Project) -> SectionSummary:
+    total = len(project.devices)
+    placeholder = sum(1 for device in project.devices if device.is_placeholder())
+    return SectionSummary(label="Devices", editable=True, total=total, placeholder=placeholder)
+
+
+def device_model_summary(project: Project) -> SectionSummary:
+    total = len(project.device_models)
+    placeholder = sum(1 for binding in project.device_models if binding.is_placeholder())
+    return SectionSummary(label="Device Models", editable=True, total=total, placeholder=placeholder)
+
+
 def repo_scan_summaries(root: Path = REPO_ROOT) -> list[SectionSummary]:
     check_placeholders = _load_check_placeholders()
     by_dir: dict[str, list[Path]] = {}
@@ -108,5 +120,7 @@ def overview(project: Project) -> list[SectionSummary]:
         layer_summary(project),
         design_rule_summary(project),
         extraction_parameter_summary(project),
+        device_summary(project),
+        device_model_summary(project),
         *repo_scan_summaries(),
     ]

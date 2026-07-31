@@ -14,7 +14,7 @@ import csv
 import io
 from pathlib import Path
 
-from .models import FILL_MARKER, DesignRule, ExtractionParameter, Project
+from .models import FILL_MARKER, DesignRule, Device, ExtractionParameter, Project
 from .project_io import REPO_ROOT
 from .schema import CHECK_TYPES, PARAMETER_TYPES
 
@@ -25,10 +25,18 @@ FOUNDRY_DESIGN_RULES_CSV = REPO_ROOT / "docs/foundry_handoff_template/design_rul
 DRC_DECK_PATH = REPO_ROOT / "drc/rules.lydrc"
 FOUNDRY_PEX_PARAMETERS_CSV = REPO_ROOT / "docs/foundry_handoff_template/pex_parameters.csv"
 PEX_DECK_PATH = REPO_ROOT / "pex/rules.tcl"
+LVS_DEVICE_MAP_PATH = REPO_ROOT / "lvs/device_map.txt"
+LVS_SETUP_TCL_PATH = REPO_ROOT / "lvs/setup.tcl"
+FOUNDRY_LVS_BOOLEAN_RULES_TXT = REPO_ROOT / "docs/foundry_handoff_template/lvs_boolean_rules.txt"
 
 GENERATED_NOTICE = (
     "GENERATED FILE - do not hand edit. Source of truth is rules_db/; "
     "regenerate via scripts/pdk_wizard (see docs/ADR/0002-rule-database-and-pdk-wizard.md)."
+)
+
+DEVICE_GENERATED_NOTICE = (
+    "GENERATED FILE - do not hand edit. Source of truth is rules_db/devices.yaml; "
+    "regenerate via scripts/pdk_wizard (see docs/ADR/0003-device-recognition-rules.md)."
 )
 
 
@@ -335,6 +343,92 @@ def pex_deck(project: Project) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def device_map_txt(project: Project) -> str:
+    lines = [f"# OpenMemPDK device map -- {DEVICE_GENERATED_NOTICE}"]
+    for device in project.devices:
+        lines.append("#")
+        lines.append(f"# {device.label} ({device.device_id})")
+        if device.extraction_type == "native":
+            stack = " + ".join(device.stack_layers) if device.stack_layers else FILL_MARKER
+            ports = ", ".join(device.terminals) if device.terminals else FILL_MARKER
+            lines.append(f"#   Layer stack: {stack}")
+            for role, layer in device.terminals.items():
+                lines.append(f"#   Terminal {role}: {layer}")
+            lines.append(f"#   Extraction result: {stack} => {device.device_id}({ports})")
+        else:
+            composed = " + ".join(device.composed_of) if device.composed_of else FILL_MARKER
+            lines.append(f"#   Hierarchical composition of: {composed}")
+        if device.notes:
+            lines.append(f"#   Notes: {device.notes}")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def lvs_setup_tcl(project: Project) -> str:
+    """Generated metadata only: the device_ports array and the purely
+    descriptive describe_* procs, all derived directly from
+    rules_db/devices.yaml with no algorithmic content. A native device's
+    actual extraction procedure is its real, hand-authored `extracted`
+    view -- cells/<device>/extracted/<device>.tcl -- never generated
+    here, because that algorithm is technology- and device-specific in
+    a way no schema can generalize, exactly like a compact model's
+    equations. See docs/ADR/0005-lvs-extraction-procedures-are-hand-authored.md
+    and docs/ADR/0006-extracted-view-per-cell.md."""
+
+    lines = [
+        f"# OpenMemPDK LVS setup -- {DEVICE_GENERATED_NOTICE}",
+        "# Native devices' actual extraction procedures are each device's real,",
+        "# hand-authored `extracted` view -- cells/<device>/extracted/<device>.tcl",
+        "# -- source them separately; they are not part of this generated file.",
+        "# See docs/ADR/0005-lvs-extraction-procedures-are-hand-authored.md and",
+        "# docs/ADR/0006-extracted-view-per-cell.md.",
+        "namespace eval ::openmempdk::lvs {",
+        "    variable device_ports",
+        "    array set device_ports {",
+    ]
+    for device in project.devices:
+        ports = " ".join(device.terminals) if device.terminals else ""
+        lines.append(f"        {device.device_id} {{{ports}}}")
+    lines.append("    }")
+    lines.append("")
+
+    for device in project.devices:
+        if device.extraction_type != "hierarchical" or not device.composed_of:
+            continue
+        composed = " and ".join(device.composed_of)
+        lines.append(f"    proc describe_{device.device_id.lower()}_composition {{}} {{")
+        lines.append(f'        return "{device.device_id} is a hierarchical composition of {composed}"')
+        lines.append("    }")
+        lines.append("")
+
+    lines.append("    proc describe_mapping {} {")
+    lines.append("        return {")
+    for device in project.devices:
+        if device.extraction_type == "native" and device.stack_layers and device.terminals:
+            stack = " + ".join(device.stack_layers)
+            terminal_desc = " and ".join(f"{role} on {layer}" for role, layer in device.terminals.items())
+            lines.append(f"            {stack} becomes {device.device_id} with {terminal_desc}")
+    lines.append("        }")
+    lines.append("    }")
+    lines.append("}")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def lvs_boolean_rules_txt(project: Project) -> str:
+    lines = [
+        f"# LVS boolean rules -- {DEVICE_GENERATED_NOTICE}",
+        "#",
+        "# Replace each placeholder with the foundry-qualified boolean or extraction rule.",
+        "",
+        f"SELECTOR_DEVICE = {FILL_MARKER}",
+    ]
+    for device in project.devices:
+        prefix = device.effective_boolean_prefix()
+        for suffix in device.boolean_suffixes():
+            value = device.boolean_overrides.get(suffix) or FILL_MARKER
+            lines.append(f"{prefix}_{suffix} = {value}")
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def export_all(project: Project) -> list[Path]:
     """Regenerate every final-format artifact and return the paths written."""
 
@@ -347,8 +441,19 @@ def export_all(project: Project) -> list[Path]:
         (DRC_DECK_PATH, drc_deck(project)),
         (FOUNDRY_PEX_PARAMETERS_CSV, extraction_parameters_csv(project)),
         (PEX_DECK_PATH, pex_deck(project)),
+        (LVS_DEVICE_MAP_PATH, device_map_txt(project)),
+        (LVS_SETUP_TCL_PATH, lvs_setup_tcl(project)),
+        (FOUNDRY_LVS_BOOLEAN_RULES_TXT, lvs_boolean_rules_txt(project)),
     ):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
         written.append(path)
+
+    # Compact models are NOT generated here: models/<name>.{spice,va} (the
+    # model definition/equations, edited in the Models tab) and
+    # models/<corner>/<name>.{spice,va} (parameter-value cards, including
+    # models/mc/, edited in the Parameter Cards tab) are real, hand-
+    # authored text. rules_db/device_models.yaml only records which named
+    # model a device is assigned to -- see
+    # docs/ADR/0004-compact-model-parameter-linkage.md.
     return written

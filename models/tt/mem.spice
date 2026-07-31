@@ -1,10 +1,15 @@
-* OpenMemPDK TT compact-model placeholder
-* TODO: Replace the synthetic state equation and parameter defaults with a
-* calibrated nominal model. The interface name MEM must remain stable.
+* MEM tt parameter card -- values only, no equations.
+* Combine with models/mem.spice (the model definition) at simulation
+* time: .include both, then instantiate MEM_MODEL_TE_BE forwarding
+* these named parameters. See
+* docs/ADR/0004-compact-model-parameter-linkage.md.
 
-.subckt MEM_MODEL_TE_BE TE BE PARAMS: Ron=10k Roff=1Meg Vset=1.0 Vreset=-1.0 Ton=10n Toff=10n InitialState=0.5 Temperature=300 Area=1.0
-.param x0 = {InitialState}
-.func gmem(x) = {1/(Ron*x + Roff*(1-x))}
-* TODO: Insert state-evolution equation from the selected compact-model family.
-Gmem TE BE VALUE = { V(TE,BE) * gmem(limit(x0, 0.0, 1.0)) * Area }
-.ends MEM_MODEL_TE_BE
+.param Ron = 10k
+.param Roff = 1Meg
+.param Vset = 1.0
+.param Vreset = -1.0
+.param Ton = 10n
+.param Toff = 10n
+.param InitialState = 0.5
+.param Temperature = 300
+.param Area = 1.0

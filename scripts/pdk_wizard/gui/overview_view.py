@@ -1,11 +1,15 @@
 """Overview tab: one place to see every part of the PDK and how much of
 it is still a placeholder.
 
-Layers, Design Rules, and Extraction Rules are editable here
-(double-click a section jumps to its tab; double-clicking a listed .md
-file opens it in the Docs tab); everything else is a read-only summary
-of where TODO / FILL_THE_CORRECT_VALUE markers remain, from
-``completeness.py``.
+Layers, Design Rules, Extraction Rules, Devices, and Device Models are
+editable here (double-click a section jumps to its tab; double-clicking
+a listed .md file opens it in the Docs tab); everything else is a
+read-only summary of where TODO / FILL_THE_CORRECT_VALUE markers
+remain, from ``completeness.py``. Compact models (the Models and
+Parameter Cards tabs) and LVS extraction procedures (the LVS Extraction
+tab) are real hand-authored text files, not a rules_db/ record with a
+placeholder/confirmed status, so they are not summarized here (though
+their own TODO markers still surface in the generic repo scan).
 """
 
 from __future__ import annotations
@@ -20,6 +24,8 @@ EDITABLE_TAB_TARGETS = {
     "Layers": "Layers",
     "Design Rules": "Design Rules",
     "Extraction Rules": "Extraction Rules",
+    "Devices": "Devices",
+    "Device Models": "Device Models",
 }
 
 

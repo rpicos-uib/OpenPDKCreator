@@ -6,10 +6,18 @@ saved, at which point ``_commit_form_to_rule`` writes the form back into
 the currently selected rule. This keeps partially-typed values (e.g. a
 half-entered number) from corrupting the model while still redrawing the
 live diagram on every keystroke.
+
+Rule IDs can be auto-generated (the "Auto-name" button, or automatically
+whenever the check type changes on a still-unnamed rule) from the
+current layer(s), check type, and how many existing rules already share
+that combination -- e.g. "M1.W.1", then "M1.W.2" for a second min_width
+rule on M1 -- to keep a coherent nomenclature instead of everyone
+inventing their own scheme. See ``_suggest_rule_id``.
 """
 
 from __future__ import annotations
 
+import re
 import tkinter as tk
 from tkinter import ttk
 
@@ -21,6 +29,16 @@ NET_QUALIFIERS = ("all", "different_net", "not_applicable")
 STATUSES = ("placeholder", "confirmed")
 MAX_LAYER_PICKERS = 3
 
+_PLACEHOLDER_RULE_ID_RE = re.compile(r"^NEW\.RULE\.\d+$")
+
+
+def _looks_like_placeholder_id(rule_id: str) -> bool:
+    """True for an empty id or the ``_new_rule`` default -- the cases
+    where auto-naming should feel free to fill the field in without
+    clobbering something a contributor deliberately typed."""
+
+    return not rule_id or bool(_PLACEHOLDER_RULE_ID_RE.match(rule_id))
+
 
 class RulesView(ttk.Frame):
     def __init__(self, parent, app):
@@ -28,6 +46,13 @@ class RulesView(ttk.Frame):
         self.app = app
         self.current_rule: DesignRule | None = None
         self._suspend_trace = False
+        # True while the current rule's id is still "ours to rename" --
+        # i.e. it was auto-generated (or is the fresh _new_rule
+        # placeholder) and the user hasn't typed into the Rule ID field
+        # themselves yet. Cleared the moment they do (_on_rule_id_typed),
+        # so picking a later check type/layer never clobbers a name
+        # they've started customizing.
+        self._rule_id_is_auto = False
 
         self.columnconfigure(0, weight=1)
         self.columnconfigure(1, weight=2)
@@ -100,7 +125,19 @@ class RulesView(ttk.Frame):
             form_row += 1
             return combo
 
-        add_entry("rule_id", "Rule ID")
+        ttk.Label(right, text="Rule ID").grid(row=form_row, column=0, sticky="w", pady=2)
+        rule_id_row = ttk.Frame(right)
+        rule_id_row.grid(row=form_row, column=1, sticky="ew", pady=2)
+        rule_id_row.columnconfigure(0, weight=1)
+        rule_id_var = tk.StringVar()
+        rule_id_var.trace_add("write", self._on_field_changed)
+        rule_id_entry = ttk.Entry(rule_id_row, textvariable=rule_id_var)
+        rule_id_entry.grid(row=0, column=0, sticky="ew")
+        rule_id_entry.bind("<KeyRelease>", self._on_rule_id_typed)
+        ttk.Button(rule_id_row, text="Auto-name", command=self._auto_name_rule).grid(row=0, column=1, padx=(4, 0))
+        self.vars["rule_id"] = rule_id_var
+        form_row += 1
+
         add_entry("description", "Description")
 
         self.check_type_labels = [CHECK_TYPES[k].label for k in CHECK_TYPE_ORDER]
@@ -116,6 +153,7 @@ class RulesView(ttk.Frame):
             var.trace_add("write", self._on_field_changed)
             combo = ttk.Combobox(right, textvariable=var, state="readonly")
             combo.grid(row=form_row, column=1, sticky="ew", pady=2)
+            combo.bind("<<ComboboxSelected>>", self._on_layer_picker_changed)
             self.vars[f"layer{i}"] = var
             self.layer_labels.append(label)
             self.layer_combos.append(combo)
@@ -186,7 +224,12 @@ class RulesView(ttk.Frame):
         if rule is None:
             for var in self.vars.values():
                 var.set("")
+            self._rule_id_is_auto = False
         else:
+            # Re-selecting an already-named rule must not let a later
+            # check-type/layer change silently rewrite its id; only a
+            # rule that still looks unnamed stays "ours to auto-fill".
+            self._rule_id_is_auto = _looks_like_placeholder_id(rule.rule_id)
             self.vars["rule_id"].set(rule.rule_id)
             self.vars["description"].set(rule.description)
             self.vars["check_type_label"].set(CHECK_TYPES[rule.check_type].label)
@@ -257,7 +300,70 @@ class RulesView(ttk.Frame):
         if not self.vars["units"].get():
             self.vars["units"].set(spec.default_units)
         self._update_layer_picker_state()
+        self._maybe_auto_name()
         self._redraw_canvas()
+
+    def _suggest_prefix(self, layers: list[str]) -> str:
+        """The layer-derived part of an auto-generated rule_id. A single
+        layer names itself directly ("M1"); a layer set that exactly
+        matches a native device's full stack (rules_db/devices.yaml)
+        names that device instead ("MEM.STACK", matching the existing
+        hand-authored convention, generalized to any future device); any
+        other multi-layer combination just joins the names; no layers at
+        all (an architectural rule using applies_to_override) falls back
+        to the check type's own abbreviation."""
+
+        check_type = self._selected_check_type()
+        spec = CHECK_TYPES[check_type]
+        if not layers:
+            return spec.abbreviation
+        if len(layers) == 1:
+            return layers[0]
+        layer_set = set(layers)
+        for device in self.app.project.devices:
+            if device.extraction_type == "native" and set(device.stack_layers) == layer_set:
+                return f"{device.device_id}.STACK"
+        return "_".join(layers)
+
+    def _suggest_rule_id(self) -> str:
+        """Auto-generate a rule_id from the current layer(s), check
+        type, and how many existing rules already share that (prefix,
+        check_type) combination -- e.g. "M1.W.1", then "M1.W.2" for a
+        second min_width rule on M1."""
+
+        check_type = self._selected_check_type()
+        spec = CHECK_TYPES[check_type]
+        layers = [self.vars[f"layer{i}"].get() for i in range(MAX_LAYER_PICKERS) if self.vars[f"layer{i}"].get()]
+        prefix = self._suggest_prefix(layers)
+        existing = sum(
+            1
+            for rule in self.app.project.design_rules
+            if rule is not self.current_rule
+            and rule.check_type == check_type
+            and self._suggest_prefix(rule.layers) == prefix
+        )
+        return f"{prefix}.{spec.abbreviation}.{existing + 1}"
+
+    def _set_rule_id_auto(self, value: str):
+        self.vars["rule_id"].set(value)
+        self._rule_id_is_auto = True
+
+    def _maybe_auto_name(self):
+        current = self.vars["rule_id"].get().strip()
+        if self._rule_id_is_auto or _looks_like_placeholder_id(current):
+            self._set_rule_id_auto(self._suggest_rule_id())
+
+    def _auto_name_rule(self):
+        self._set_rule_id_auto(self._suggest_rule_id())
+
+    def _on_rule_id_typed(self, _event=None):
+        # A real keystroke in the Rule ID box means the contributor is
+        # customizing it themselves; stop auto-refilling it on later
+        # check-type/layer changes.
+        self._rule_id_is_auto = False
+
+    def _on_layer_picker_changed(self, _event=None):
+        self._maybe_auto_name()
 
     def _on_field_changed(self, *_args):
         if self._suspend_trace:

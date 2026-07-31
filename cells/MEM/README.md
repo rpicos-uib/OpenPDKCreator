@@ -23,6 +23,12 @@
 
 The device is formed by the overlap of `M1`, `MEMOX`, and `M2`.
 
+## Extracted view
+
+`extracted/mem.tcl` holds the real, hand-authored LVS extraction
+procedure for this device (see
+[ADR 0006](../../docs/ADR/0006-extracted-view-per-cell.md)).
+
 ## Status
 
 This initial release provides syntactically realistic placeholder views only. Real state evolution and extracted-parameter measurement remain TODO.

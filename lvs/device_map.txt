@@ -1,13 +1,28 @@
-# OpenMemPDK device map
+# OpenMemPDK device map -- GENERATED FILE - do not hand edit. Source of truth is rules_db/devices.yaml; regenerate via scripts/pdk_wizard (see docs/ADR/0003-device-recognition-rules.md).
 #
-# Layer stack interpretation:
-#   M1     -> bottom electrode / BE terminal
-#   MEMOX  -> switching medium
-#   M2     -> top electrode / TE terminal
+# Generic two-terminal memristor (MEM)
+#   Layer stack: M1 + MEMOX + M2
+#   Terminal BE: M1
+#   Terminal TE: M2
+#   Extraction result: M1 + MEMOX + M2 => MEM(BE, TE)
+#   Notes: Canonical mapping: M1 + MEMOX + M2 -> MEM(TE, BE). See cells/MEM/README.md and docs/lvs.md.
 #
-# Extraction result:
-#   M1 + MEMOX + M2 => MEM(TE, BE)
+# N memristors in series (MEMSER)
+#   Hierarchical composition of: MEM
+#   Notes: Compact placeholder abstraction; a future generator should emit explicit intermediate nodes and per-device MEM instances. See cells/MEMSER/README.md.
 #
-# Composite device note:
-#   MEM1T1R is currently treated as a schematic hierarchy combining a selector
-#   placeholder and a MEM instance. Native extraction remains TODO.
+# N memristors in parallel (MEMPAR)
+#   Hierarchical composition of: MEM
+#   Notes: Compact placeholder abstraction; future work should generate explicit branches. See cells/MEMPAR/README.md.
+#
+# Two memristors, anti-parallel (MEMANTI)
+#   Hierarchical composition of: MEM + MEM
+#   Notes: One MEM oriented TE->BE, one oriented BE->TE, sharing the same two external terminals. See cells/MEMANTI/README.md.
+#
+# One-transistor-one-resistor storage element (MEM1T1R)
+#   Hierarchical composition of: MEM
+#   Notes: Treated as a hierarchical subcircuit (MEM plus a selector placeholder) until a real selector model and native extraction flow exist. See docs/lvs.md's Selector-aware devices note and cells/MEM1T1R/README.md.
+#
+# Parameterized memristive crossbar (MEMXBAR)
+#   Hierarchical composition of: MEM
+#   Notes: Aggregate bus placeholder; full port expansion and distributed parasitics remain TODO. See cells/MEMXBAR/README.md.

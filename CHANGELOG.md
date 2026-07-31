@@ -31,6 +31,46 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
 - `docs/ADR/`: Architecture Decision Records, starting with 0001
   (project philosophy and repository architecture) and 0002 (the rule
   database and PDK Wizard).
+- `rules_db/devices.yaml` and the wizard's Devices tab: register a
+  device's LVS recognition rule -- a `native` device's layer stack and
+  terminal roles, or a `hierarchical` device's composition -- including
+  custom devices, with a live diagram per record (see
+  [ADR 0003](docs/ADR/0003-device-recognition-rules.md)).
+- `rules_db/device_models.yaml` and the wizard's Device Models tab: the
+  selector binding a device to a named compact model, independent of
+  its physical layer stack. The Models tab and Parameter Cards tab are
+  direct text editors over a model's real, hand-authored definition
+  (`models/<name>.spice`/`.va`, equations) and per-corner parameter
+  cards (`models/<corner>/<name>.spice`/`.va`, values only --
+  `tt`/`ff`/`ss`/`mc`, Monte Carlo expressed as a jittered value rather
+  than a separate equation). No schema or code generation is involved
+  for either (see
+  [ADR 0004](docs/ADR/0004-compact-model-parameter-linkage.md)).
+- A native device's real extraction algorithm now lives in its own
+  `extracted` view (`cells/<device>/extracted/<device>.tcl`), a view
+  alongside `layout`/`symbol`/`spice`/`veriloga`/`verilog`/`liberty`/
+  `tests`, edited directly or via the wizard's Extracted tab;
+  `lvs/setup.tcl` now generates only cross-device metadata (ports,
+  descriptive text), never a device's extraction procedure (see
+  [ADR 0005](docs/ADR/0005-lvs-extraction-procedures-are-hand-authored.md)
+  and [ADR 0006](docs/ADR/0006-extracted-view-per-cell.md)).
+- The wizard's Symbol tab: draw a device's schematic `symbol` view
+  (`cells/<device>/symbol/<device>.sym`) by assigning each pin a
+  name/direction/side rather than raw xschem coordinates -- body and
+  pin geometry are laid out automatically, with a live canvas preview.
+  Loading and saving without editing reproduces the file byte-for-byte.
+- The wizard's By Element tab: an alternate, per-device navigation mode
+  showing everything relevant to one device -- recognition, symbol,
+  extracted view, model binding, model definition, parameter cards, and
+  any design/extraction rules that mention it -- in one place, with
+  jump buttons into the real editing tab for each. Pure navigation; it
+  owns no data of its own.
+- Design Rules tab: rule IDs can be auto-generated from the layer(s),
+  check type, and how many existing rules already share that
+  combination (e.g. `M1.W.1`, `M1.W.2`; a layer set matching a native
+  device's full stack names that device instead), via an "Auto-name"
+  button or automatically while a still-unnamed rule's layer/check type
+  is being picked -- never overwriting a name typed by hand.
 
 ## [0.1.0] - 2026-07-06
 

@@ -14,13 +14,33 @@ from pathlib import Path
 
 import yaml
 
-from .models import DesignRule, ExtractionParameter, Layer, Project
+from .models import DesignRule, Device, DeviceModel, ExtractionParameter, Layer, Project
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RULES_DB_DIR = REPO_ROOT / "rules_db"
 LAYERS_FILE = RULES_DB_DIR / "layers.yaml"
 DESIGN_RULES_FILE = RULES_DB_DIR / "design_rules.yaml"
 EXTRACTION_PARAMETERS_FILE = RULES_DB_DIR / "extraction_parameters.yaml"
+DEVICES_FILE = RULES_DB_DIR / "devices.yaml"
+DEVICE_MODELS_FILE = RULES_DB_DIR / "device_models.yaml"
+MODELS_DIR = REPO_ROOT / "models"
+
+
+def discover_model_names(models_dir: Path = MODELS_DIR) -> list[str]:
+    """The set of "defined models": basenames of every ``.spice``/``.va``
+    file directly under ``models/`` (the model *definitions* -- the
+    equations, e.g. ``models/mem.spice``). A model is only "defined" once
+    it has an equations file; its parameter cards under
+    ``models/<corner>/`` are a separate concern (see
+    ``discover_card_corners``) and are not required for the model itself
+    to be discoverable here."""
+
+    names = set()
+    if models_dir.is_dir():
+        for path in models_dir.iterdir():
+            if path.is_file() and path.suffix in (".spice", ".va"):
+                names.add(path.stem)
+    return sorted(names)
 
 
 def _dump(records: list) -> str:
@@ -42,8 +62,14 @@ def load_project(rules_db_dir: Path = RULES_DB_DIR) -> Project:
     extraction_parameters = _load(
         rules_db_dir / "extraction_parameters.yaml", ExtractionParameter
     )
+    devices = _load(rules_db_dir / "devices.yaml", Device)
+    device_models = _load(rules_db_dir / "device_models.yaml", DeviceModel)
     return Project(
-        layers=layers, design_rules=design_rules, extraction_parameters=extraction_parameters
+        layers=layers,
+        design_rules=design_rules,
+        extraction_parameters=extraction_parameters,
+        devices=devices,
+        device_models=device_models,
     )
 
 
@@ -64,4 +90,8 @@ def save_program_format(project: Project, rules_db_dir: Path = RULES_DB_DIR) -> 
     )
     (rules_db_dir / "extraction_parameters.yaml").write_text(
         _dump(project.extraction_parameters), encoding="utf-8"
+    )
+    (rules_db_dir / "devices.yaml").write_text(_dump(project.devices), encoding="utf-8")
+    (rules_db_dir / "device_models.yaml").write_text(
+        _dump(project.device_models), encoding="utf-8"
     )

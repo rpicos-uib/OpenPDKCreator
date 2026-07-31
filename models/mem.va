@@ -1,0 +1,29 @@
+`include "constants.vams"
+`include "disciplines.vams"
+
+// OpenMemPDK MEM compact-model definition (equations only).
+// Parameter VALUES for a specific corner live in models/<corner>/mem.va
+// (parameter cards, not equations) -- see
+// docs/ADR/0004-compact-model-parameter-linkage.md.
+// TODO: Replace the static conductance approximation with a calibrated
+// differential state model while preserving module name and parameters.
+module MEM_MODEL_TE_BE(TE, BE);
+    inout TE, BE;
+    electrical TE, BE;
+
+    parameter real Ron = 10k;
+    parameter real Roff = 1e6;
+    parameter real Vset = 1.0;
+    parameter real Vreset = -1.0;
+    parameter real Ton = 10n;
+    parameter real Toff = 10n;
+    parameter real InitialState = 0.5;
+    parameter real Temperature = 300.0;
+    parameter real Area = 1.0;
+
+    real x;
+    analog begin
+        x = (InitialState < 0.0) ? 0.0 : ((InitialState > 1.0) ? 1.0 : InitialState);
+        I(TE, BE) <+ V(TE, BE) / (Ron * x + Roff * (1.0 - x)) * Area;
+    end
+endmodule

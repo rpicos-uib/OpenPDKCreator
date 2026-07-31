@@ -1,0 +1,8 @@
+- device_id: MEM
+  model: mem
+  source_provenance: ''
+  why: Assigns the extracted MEM device to the "mem" model card
+    (models/<corner>/mem.{spice,va}) -- the model's own text is real,
+    hand-authored SPICE/Verilog-A, not generated from this record. See
+    docs/ADR/0004-compact-model-parameter-linkage.md.
+  status: placeholder

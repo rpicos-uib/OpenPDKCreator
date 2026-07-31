@@ -17,6 +17,10 @@ sources conflict with an ADR, the ADR wins.
 | --- | --- | --- |
 | [0001](0001-project-philosophy.md) | Project Philosophy and Repository Architecture | Accepted |
 | [0002](0002-rule-database-and-pdk-wizard.md) | Rule Database (`rules_db/`) and the PDK Wizard as Its GUI Editor | Accepted |
+| [0003](0003-device-recognition-rules.md) | Device Recognition Rules (`rules_db/devices.yaml`) as a Third Rule Domain | Accepted |
+| [0004](0004-compact-model-parameter-linkage.md) | Compact-Model Linkage: Device-to-Model Selector, with Model Definitions and Parameter Cards Kept as Separate Real Text | Accepted |
+| [0005](0005-lvs-extraction-procedures-are-hand-authored.md) | LVS Extraction Procedures Are Real, Hand-Authored Text, Not Generated | Accepted |
+| [0006](0006-extracted-view-per-cell.md) | `extracted` Is a Per-Cell View, Not a Separate `lvs/` Concern | Accepted |
 
 ## Process
 

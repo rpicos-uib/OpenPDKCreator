@@ -1,8 +1,14 @@
-* OpenMemPDK FF compact-model placeholder
+* MEM ff parameter card -- values only, no equations.
 * TODO: Replace synthetic speed-up factors with fitted fast-corner data.
+* Combine with models/mem.spice (the model definition) at simulation
+* time. See docs/ADR/0004-compact-model-parameter-linkage.md.
 
-.subckt MEM_MODEL_TE_BE TE BE PARAMS: Ron=8k Roff=800k Vset=0.9 Vreset=-0.9 Ton=5n Toff=5n InitialState=0.5 Temperature=300 Area=1.0
-.param x0 = {InitialState}
-.func gmem(x) = {1/(Ron*x + Roff*(1-x))}
-Gmem TE BE VALUE = { V(TE,BE) * gmem(limit(x0, 0.0, 1.0)) * Area }
-.ends MEM_MODEL_TE_BE
+.param Ron = 8k
+.param Roff = 800k
+.param Vset = 0.9
+.param Vreset = -0.9
+.param Ton = 5n
+.param Toff = 5n
+.param InitialState = 0.5
+.param Temperature = 300
+.param Area = 1.0

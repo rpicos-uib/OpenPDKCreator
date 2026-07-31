@@ -7,7 +7,7 @@ The repository layout intentionally follows conventions familiar to engineers wh
 - `libs.tech/` contains technology collateral for layout and verification tools.
 - `libs.ref/` is reserved for reference libraries and view packaging.
 - `cells/` contains primitive device definitions and reusable building blocks.
-- `models/` contains compact-model placeholders by process corner.
+- `models/` contains compact-model definitions (equations) plus per-corner parameter cards (values only).
 - `drc/`, `lvs/`, and `pex/` contain physical verification and extraction placeholders.
 - `examples/` contains example projects that exercise the primitive devices.
 
@@ -47,9 +47,14 @@ The canonical layer numbering is documented in `docs/layer-definitions.md` and i
 3. Review `docs/model-integration.md` for the boundary between physical and simulation collateral.
 4. Inspect `libs.tech/openmempdk/` for technology-tool entry points.
 5. Explore `cells/` and `examples/` for primitive usage patterns.
-6. Run `python3 wizard.py` to edit layers and design rules through the
-   PDK Wizard GUI instead of hand-editing `rules_db/`; see
-   `scripts/pdk_wizard/README.md`.
+6. Run `python3 wizard.py` for the PDK Wizard GUI: layers, design rules,
+   extraction (PEX) parameters, device recognition, device-to-model
+   bindings, compact-model definitions and parameter cards, a device's
+   extraction procedure and schematic symbol, and a per-device "By
+   Element" navigation view, instead of hand-editing `rules_db/` or the
+   generated files directly; see `scripts/pdk_wizard/README.md` and
+   `docs/ADR/` (0002 through 0006) for why each piece is separated the
+   way it is.
 
 ## Status
 
