@@ -69,6 +69,13 @@ class Symbol:
     body: tuple[float, float, float, float] | None = None  # x1, y1, x2, y2
     pins: list[SymbolPin] = field(default_factory=list)
     extra_lines: list[str] = field(default_factory=list)
+    # Whether the source file drew the body box before or after its pins --
+    # the existing hand-authored symbols aren't consistent (MEM/MEMXBAR draw
+    # the body first, MEM1T1R draws its pins first), and preserving it is
+    # what makes an untouched load->save round-trip byte-for-byte instead of
+    # just "equivalent". Only meaningful for parsed files; a fresh Symbol
+    # keeps the default (body first).
+    body_before_pins: bool = True
 
     def body_or_default(self) -> tuple[float, float, float, float]:
         return self.body if self.body is not None else (-20.0, -20.0, 20.0, 20.0)
@@ -84,6 +91,7 @@ def _infer_side(pin: SymbolPin) -> str:
 
 def parse(text: str) -> Symbol:
     symbol = Symbol(pins=[], extra_lines=[])
+    pins_seen = False
     lines = text.splitlines()
     i = 0
     while i < len(lines):
@@ -114,7 +122,9 @@ def parse(text: str) -> Symbol:
         elif stripped.startswith("B "):
             geom, _attrs = _split_geom_line(stripped)
             symbol.body = tuple(float(v) for v in geom[2:6])
+            symbol.body_before_pins = not pins_seen
         elif stripped.startswith("P "):
+            pins_seen = True
             geom, attrs = _split_geom_line(stripped)
             pin = SymbolPin(
                 name=attrs.get("name", f"PIN{len(symbol.pins) + 1}"),
@@ -172,12 +182,22 @@ def render(symbol: Symbol) -> str:
         f"{format_number(symbol.label_size)} {format_number(symbol.label_size)} {{}}"
     )
     lines.extend(symbol.extra_lines)
+
+    body_line = None
     if symbol.body is not None:
         x1, y1, x2, y2 = symbol.body
-        lines.append(f"B 5 {format_number(x1)} {format_number(y1)} {format_number(x2)} {format_number(y2)} {{name=BODY}}")
-    for pin in symbol.pins:
-        lines.append(
-            f"P 4 {format_number(pin.edge_x)} {format_number(pin.edge_y)} {format_number(pin.stub_x)} {format_number(pin.stub_y)} "
-            f"{{name={pin.name} dir={pin.direction}}}"
-        )
+        body_line = f"B 5 {format_number(x1)} {format_number(y1)} {format_number(x2)} {format_number(y2)} {{name=BODY}}"
+    pin_lines = [
+        f"P 4 {format_number(pin.edge_x)} {format_number(pin.edge_y)} {format_number(pin.stub_x)} {format_number(pin.stub_y)} "
+        f"{{name={pin.name} dir={pin.direction}}}"
+        for pin in symbol.pins
+    ]
+    if body_line is not None and not symbol.body_before_pins:
+        lines.extend(pin_lines)
+        lines.append(body_line)
+    else:
+        if body_line is not None:
+            lines.append(body_line)
+        lines.extend(pin_lines)
+
     return "\n".join(lines) + "\n"

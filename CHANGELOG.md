@@ -71,6 +71,15 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
   device's full stack names that device instead), via an "Auto-name"
   button or automatically while a still-unnamed rule's layer/check type
   is being picked -- never overwriting a name typed by hand.
+- `scripts/pdk_wizard/tests/`: a real, isolated automated test suite
+  (stdlib `unittest`) replacing the ad hoc headless-Tk verification
+  scripts used until now -- covers the data model, the schema
+  registries' coherence with their canvas renderers, `symbol_format.py`,
+  `rules_db/` load/save, the exporters, the Overview scan, and headless
+  GUI regression tests for three bugs caught while writing it. Nothing
+  in it writes to the real repository. Run with `python3 -m unittest
+  discover -s scripts/pdk_wizard/tests -t scripts -v` from
+  `openmempdk/`.
 
 ## [0.1.0] - 2026-07-06
 

@@ -138,10 +138,22 @@ below if you're the one who has to redo that extraction again.
 
 ## Explicitly not done yet (see ADR 0002 Future Work + roadmap.md)
 
-- No automated test suite for the wizard — verification so far has been
-  ad hoc headless Tk scripts (create the app with `root.withdraw()`, no
-  `mainloop()`, drive widgets directly, assert on model state and
-  regenerated file contents). Worth turning into a real `tests/` suite.
+- Done: `scripts/pdk_wizard/tests/` (stdlib `unittest`, `python3 -m
+  unittest discover -s scripts/pdk_wizard/tests -t scripts -v`) replaces
+  the old ad hoc headless-Tk verification scripts with a real, isolated
+  suite — 112 tests covering models/schema/symbol_format/project_io/
+  exporters/completeness, plus headless GUI regression tests for three
+  bugs already caught once by hand (rule-ID auto-naming getting "stuck"
+  after the first fill, By Element's cross-tab jump racing
+  `<<NotebookTabChanged>>`'s queuing, and `symbol_format.render()` not
+  preserving MEM1T1R's body-after-pins source ordering — found *by*
+  writing this suite, not before it). Nothing in it writes to the real
+  `rules_db/`/`cells/`/`models/`; see `scripts/pdk_wizard/tests/README.md`'s
+  "Isolation discipline" section for how. `-t scripts` matters: plain
+  `unittest discover -s scripts/pdk_wizard/tests` fails to import
+  (`attempted relative import with no known parent package`) because it
+  doesn't walk up the `__init__.py` chain to find `scripts/` as the
+  package root on its own.
 - No CI check that generated files actually match what `rules_db/`
   would currently produce.
 - All layer/design-rule/extraction-parameter values are still

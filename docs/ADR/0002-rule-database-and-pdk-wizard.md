@@ -176,8 +176,14 @@ generated file's header comment.
 - Done: every generated final-format file carries a "GENERATED FILE - do
   not hand edit" header comment (or XML/CSV-appropriate equivalent)
   pointing back at `rules_db/` and this ADR.
+- Done: `scripts/pdk_wizard/tests/` now covers the data model,
+  registries, `symbol_format.py`, `project_io.py`, `exporters.py`, the
+  Overview scan, and headless GUI regression tests for bugs already
+  caught once by hand (rule-ID auto-naming, the By Element tab's
+  cross-tab jump, a symbol not round-tripping byte-for-byte). Every
+  test runs isolated from the real repository. Not yet covered: most of
+  the remaining `gui/*_view.py` list/form panes beyond a shallow
+  construction/refresh smoke test, and the CI wiring below.
 - Consider an automated check (candidate for `scripts/`) that fails CI if
   a generated final-format file's content does not match what the
   current `rules_db/` would produce, once CI exists for this repository.
-- No automated test suite covers the wizard or its exporters yet; this
-  should be added once the tool's data model stabilizes.

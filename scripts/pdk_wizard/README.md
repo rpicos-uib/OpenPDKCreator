@@ -140,6 +140,7 @@ pdk_wizard/
 ├── exporters.py       # regenerate the final-format files (layers/DRC/PEX/LVS metadata only)
 ├── symbol_format.py    # parse/render cells/<device>/symbol/<device>.sym (xschem symbol format)
 ├── completeness.py     # Overview tab's placeholder/TODO scan
+├── tests/               # automated test suite -- see tests/README.md
 └── gui/
     ├── app.py               # main window, tab navigation, Save/Load, Help
     ├── scrollable.py          # ScrollableFrame, for tabs whose field count can overflow
@@ -212,7 +213,18 @@ without pre-selecting anything.
 
 ## Testing
 
-There is no automated test suite yet (see ADR 0002's Future Work). Until
-one exists, exercise the tool by running it and checking that Save
-regenerates the expected files without altering unrelated ones (`git
-diff` after a save is the fastest way to check).
+```
+python3 -m unittest discover -s scripts/pdk_wizard/tests -t scripts -v
+```
+
+(run from `openmempdk/`; stdlib only, no install needed). See
+`scripts/pdk_wizard/tests/README.md` for what's covered — including
+headless GUI regression tests for bugs already caught once by hand
+(Design Rules auto-naming, By Element's cross-tab jump, a symbol not
+round-tripping byte-for-byte) so they can't come back silently. Every
+test is isolated from the real repository: none of it writes to
+`rules_db/`, `cells/`, or `models/`.
+
+This replaces the earlier ad hoc verification loop (run the wizard,
+`git diff` after a save) for anything the suite now covers; that manual
+check is still worth doing for anything outside its scope.
