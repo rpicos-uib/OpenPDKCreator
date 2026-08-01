@@ -270,6 +270,14 @@ Behavioral models should enable large digital simulations.
 PROJECT STRUCTURE
 -------------------------------------------------------------------------------
 
+The paragraph below is the ORIGINAL aspiration from this repository's
+bootstrap prompt (see prompt_initial.txt) and is kept for provenance.
+It was never built this way and should not be treated as current: no
+specification/, technologies/, primitives/, interfaces/, or eda/
+directory exists. See CURRENT STATE below for what actually exists,
+and docs/repository-structure.md for the maintained, authoritative
+description of it.
+
 The repository should evolve approximately into
 
 OpenMemPDK/
@@ -291,6 +299,76 @@ examples/
 tests/
 
 scripts/
+
+-------------------------------------------------------------------------------
+CURRENT STATE (read this section first in a new session)
+-------------------------------------------------------------------------------
+
+As of 2026-08-01, this is what actually exists, is authoritative, and
+should be assumed true before anything above or below this section
+(which describe intent, not necessarily current fact). If this section
+and the code/docs disagree, trust the code/docs, and fix this section.
+
+Real top-level layout: `docs/` (including `docs/ADR/`),
+`libs.tech/` and `libs.ref/` (tool-specific technology files),
+`models/` (compact-model definitions plus per-corner parameter cards),
+`cells/` (the six primitive devices, each with `layout`/`symbol`/
+`extracted`/`spice`/`veriloga`/`verilog`/`liberty`/`tests` views),
+`drc/`, `lvs/`, `pex/` (generated final-format verification decks),
+`rules_db/` (the program-format source of truth those decks are
+generated from), `scripts/` (including `scripts/pdk_wizard/` and
+`scripts/eda_tools.py`), `examples/`, `tests/`. No `technologies/`
+plugin directory or per-technology subtree (reram/, cbram/, pcm/,
+ferroelectric/) exists yet -- the single virtual six-layer process in
+`libs.tech/openmempdk/` is all there is so far.
+
+`rules_db/` is the single source of truth for layers, design rules,
+extraction/PEX parameters, device-recognition rules, and
+device-to-compact-model bindings (program format: full metadata, not
+just the bare value a tool needs). `scripts/pdk_wizard/` (run with
+`python3 wizard.py` from the repository root, `openmempdk/`) is its GUI editor, a Tkinter
+app with these tabs: Overview, By Element, Layers, Design Rules,
+Extraction Rules, Devices, Symbol, Extracted, Device Models, Models,
+Parameter Cards, Toolchain, Docs. Saving from the wizard regenerates
+every downstream file `rules_db/` derives (`openmempdk.lyp`, the
+KLayout layer map, the foundry-handoff CSVs, `drc/rules.lydrc`,
+`pex/rules.tcl`, the `lvs/` device-mapping files) in one atomic action.
+
+Compact models (`models/<name>.{spice,va}` -- equations, corner-
+independent) and their per-corner parameter cards (`models/<corner>/
+<name>.{spice,va}` -- values only, `tt`/`ff`/`ss`/`mc`), and a device's
+`extracted` view (`cells/<device>/extracted/<device>.tcl` -- the real
+LVS extraction procedure) and `symbol` view (`cells/<device>/symbol/
+<device>.sym`, xschem format) are real, hand-authored text, never
+generated from a schema -- this was learned the hard way across
+several corrected drafts that tried to hard-code equations or
+extraction logic into Python instead. Do not reintroduce that mistake;
+see docs/ADR/0004, 0005, and 0006 before building anything that
+generates a model's equations, an extraction algorithm, or a symbol's
+raw geometry from code.
+
+`docs/ADR/` (0001 through 0007, `docs/ADR/README.md` is the index) is
+the authoritative record of *why* the repository is shaped this way --
+read it before assuming an architectural question is still open. In
+order: 0001 project philosophy and repository architecture; 0002 the
+rule database and PDK Wizard; 0003 device-recognition rules (custom
+devices); 0004 compact-model linkage (model definition vs. parameter
+card vs. device-to-model binding, kept strictly separate); 0005 LVS
+extraction procedures as real, hand-authored text; 0006 `extracted` as
+a per-cell view, not a separate `lvs/` concern; 0007 the FOSS EDA
+toolchain (`docs/eda-toolchain.md`) and the standalone
+`scripts/eda_tools.py` checker the wizard's Toolchain tab calls into.
+
+`scripts/pdk_wizard/tests/` is a real, isolated, stdlib-only automated
+test suite (140 tests as of this writing): `python3 -m unittest
+discover -s scripts/pdk_wizard/tests -t scripts -v` from the repository
+root. See `scripts/pdk_wizard/tests/README.md` for what's covered
+and its isolation discipline (nothing in it may write to the real
+repository).
+
+`session.md` is a fuller, more narrative day-to-day resume snapshot of
+recent work; this section is the condensed version meant to survive
+longer without going stale. Update both when either goes out of date.
 
 -------------------------------------------------------------------------------
 SPECIFICATION DIRECTORY
@@ -416,6 +494,14 @@ Explain architectural rationale.
 LONG-TERM ROADMAP
 -------------------------------------------------------------------------------
 
+The 12-phase list below is the original bootstrap-prompt aspiration and
+has not been actively tracked since. docs/roadmap.md is the maintained,
+authoritative roadmap (four consolidated phases, each with "Done:" notes
+against what has actually shipped -- currently: rules_db/-based
+authoring for layers/design rules/extraction parameters, phase 1 and 3
+respectively). Check docs/roadmap.md for current status; treat the list
+below as historical context for the original scope, not a live tracker.
+
 Phase 1
 
 Repository architecture
@@ -537,7 +623,11 @@ docs/
 
 The numbering is sequential.
 
-Example
+Example of the *naming convention* only -- these are illustrative
+titles from this repository's original bootstrap prompt, not the real
+ADRs. The actual, current ADR set is 0001 through 0007 and covers
+different topics entirely; see docs/ADR/README.md for the authoritative
+index, and CURRENT STATE above for a one-line summary of each.
 
 ```
 0001-project-philosophy.md
