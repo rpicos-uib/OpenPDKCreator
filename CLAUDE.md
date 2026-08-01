@@ -365,7 +365,11 @@ card into the actual model/device), and `pex/rules.tcl`/`lvs/setup.tcl`
 are not yet real, tool-executable Magic/Netgen input despite 0007's
 claim otherwise -- both fixes are recorded but deliberately deferred
 (need a real ngspice/OpenVAF/Magic/Netgen build to verify against,
-none available when the audit was done).
+none available when the audit was done); a broken `.include` (fixed)
+and, for five of six devices, a symbol pin order that didn't match its
+`.subckt`'s port order (also fixed -- xschem nets `@pinlist` in symbol
+declaration order, so this silently swapped terminals) were found and
+fixed by the same audit.
 
 `scripts/pdk_wizard/tests/` is a real, isolated, stdlib-only automated
 test suite (140 tests as of this writing): `python3 -m unittest

@@ -1,5 +1,6 @@
 * analog_programming example for OpenMemPDK
 .include "../../../models/tt/mem.spice"
+.include "../../../models/mem.spice"
 .include "../../../cells/MEM/spice/mem.spice"
 
 VPROG te 0 PULSE(0 1.1 0n 1n 1n 10n 20n)

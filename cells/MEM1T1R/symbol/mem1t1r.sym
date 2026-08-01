@@ -5,6 +5,6 @@ format="@name @pinlist @symname Ron=@Ron Roff=@Roff Wsel=@Wsel Lsel=@Lsel"
 template="name=X1T1R Ron=10k Roff=1Meg Wsel=1u Lsel=90n"}
 T {MEM1T1R} 20 -5 0 0 0.35 0.35 {}
 P 4 0 20 -20 20 {name=WL dir=input}
-P 4 0 -20 -20 -20 {name=SL dir=inout}
 P 4 100 0 120 0 {name=BL dir=inout}
+P 4 0 -20 -20 -20 {name=SL dir=inout}
 B 5 20 -30 80 30 {name=BODY}

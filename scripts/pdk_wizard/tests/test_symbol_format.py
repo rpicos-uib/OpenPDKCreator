@@ -25,8 +25,8 @@ T {MEM} 35 -5 0 0 0.35 0.35 {}
 L 4 40 0 80 0 {}
 L 4 0 0 40 0 {}
 B 5 40 -20 80 20 {name=BODY}
-P 4 0 0 -20 0 {name=BE dir=inout}
 P 4 80 0 100 0 {name=TE dir=inout}
+P 4 0 0 -20 0 {name=BE dir=inout}
 """
 
 MEM1T1R_SYM = """v {xschem placeholder symbol}
@@ -36,8 +36,8 @@ format="@name @pinlist @symname Ron=@Ron Roff=@Roff Wsel=@Wsel Lsel=@Lsel"
 template="name=X1T1R Ron=10k Roff=1Meg Wsel=1u Lsel=90n"}
 T {MEM1T1R} 20 -5 0 0 0.35 0.35 {}
 P 4 0 20 -20 20 {name=WL dir=input}
-P 4 0 -20 -20 -20 {name=SL dir=inout}
 P 4 100 0 120 0 {name=BL dir=inout}
+P 4 0 -20 -20 -20 {name=SL dir=inout}
 B 5 20 -30 80 30 {name=BODY}
 """
 
@@ -73,7 +73,12 @@ class RoundTripTests(unittest.TestCase):
 class ParseTests(unittest.TestCase):
     def test_mem_pins(self):
         symbol = symbol_format.parse(MEM_SYM)
-        self.assertEqual([p.name for p in symbol.pins], ["BE", "TE"])
+        # TE before BE, matching cells/MEM/spice/mem.spice's ".subckt MEM TE
+        # BE ..." positional port order -- xschem's @pinlist substitutes net
+        # names in symbol pin-declaration order (no spice_sym_def/
+        # sim_pinnumber override here), so this order is what a schematic
+        # nets against the subcircuit's actual TE/BE terminals.
+        self.assertEqual([p.name for p in symbol.pins], ["TE", "BE"])
         self.assertEqual([p.direction for p in symbol.pins], ["inout", "inout"])
 
     def test_mem_body(self):
@@ -96,21 +101,24 @@ class ParseTests(unittest.TestCase):
 
     def test_mem1t1r_three_pins_with_mixed_directions(self):
         symbol = symbol_format.parse(MEM1T1R_SYM)
-        self.assertEqual([p.name for p in symbol.pins], ["WL", "SL", "BL"])
+        # WL, BL, SL -- matching cells/MEM1T1R/spice/mem1t1r.spice's
+        # ".subckt MEM1T1R WL BL SL ..." positional port order; see the note
+        # on test_mem_pins.
+        self.assertEqual([p.name for p in symbol.pins], ["WL", "BL", "SL"])
         self.assertEqual([p.direction for p in symbol.pins], ["input", "inout", "inout"])
 
     def test_side_inference_left_and_right(self):
         symbol = symbol_format.parse(MEM_SYM)
-        be, te = symbol.pins
-        self.assertEqual(be.side, "left")   # stub at x=-20, edge at x=0: stub is further left
+        te, be = symbol.pins
         self.assertEqual(te.side, "right")  # stub at x=100, edge at x=80: stub is further right
+        self.assertEqual(be.side, "left")   # stub at x=-20, edge at x=0: stub is further left
 
     def test_side_inference_two_pins_on_same_side(self):
         symbol = symbol_format.parse(MEM1T1R_SYM)
-        wl, sl, bl = symbol.pins
+        wl, bl, sl = symbol.pins
         self.assertEqual(wl.side, "left")
-        self.assertEqual(sl.side, "left")
         self.assertEqual(bl.side, "right")
+        self.assertEqual(sl.side, "left")
 
 
 class LayoutPinsTests(unittest.TestCase):

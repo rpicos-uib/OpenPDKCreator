@@ -152,17 +152,25 @@ below if you're the one who has to redo that extraction again.
 Traced every `.include`/instantiation chain a real tool run would
 follow, rather than trusting the docs. Found: (1) `models/mem.spice`
 (defines `MEM_MODEL_TE_BE`) was never `.include`d by
-`cells/{MEM,MEMANTI,MEM1T1R}/tests/test_*.spice` -- ngspice would have
-failed all three with an undefined-subcircuit error; **fixed**. (2)
+`cells/{MEM,MEMANTI,MEM1T1R}/tests/test_*.spice` nor by
+`examples/{analog_programming,digital_memory,single_mem}/spice/*.spice`
+(the latter three found in a follow-up pass) -- ngspice would have
+failed all six with an undefined-subcircuit error; **fixed**. (2)
 Corner/Monte-Carlo parameter cards have no effect on simulation in
 either the SPICE or Verilog-A path -- the model/wrapper layers
 hardcode their own literal defaults instead of forwarding the included
 corner's `.param` values; design for the fix is recorded but
 deliberately not implemented yet (needs a real ngspice/OpenVAF build
-to verify against). (3) `pex/rules.tcl` and `lvs/setup.tcl`, despite
-ADR 0007's claim, are not real tool-executable Magic/Netgen input yet
-(nothing sources `pex/rules.tcl`; `lvs/setup.tcl` has no real Netgen
-LVS API calls). See
+to verify against). (3) Five of six devices' symbol `P`-line pin order
+didn't match their `.subckt`'s positional port order (`BE, TE` vs.
+`TE, BE`, etc.) -- since xschem's `@pinlist` netlists in symbol
+declaration order, this would have silently swapped terminals
+(backwards `Vset`/`Vreset` polarity for `MEM`/`MEMANTI`) in any
+schematic-first flow; **fixed** (pure reorder, no geometry change;
+`test_symbol_format.py`'s stale snapshot literals updated to match).
+(4) `pex/rules.tcl` and `lvs/setup.tcl`, despite ADR 0007's claim, are
+not real tool-executable Magic/Netgen input yet (nothing sources
+`pex/rules.tcl`; `lvs/setup.tcl` has no real Netgen LVS API calls). See
 `docs/ADR/0008-eda-toolchain-coherence-audit.md` for the full
 findings, the grounded target design (sky130's `.lib`/`.param`
 corner-selection pattern, ngspice's OSDI `N`-device-line + `.model`

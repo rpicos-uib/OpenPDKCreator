@@ -1,5 +1,6 @@
 * single_mem example for OpenMemPDK
 .include "../../../models/tt/mem.spice"
+.include "../../../models/mem.spice"
 .include "../../../cells/MEM/spice/mem.spice"
 
 VTE te 0 0

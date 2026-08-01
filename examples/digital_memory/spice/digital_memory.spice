@@ -1,5 +1,6 @@
 * digital_memory example for OpenMemPDK
 .include "../../../models/tt/mem.spice"
+.include "../../../models/mem.spice"
 .include "../../../cells/MEM1T1R/spice/mem1t1r.spice"
 
 VWL wl 0 PULSE(0 1.2 0n 0.5n 0.5n 10n 40n)

@@ -35,11 +35,15 @@ included `models/mem.spice` -- only the corner *parameter card*
 confirmed `MEM_MODEL_TE_BE` was unreachable from `test_mem.spice`,
 `test_memanti.spice`, and `test_mem1t1r.spice` -- ngspice would exit
 with "unable to find definition of subcircuit MEM_MODEL_TE_BE" on all
-three. **Already fixed** by adding
-`.include "../../../models/mem.spice"` to those three files; verified
-by re-running the same static resolution check with `MEM_MODEL_TE_BE`
-now reachable. (MEMSER/MEMPAR/MEMXBAR are self-contained behavioral
-placeholders with no such dependency and were already fine.)
+three. A follow-up pass extended the same check to `examples/*/spice/*.spice`
+(not covered the first time) and found the identical bug in
+`examples/{analog_programming,digital_memory,single_mem}/spice/*.spice`.
+**Already fixed** by adding `.include "../../../models/mem.spice"` to
+all six affected files; verified by re-running the static resolution
+check with `MEM_MODEL_TE_BE` now reachable from every one of them.
+(MEMSER/MEMPAR/MEMXBAR-based files, in both `cells/*/tests/` and
+`examples/`, are self-contained behavioral placeholders with no such
+dependency and were already fine.)
 
 **2. Corner/Monte-Carlo parameter cards have no effect on simulation,
 in either domain -- deferred to this ADR, not fixed inline.**
@@ -85,7 +89,64 @@ included, and every layer that sits between that `.param` scope and
 the actual device/model card must forward values by reference
 (`{Ron}`), never redeclare them as its own hardcoded default.
 
-**3. Two tool-input files are not real, executable input to the tool
+**3. Symbol pin *declaration order* did not match the SPICE subcircuit's
+positional port order, for five of six devices -- now fixed.** A
+follow-up pass (re-running this same audit after the first round of
+fixes) checked whether a schematic-first flow -- xschem draws the
+schematic, then netlists it -- would actually wire a device's terminals
+correctly. `cells/<device>/symbol/<device>.sym`'s `K {}` block uses
+`format="@name @pinlist @symname ..."` throughout; xschem's own
+documentation states `@pinlist` "will be substituted with the name of
+the wires that connect to symbol pins, in the order they are created
+in the symbol" -- i.e. the order of `P` lines in the `.sym` file, unless
+a `sim_pinnumber` attribute or `spice_sym_def` override is present
+(none of these symbols use either). Comparing each symbol's `P`-line
+order against its `.subckt`'s positional port order:
+
+| Device | Symbol `P`-line order (before fix) | `.subckt` port order |
+| --- | --- | --- |
+| MEM | BE, TE | TE, BE |
+| MEMANTI | BE, TE | TE, BE |
+| MEMPAR | BE, TE | TE, BE |
+| MEMSER | BE, TE | TE, BE |
+| MEM1T1R | WL, SL, BL | WL, BL, SL |
+| MEMXBAR | WL_BUS, BL_BUS | WL_BUS, BL_BUS (already correct) |
+
+Five of six devices were backwards or swapped. Since `Vset`/`Vreset`
+are directional for `MEM`/`MEMANTI`, this is not cosmetic: a schematic
+built from these symbols and netlisted by xschem would apply the SET
+and RESET thresholds with the wrong polarity relative to the intended
+`TE`/`BE` terminals, and `MEM1T1R` would swap its bit-line and
+source-line connections -- silently, with no error, since the
+generated netlist is syntactically valid, just electrically wrong.
+This class of bug is worse than the missing `.include` (which fails
+loudly): it produces a plausible-looking, wrong answer.
+
+**Fixed.** The `symbol_format.py` data model stores pins as a plain,
+order-preserving list (`Symbol.pins: list[SymbolPin]`, appended in
+parse order, re-emitted in that same order by `render()`), so
+reordering the `P` lines in each `.sym` file is a pure textual fix with
+zero effect on drawn geometry (each pin still carries its own explicit
+edge/stub coordinates) and survives round-tripping through the wizard's
+Symbol tab unchanged. Reordered the `P` lines in `cells/{MEM,MEMANTI,
+MEMPAR,MEMSER}/symbol/*.sym` to `TE, BE` and in
+`cells/MEM1T1R/symbol/mem1t1r.sym` to `WL, BL, SL`, matching each
+device's `.subckt` port order; updated `test_symbol_format.py`'s `MEM_SYM`/
+`MEM1T1R_SYM` literals and pin-order assertions to match (they are
+copied-in snapshots, not read from disk, so they do not update
+themselves and had gone stale). Verified: the updated test literals are
+byte-for-byte identical to the real files; the full 140-test suite
+passes; a repo-wide check confirms all six devices' symbol pin order
+now matches their `.subckt` port order.
+
+No equivalent check exists for the Verilog-A or Verilog views' port
+order against their respective symbol -- Verilog-A/Verilog module ports
+are named (not positional at the netlist level the way a bare SPICE
+`.subckt` instantiation is), so this specific failure mode is SPICE/
+xschem-specific. See Future Work for making this class of bug
+structurally impossible rather than caught by audit.
+
+**4. Two tool-input files are not real, executable input to the tool
 [[0007-foss-eda-toolchain]] claims consumes them.** This corrects that
 ADR's Consequences claim.
 
@@ -214,9 +275,14 @@ would mislead a contributor relying on it.
 # Consequences
 
 **Repository organization.** New: this file
-(`docs/ADR/0008-eda-toolchain-coherence-audit.md`). Modified:
-`cells/MEM/tests/test_mem.spice`, `cells/MEMANTI/tests/test_memanti.spice`,
-`cells/MEM1T1R/tests/test_mem1t1r.spice` (the `.include` fix).
+(`docs/ADR/0008-eda-toolchain-coherence-audit.md`). Modified for the
+`.include` fix: `cells/{MEM,MEMANTI,MEM1T1R}/tests/test_*.spice` and
+`examples/{analog_programming,digital_memory,single_mem}/spice/*.spice`.
+Modified for the symbol pin-order fix:
+`cells/{MEM,MEMANTI,MEMPAR,MEMSER}/symbol/*.sym`,
+`cells/MEM1T1R/symbol/mem1t1r.sym`, and
+`scripts/pdk_wizard/tests/test_symbol_format.py` (updated its `MEM_SYM`/
+`MEM1T1R_SYM` literals and pin-order assertions to match).
 
 **Corrects [[0007-foss-eda-toolchain]].** That ADR's Consequences
 section claimed `pex/rules.tcl` and `lvs/setup.tcl` "already targeted
@@ -233,7 +299,8 @@ than leaving it to be discovered by it.
 should not assume selecting a different corner or Monte-Carlo card in
 the wizard changes simulation results, nor that `pex/rules.tcl`/
 `lvs/setup.tcl` configure Magic/Netgen today. Both are visible,
-specific, and now written down, rather than silent.
+specific, and now written down, rather than silent. The symbol
+pin-order bug (finding 3) is fully resolved, not deferred.
 
 # Future Work
 
@@ -246,6 +313,17 @@ specific, and now written down, rather than silent.
   `tt`/`ff`/`ss`/`mc` in turn and assert the simulated operating point
   actually differs) so this class of silently-inert corner card cannot
   regress without a test noticing.
+- Make the symbol/subcircuit pin-order agreement (finding 3)
+  structurally checked rather than caught by manual audit: either add a
+  `scripts/pdk_wizard/tests/test_symbol_format.py`-level (or a new
+  `scripts/check_pin_order.py`-level) check that compares each
+  `cells/<device>/symbol/*.sym`'s `P`-line order against that device's
+  `.subckt`/`module` port order across `spice`/`veriloga`/`verilog`
+  views and fails loudly on mismatch, or adopt xschem's
+  `spice_sym_def` symbol attribute (which derives `@pinlist` order
+  directly from the referenced `.subckt`, making manual ordering
+  agreement a non-issue) if the wizard's Symbol tab can be extended to
+  set it.
 - Resolve `pex/rules.tcl`/`lvs/setup.tcl` per the two remediation
   options in Decision, once a real Magic/Netgen build is available to
   validate the replacement syntax against.

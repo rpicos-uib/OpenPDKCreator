@@ -95,14 +95,25 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
 
 ### Fixed
 
-- `cells/{MEM,MEMANTI,MEM1T1R}/tests/test_*.spice`: added the missing
-  `.include "../../../models/mem.spice"` -- without it, `MEM_MODEL_TE_BE`
-  (instantiated by `cells/MEM/spice/mem.spice`'s `XCORE` line) was never
-  defined in the include chain, so ngspice would fail every one of
-  these three smoke tests with "unable to find definition of
-  subcircuit MEM_MODEL_TE_BE". Found by a coherence audit tracing what
-  each registered EDA tool actually requires as input against what the
-  repository actually produces (see
+- `cells/{MEM,MEMANTI,MEM1T1R}/tests/test_*.spice` and
+  `examples/{analog_programming,digital_memory,single_mem}/spice/*.spice`:
+  added the missing `.include "../../../models/mem.spice"` -- without
+  it, `MEM_MODEL_TE_BE` (instantiated by `cells/MEM/spice/mem.spice`'s
+  `XCORE` line) was never defined in the include chain, so ngspice
+  would fail every one of these six decks with "unable to find
+  definition of subcircuit MEM_MODEL_TE_BE". Found by a coherence audit
+  tracing what each registered EDA tool actually requires as input
+  against what the repository actually produces (see
+  [ADR 0008](docs/ADR/0008-eda-toolchain-coherence-audit.md)).
+- `cells/{MEM,MEMANTI,MEMPAR,MEMSER,MEM1T1R}/symbol/*.sym`: reordered
+  each symbol's pin declarations to match its `.subckt`'s positional
+  port order (`TE, BE` / `WL, BL, SL`). xschem's `@pinlist` netlists
+  pins in symbol-declaration order, so the previous order would have
+  had a schematic-first flow silently swap `TE`/`BE` (backwards
+  `Vset`/`Vreset` polarity) or `BL`/`SL` on every device except
+  `MEMXBAR`. A pure reorder with no geometry change; also updated
+  `scripts/pdk_wizard/tests/test_symbol_format.py`'s embedded snapshot
+  literals and pin-order assertions, which had gone stale (see
   [ADR 0008](docs/ADR/0008-eda-toolchain-coherence-audit.md)).
 
 ### Known issues (see [ADR 0008](docs/ADR/0008-eda-toolchain-coherence-audit.md))
