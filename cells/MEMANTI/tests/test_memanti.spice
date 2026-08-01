@@ -1,5 +1,6 @@
 * Smoke test for MEMANTI primitive
 .include "../../../models/tt/mem.spice"
+.include "../../../models/mem.spice"
 .include "../spice/memanti.spice"
 
 VTOP top 0 0.5

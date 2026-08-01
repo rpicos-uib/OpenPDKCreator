@@ -22,6 +22,7 @@ sources conflict with an ADR, the ADR wins.
 | [0005](0005-lvs-extraction-procedures-are-hand-authored.md) | LVS Extraction Procedures Are Real, Hand-Authored Text, Not Generated | Accepted |
 | [0006](0006-extracted-view-per-cell.md) | `extracted` Is a Per-Cell View, Not a Separate `lvs/` Concern | Accepted |
 | [0007](0007-foss-eda-toolchain.md) | Supported FOSS EDA Toolchain, and a Standalone Tool-Presence Checker the Wizard Calls Into | Accepted |
+| [0008](0008-eda-toolchain-coherence-audit.md) | EDA-Toolchain Coherence Audit: Corner/Monte-Carlo Parameter Wiring, and Tool-Input Format Gaps | Accepted |
 
 ## Process
 

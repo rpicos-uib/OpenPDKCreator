@@ -347,7 +347,7 @@ see docs/ADR/0004, 0005, and 0006 before building anything that
 generates a model's equations, an extraction algorithm, or a symbol's
 raw geometry from code.
 
-`docs/ADR/` (0001 through 0007, `docs/ADR/README.md` is the index) is
+`docs/ADR/` (0001 through 0008, `docs/ADR/README.md` is the index) is
 the authoritative record of *why* the repository is shaped this way --
 read it before assuming an architectural question is still open. In
 order: 0001 project philosophy and repository architecture; 0002 the
@@ -357,7 +357,15 @@ card vs. device-to-model binding, kept strictly separate); 0005 LVS
 extraction procedures as real, hand-authored text; 0006 `extracted` as
 a per-cell view, not a separate `lvs/` concern; 0007 the FOSS EDA
 toolchain (`docs/eda-toolchain.md`) and the standalone
-`scripts/eda_tools.py` checker the wizard's Toolchain tab calls into.
+`scripts/eda_tools.py` checker the wizard's Toolchain tab calls into;
+0008 an EDA-toolchain coherence audit -- corner/Monte-Carlo parameter
+cards currently have no effect on any simulation in either the SPICE
+or Verilog-A path (values are never forwarded from an included corner
+card into the actual model/device), and `pex/rules.tcl`/`lvs/setup.tcl`
+are not yet real, tool-executable Magic/Netgen input despite 0007's
+claim otherwise -- both fixes are recorded but deliberately deferred
+(need a real ngspice/OpenVAF/Magic/Netgen build to verify against,
+none available when the audit was done).
 
 `scripts/pdk_wizard/tests/` is a real, isolated, stdlib-only automated
 test suite (140 tests as of this writing): `python3 -m unittest

@@ -24,7 +24,7 @@ below if you're the one who has to redo that extraction again.
 ## What exists now (built across this and the prior session)
 
 - **`docs/ADR/`** — Architecture Decision Records, the authoritative
-  record of *why*. Read them in order, `0001` through `0006`; every
+  record of *why*. Read them in order, `0001` through `0008`; every
   future architectural change should get a new one. 0003–0006 record
   several corrected drafts (compact-model/device-model/model-card
   conflation caught and fixed three times, extraction procedures moved
@@ -146,6 +146,27 @@ below if you're the one who has to redo that extraction again.
   state (e.g. the By Element tab's jump buttons) must call that tab's
   `refresh()` explicitly first rather than relying on the event to have
   already fired.
+
+## Latest session: EDA-toolchain coherence audit (ADR 0008)
+
+Traced every `.include`/instantiation chain a real tool run would
+follow, rather than trusting the docs. Found: (1) `models/mem.spice`
+(defines `MEM_MODEL_TE_BE`) was never `.include`d by
+`cells/{MEM,MEMANTI,MEM1T1R}/tests/test_*.spice` -- ngspice would have
+failed all three with an undefined-subcircuit error; **fixed**. (2)
+Corner/Monte-Carlo parameter cards have no effect on simulation in
+either the SPICE or Verilog-A path -- the model/wrapper layers
+hardcode their own literal defaults instead of forwarding the included
+corner's `.param` values; design for the fix is recorded but
+deliberately not implemented yet (needs a real ngspice/OpenVAF build
+to verify against). (3) `pex/rules.tcl` and `lvs/setup.tcl`, despite
+ADR 0007's claim, are not real tool-executable Magic/Netgen input yet
+(nothing sources `pex/rules.tcl`; `lvs/setup.tcl` has no real Netgen
+LVS API calls). See
+`docs/ADR/0008-eda-toolchain-coherence-audit.md` for the full
+findings, the grounded target design (sky130's `.lib`/`.param`
+corner-selection pattern, ngspice's OSDI `N`-device-line + `.model`
+pattern), and Future Work.
 
 ## Explicitly not done yet (see ADR 0002 Future Work + roadmap.md)
 

@@ -1,5 +1,6 @@
 * Smoke test for MEM primitive
 .include "../../../models/tt/mem.spice"
+.include "../../../models/mem.spice"
 .include "../spice/mem.spice"
 
 VTE te 0 0.5

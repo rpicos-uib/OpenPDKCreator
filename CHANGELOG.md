@@ -93,6 +93,33 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
   never runs an install command without an explicit, per-click
   confirmation naming the exact command.
 
+### Fixed
+
+- `cells/{MEM,MEMANTI,MEM1T1R}/tests/test_*.spice`: added the missing
+  `.include "../../../models/mem.spice"` -- without it, `MEM_MODEL_TE_BE`
+  (instantiated by `cells/MEM/spice/mem.spice`'s `XCORE` line) was never
+  defined in the include chain, so ngspice would fail every one of
+  these three smoke tests with "unable to find definition of
+  subcircuit MEM_MODEL_TE_BE". Found by a coherence audit tracing what
+  each registered EDA tool actually requires as input against what the
+  repository actually produces (see
+  [ADR 0008](docs/ADR/0008-eda-toolchain-coherence-audit.md)).
+
+### Known issues (see [ADR 0008](docs/ADR/0008-eda-toolchain-coherence-audit.md))
+
+- Corner and Monte-Carlo parameter cards (`models/<corner>/*.spice`,
+  `*.va`) currently have no effect on any simulation, in either the
+  SPICE or Verilog-A path -- values are never forwarded from the
+  included corner card into the actual model/device. Fix is designed
+  but deliberately deferred pending a real ngspice/OpenVAF build to
+  verify against.
+- `pex/rules.tcl` and `lvs/setup.tcl` are not yet real, tool-executable
+  Magic/Netgen input, despite
+  [ADR 0007](docs/ADR/0007-foss-eda-toolchain.md) having claimed
+  otherwise -- `pex/rules.tcl` is never `source`d by anything, and
+  `lvs/setup.tcl` contains no real Netgen LVS API calls. Remediation
+  path recorded in ADR 0008, deferred pending a real Magic/Netgen build.
+
 ## [0.1.0] - 2026-07-06
 
 ### Added

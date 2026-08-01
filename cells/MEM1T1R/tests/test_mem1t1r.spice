@@ -1,5 +1,6 @@
 * Smoke test for MEM1T1R primitive
 .include "../../../models/tt/mem.spice"
+.include "../../../models/mem.spice"
 .include "../spice/mem1t1r.spice"
 
 VWL wl 0 1.2
