@@ -130,6 +130,15 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
   otherwise -- `pex/rules.tcl` is never `source`d by anything, and
   `lvs/setup.tcl` contains no real Netgen LVS API calls. Remediation
   path recorded in ADR 0008, deferred pending a real Magic/Netgen build.
+- `libs.tech/openmempdk/klayout/openmempdk.lyt`'s `<connectivity>`
+  block likely does not match KLayout's real schema (unverified, no
+  KLayout install available to check) -- most likely a silent no-op
+  rather than a parse failure.
+- No digital-domain test artifact exists at all yet -- `cells/<device>/verilog/*.v`
+  has no companion testbench (Icarus Verilog/cocotb), so the two
+  required digital-sim/synthesis tools have nothing real to run against
+  today. `tests/smoke_manifest.md` already planned the automation that
+  would have caught issues like these; it was never implemented.
 
 ## [0.1.0] - 2026-07-06
 

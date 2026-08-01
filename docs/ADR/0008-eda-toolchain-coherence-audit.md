@@ -170,15 +170,45 @@ ADR's Consequences claim.
   without loading it. The file's own TODO already flags it as a stub;
   worth being explicit that it likely will not parse, not only that
   its values are placeholders.
+- Same caveat, a different tool: `libs.tech/openmempdk/klayout/openmempdk.lyt`'s
+  `<connectivity><symbols><connection><name>MEM</name><source-layer>M1
+  </source-layer><through-layer>MEMOX</through-layer><target-layer>M2
+  </target-layer></connection></symbols></connectivity>` block does not
+  match the `<connectivity>` schema KLayout's own technology-manager
+  documentation describes (a flat list of same-net layer groupings for
+  its net tracer, not a named-device source/through/target structure).
+  Unverified against a live KLayout parse (not installed here); XML
+  parsers commonly ignore unrecognized elements rather than erroring,
+  so this block most likely loads silently and does nothing, rather
+  than failing loudly.
+
+**5. No digital-domain test artifact exists at all yet** (distinct from
+"not yet run" -- there is nothing to run). `cells/<device>/tests/`
+contains exactly one file per device, always `test_<device>.spice`;
+`cells/<device>/verilog/*.v` has no companion testbench (an
+`initial`/stimulus block, or a `cocotb` Python test), so
+`scripts/eda_tools.py`'s two *required* digital-sim/synthesis tools
+(Icarus Verilog, Yosys) have nothing to actually simulate or
+synthesize against today beyond a bare syntax parse of a module with
+no behavior. `tests/smoke_manifest.md` already planned exactly this
+kind of check ("Parse all Verilog files for syntax completeness") but,
+like the rest of that manifest, it was never implemented -- item 1 of
+that same manifest ("Parse all SPICE files for missing include paths")
+is precisely finding 1 above, caught by hand in this audit rather than
+by the automation the manifest already called for.
 
 What checks out cleanly, so scope stays honest: GDS layer/datatype
 numbers agree end to end (`rules_db/layers.yaml` ->
 `openmempdk_layers.map` -> `drc/rules.lydrc`); `drc/rules.lydrc` uses
 real KLayout DRC Ruby DSL calls (`input()`, `.width()`, `.output()`)
 and would actually run; `.mag` layout files use valid Magic geometry
-syntax; Verilog/Liberty pin names agree with the SPICE/xschem views;
-`.sym` files are real, round-trip-safe xschem symbols
-([[0004-compact-model-parameter-linkage]]-era work).
+syntax; `libs.tech/openmempdk/klayout/pymacros/openmempdk_pcells.py`
+uses real `klayout.db` Python API calls with layer numbers matching
+`rules_db/layers.yaml`; Verilog/Liberty pin names and directions agree
+with each other for all six devices; `.sym` files are real,
+round-trip-safe xschem symbols
+([[0004-compact-model-parameter-linkage]]-era work), and (as of finding
+3) now also pin-order-correct against their `.subckt`.
 
 # Decision
 
@@ -331,6 +361,24 @@ pin-order bug (finding 3) is fully resolved, not deferred.
   block against a real Magic build; replace `device`/`terminals`/
   `parameter` with whatever Magic's actual device-extraction grammar
   requires.
+- Verify `libs.tech/openmempdk/klayout/openmempdk.lyt`'s
+  `<connectivity>` block against a real KLayout parse (`klayout -b`
+  loading the technology and checking the net tracer picks up the
+  intended MEM connectivity); replace the `<symbols>`/named-device
+  structure with KLayout's real same-net layer-grouping schema if it
+  turns out not to be recognized.
+- Write an actual digital-domain test artifact for at least one device
+  (a `cells/<device>/tests/test_<device>.v` Icarus Verilog testbench,
+  or a `cocotb` Python test) so Yosys/Icarus Verilog -- both *required*
+  registry entries -- have something real to run, not just a module to
+  parse.
+- Implement `tests/smoke_manifest.md`'s already-planned checks (missing
+  SPICE includes, Verilog-A/Verilog syntax completeness, LEF/KLayout/
+  Magic tech-file syntax, directory-template completeness) as an actual
+  script, per its own closing line ("These checks should later migrate
+  into CI") -- this audit performed item 1 of that manifest by hand and
+  found real bugs by doing so; automating it prevents needing to repeat
+  that by hand again.
 - Once the above land, correct [[0007-foss-eda-toolchain]]'s
   Consequences claim (or mark this ADR as having superseded that
   specific claim) and downgrade/update `docs/eda-toolchain.md`'s tool
@@ -338,5 +386,6 @@ pin-order bug (finding 3) is fully resolved, not deferred.
 - Re-run this same coherence-audit methodology (trace every
   `.include`/instantiation chain a tool would actually follow, don't
   trust the docs) after any future change to `models/`, `cells/*/spice`,
-  `cells/*/veriloga`, or the `libs.tech/openmempdk/{magic,netgen}/*`
-  files -- it is what caught all of the above.
+  `cells/*/veriloga`, `cells/*/symbol`, or the
+  `libs.tech/openmempdk/{magic,netgen,klayout}/*` files -- it is what
+  caught all of the above.

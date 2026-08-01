@@ -170,7 +170,14 @@ schematic-first flow; **fixed** (pure reorder, no geometry change;
 `test_symbol_format.py`'s stale snapshot literals updated to match).
 (4) `pex/rules.tcl` and `lvs/setup.tcl`, despite ADR 0007's claim, are
 not real tool-executable Magic/Netgen input yet (nothing sources
-`pex/rules.tcl`; `lvs/setup.tcl` has no real Netgen LVS API calls). See
+`pex/rules.tcl`; `lvs/setup.tcl` has no real Netgen LVS API calls). (5)
+`libs.tech/openmempdk/klayout/openmempdk.lyt`'s `<connectivity>` block
+likely doesn't match KLayout's real schema either (unverified, no
+KLayout install available), and no digital-domain test artifact exists
+at all -- `cells/<device>/verilog/*.v` has no testbench, so Yosys/
+Icarus Verilog (both required tools) have nothing real to run against
+yet; `tests/smoke_manifest.md` already planned the automation that
+would catch this class of bug, never implemented. See
 `docs/ADR/0008-eda-toolchain-coherence-audit.md` for the full
 findings, the grounded target design (sky130's `.lib`/`.param`
 corner-selection pattern, ngspice's OSDI `N`-device-line + `.model`
