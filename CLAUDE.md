@@ -403,7 +403,10 @@ repository).
 
 `session.md` is a fuller, more narrative day-to-day resume snapshot of
 recent work; this section is the condensed version meant to survive
-longer without going stale. Update both when either goes out of date.
+longer without going stale. `TODO.md` is the actionable checklist of
+what's not done yet, kept short on purpose -- it points at the ADRs
+and `session.md` for the reasoning behind each item rather than
+repeating it. Update all three when any goes out of date.
 
 -------------------------------------------------------------------------------
 SPECIFICATION DIRECTORY

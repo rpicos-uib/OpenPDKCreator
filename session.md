@@ -260,6 +260,8 @@ finding 5's Context section is worth reading before touching
 
 ## How to resume
 
+See `TODO.md` for the actionable checklist of what's not done yet.
+
 ```
 git clone https://github.com/rpicos-uib/OpenMemPDK.git
 cd OpenMemPDK
