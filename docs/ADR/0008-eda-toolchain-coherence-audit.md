@@ -197,6 +197,24 @@ that same manifest ("Parse all SPICE files for missing include paths")
 is precisely finding 1 above, caught by hand in this audit rather than
 by the automation the manifest already called for.
 
+**6. A dead, unreferenced extraction file predating ADR-0006 -- now
+removed.** `libs.tech/openmempdk/extract/openmempdk_extract.tcl`
+(a namespace stub with no real extraction logic) was not `source`d by
+`openmempdk.magicrc`, `openmempdk.tech`, `lvs/setup.tcl`,
+`pex/rules.tcl`, or any device's real `extracted` view -- confirmed by
+grep, zero references anywhere outside the file and its own README.
+[[0006-extracted-view-per-cell]] already settled where a device's real
+extraction procedure lives (`cells/<device>/extracted/<device>.tcl`);
+neither that ADR nor
+[[0005-lvs-extraction-procedures-are-hand-authored]] mentions this
+file, meaning it predates that decision and was simply never cleaned
+up afterward. Unlike findings 4/5, this one is unambiguous and needed
+no tool build to verify -- a fully dead file with zero readers is
+either dead or it isn't, and grep settles it. **Fixed**: removed
+`libs.tech/openmempdk/extract/` entirely and updated
+`libs.tech/openmempdk/README.md`'s subdirectory list to point at the
+real location instead.
+
 What checks out cleanly, so scope stays honest: GDS layer/datatype
 numbers agree end to end (`rules_db/layers.yaml` ->
 `openmempdk_layers.map` -> `drc/rules.lydrc`); `drc/rules.lydrc` uses
@@ -312,7 +330,9 @@ Modified for the symbol pin-order fix:
 `cells/{MEM,MEMANTI,MEMPAR,MEMSER}/symbol/*.sym`,
 `cells/MEM1T1R/symbol/mem1t1r.sym`, and
 `scripts/pdk_wizard/tests/test_symbol_format.py` (updated its `MEM_SYM`/
-`MEM1T1R_SYM` literals and pin-order assertions to match).
+`MEM1T1R_SYM` literals and pin-order assertions to match). Removed:
+`libs.tech/openmempdk/extract/` (finding 6); modified
+`libs.tech/openmempdk/README.md` accordingly.
 
 **Corrects [[0007-foss-eda-toolchain]].** That ADR's Consequences
 section claimed `pex/rules.tcl` and `lvs/setup.tcl` "already targeted

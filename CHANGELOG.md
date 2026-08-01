@@ -116,6 +116,16 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
   literals and pin-order assertions, which had gone stale (see
   [ADR 0008](docs/ADR/0008-eda-toolchain-coherence-audit.md)).
 
+### Removed
+
+- `libs.tech/openmempdk/extract/` (`openmempdk_extract.tcl` and its
+  README): a dead, unreferenced extraction stub predating
+  [ADR 0006](docs/ADR/0006-extracted-view-per-cell.md)'s decision that
+  a device's real extraction procedure lives at
+  `cells/<device>/extracted/<device>.tcl`. Nothing sourced it; removed
+  rather than left to be mistaken for the canonical location (see
+  [ADR 0008](docs/ADR/0008-eda-toolchain-coherence-audit.md)).
+
 ### Known issues (see [ADR 0008](docs/ADR/0008-eda-toolchain-coherence-audit.md))
 
 - Corner and Monte-Carlo parameter cards (`models/<corner>/*.spice`,

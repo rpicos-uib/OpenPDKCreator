@@ -177,7 +177,12 @@ KLayout install available), and no digital-domain test artifact exists
 at all -- `cells/<device>/verilog/*.v` has no testbench, so Yosys/
 Icarus Verilog (both required tools) have nothing real to run against
 yet; `tests/smoke_manifest.md` already planned the automation that
-would catch this class of bug, never implemented. See
+would catch this class of bug, never implemented. (6)
+`libs.tech/openmempdk/extract/openmempdk_extract.tcl` was a dead,
+unreferenced stub predating ADR 0006's decision that
+`cells/<device>/extracted/<device>.tcl` is the real, canonical
+extraction-procedure location -- **removed** (with its directory and
+README's reference to it). See
 `docs/ADR/0008-eda-toolchain-coherence-audit.md` for the full
 findings, the grounded target design (sky130's `.lib`/`.param`
 corner-selection pattern, ngspice's OSDI `N`-device-line + `.model`
