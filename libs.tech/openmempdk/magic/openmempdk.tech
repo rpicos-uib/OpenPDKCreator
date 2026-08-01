@@ -1,47 +1,103 @@
-tech openmempdk
-timestamp 0
+tech
+    format 28
+    openmempdk
+end
 
-style lambda=0.01
-drc euclidean on
+version
+    version 0.0
+    description "Generic memristive research technology for OpenMemPDK"
+end
 
+# M1, MEMOX, M2, and MEMVIA each get their own plane because the MEM
+# device is formed by M1+MEMOX+M2 *overlapping* at the same location,
+# and MEMVIA can overlap M1/M2 elsewhere -- two types cannot coexist at
+# one point on the same Magic plane. Verified against a real Magic 8.3
+# build (see docs/ADR/0008): a single-"routing"-plane version of this
+# file could not represent the repository's own cells/*/layout/*.mag
+# geometry, which needs these layers to overlap.
 planes
-    routing
+    m1plane
+    memoxplane
+    m2plane
+    memviaplane
     annotation
 end
 
 types
-    M1      routing
-    MEMOX   routing
-    M2      routing
-    MEMVIA  routing
-    PIN     annotation
-    TEXT    annotation
+    m1plane M1
+    memoxplane MEMOX
+    m2plane M2
+    memviaplane MEMVIA
+    annotation PIN
+    annotation TEXT
+    memviaplane MEMVIA_CONTACT
 end
 
-contact MEM_DEVICE M1 MEMOX M2
-contact MEMVIA_CONTACT M1 MEMVIA M2
+contact
+    contact MEMVIA_CONTACT M1 MEMVIA M2
+end
 
-compose M1 MEMOX mem_bottom_overlap
-compose M2 MEMOX mem_top_overlap
+compose
+end
 
-extract
-    style openmempdk
-    device MEM M1 MEMOX M2
-    terminals TE=M2 BE=M1
-    parameter Ron
-    parameter Roff
-    parameter Vset
-    parameter Vreset
-    parameter Ton
-    parameter Toff
-    parameter InitialState
-    parameter Temperature
-    parameter Area
-    # TODO: Replace this extraction stub with a qualified Magic extraction rule
-    # once device recognition and parameter annotation strategy are agreed.
+styles
+    styletype mos
+    M1 1
+    MEMOX 2
+    M2 3
+    MEMVIA 4
+    PIN 5
+    TEXT 6
+    MEMVIA_CONTACT 4
+end
+
+connect
+end
+
+cifoutput
+end
+
+cifinput
 end
 
 drc
-    # TODO: Centralize DRC values once Magic and KLayout decks are derived from
-    # a single rule database.
+    # TODO: Centralize DRC values once Magic and KLayout decks are derived
+    # from a single rule database (see rules_db/design_rules.yaml and
+    # drc/rules.drc, which already are -- Magic-side DRC rules are still
+    # a placeholder pending calibration).
+end
+
+extract
+    style openmempdk
+    # A memristor recognized as an overlap of M1 (bottom electrode) and
+    # M2 (top electrode) -- Magic's "csubcircuit" device class (capacitor
+    # topology, named-subcircuit SPICE output) is the closest built-in
+    # match: two plate layers, no separate gate/control terminal, output
+    # as "Xinst node1 node2 MEM" -- which is exactly cells/MEM/spice/
+    # mem.spice's ".subckt MEM TE BE ..." calling convention. Argument
+    # order (M2 then M1) matters: it sets the emitted node order (TE
+    # then BE), which must match that .subckt's declared port order --
+    # see docs/ADR/0008's note on the symbol/subckt pin-order bug for
+    # why this class of ordering mistake matters here too.
+    #
+    # This does not require MEMOX to be present, the same way a real
+    # Magic capacitor device does not require its dielectric layer to
+    # be drawn separately (drawing the two plates implies it, by
+    # process definition) -- an intentional simplification for this
+    # virtual placeholder technology, not an oversight; MEMOX presence
+    # is still checked separately by drc/rules.drc's MEM.STACK.OV.1
+    # rule. Verified end-to-end against a real Magic 8.3 build: extract
+    # + ext2spice on cells/MEM/layout/mem.mag produces exactly
+    # "X0 TE BE MEM", which ngspice then simulates correctly when
+    # combined with models/mem.spice and a corner card (see
+    # examples/mem_layout_to_simulation/).
+    device csubcircuit MEM M2 M1
+    # TODO: extend to MEMANTI/MEM1T1R/MEMXBAR once their cells/*/layout/*.mag
+    # files get the same M1/M2-genuinely-overlap fix mem.mag received
+    # (see docs/ADR/0008) -- their layouts still use the old
+    # side-by-side-not-overlapping style that predates this fix.
+    # TODO: extract real per-instance parameters (Area, etc.) from
+    # layout geometry once a calibrated relationship between drawn area
+    # and Ron/Roff is available; today every extracted MEM instance
+    # uses cells/MEM/spice/mem.spice's default PARAMS values.
 end

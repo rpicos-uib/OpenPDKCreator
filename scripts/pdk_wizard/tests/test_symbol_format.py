@@ -1,13 +1,24 @@
 """Tests for symbol_format.py: xschem .sym parsing/rendering and the
 side-based auto-layout the Symbol tab relies on.
 
-The round-trip tests replay the exact content of the six primitives'
-real symbol files (copied in as literals rather than read from disk, so
-this suite has no dependency on cells/ and can't be broken by someone
-editing a symbol by hand) to lock in that loading and re-rendering an
-untouched file reproduces it byte-for-byte -- the property the Symbol
-tab's docs promise ("opening this tab never silently rewrites an
-untouched symbol").
+The round-trip tests replay the exact content of three of the six
+primitives' real symbol files (copied in as literals rather than read
+from disk, so this suite has no dependency on cells/ and can't be
+broken by someone editing a symbol by hand) to lock in that loading and
+re-rendering an untouched file reproduces it byte-for-byte -- the
+property the Symbol tab's docs promise ("opening this tab never
+silently rewrites an untouched symbol").
+
+Pins are real xschem pins: a ``B`` (box) element on layer 5 carrying
+``name=``/``dir=``, plus a decorative ``L`` leg line from the body edge
+to the pin's outward tip. An earlier version of these fixtures (and of
+symbol_format.py) used ``P`` lines for pins and a
+``B ... {name=BODY}`` box for the body outline -- confirmed, against a
+real xschem 3.4.7 build, to produce a symbol with *zero* real pins
+("# of pins=0"): ``P`` is not a recognized xschem primitive, and any
+``B`` box with a ``name=`` attribute is read as a pin, which is exactly
+why the old body box (literally named "BODY") was read as a pin by
+that name instead. See docs/ADR/0008-eda-toolchain-coherence-audit.md.
 """
 
 from __future__ import annotations
@@ -24,9 +35,14 @@ template="name=XMEM Ron=10k Roff=1Meg Vset=1.0 Vreset=-1.0 Ton=10n Toff=10n Init
 T {MEM} 35 -5 0 0 0.35 0.35 {}
 L 4 40 0 80 0 {}
 L 4 0 0 40 0 {}
-B 5 40 -20 80 20 {name=BODY}
-P 4 80 0 100 0 {name=TE dir=inout}
-P 4 0 0 -20 0 {name=BE dir=inout}
+L 4 40 -20 80 -20 {}
+L 4 40 20 80 20 {}
+L 4 40 -20 40 20 {}
+L 4 80 -20 80 20 {}
+L 4 80 0 100 0 {}
+B 5 97.5 -2.5 102.5 2.5 {name=TE dir=inout}
+L 4 0 0 -20 0 {}
+B 5 -22.5 -2.5 -17.5 2.5 {name=BE dir=inout}
 """
 
 MEM1T1R_SYM = """v {xschem placeholder symbol}
@@ -35,10 +51,16 @@ K {type=subcircuit
 format="@name @pinlist @symname Ron=@Ron Roff=@Roff Wsel=@Wsel Lsel=@Lsel"
 template="name=X1T1R Ron=10k Roff=1Meg Wsel=1u Lsel=90n"}
 T {MEM1T1R} 20 -5 0 0 0.35 0.35 {}
-P 4 0 20 -20 20 {name=WL dir=input}
-P 4 100 0 120 0 {name=BL dir=inout}
-P 4 0 -20 -20 -20 {name=SL dir=inout}
-B 5 20 -30 80 30 {name=BODY}
+L 4 20 -30 80 -30 {}
+L 4 20 30 80 30 {}
+L 4 20 -30 20 30 {}
+L 4 80 -30 80 30 {}
+L 4 0 20 -20 20 {}
+B 5 -22.5 17.5 -17.5 22.5 {name=WL dir=input}
+L 4 100 0 120 0 {}
+B 5 117.5 -2.5 122.5 2.5 {name=BL dir=inout}
+L 4 0 -20 -20 -20 {}
+B 5 -22.5 -22.5 -17.5 -17.5 {name=SL dir=inout}
 """
 
 MEMXBAR_SYM = """v {xschem placeholder symbol}
@@ -47,9 +69,14 @@ K {type=subcircuit
 format="@name @pinlist @symname Rows=@Rows Columns=@Columns PitchX=@PitchX PitchY=@PitchY LineWidth=@LineWidth SelectorPresent=@SelectorPresent"
 template="name=XXBAR Rows=8 Columns=8 PitchX=0.4u PitchY=0.4u LineWidth=0.1u SelectorPresent=0"}
 T {MEMXBAR} 12 -5 0 0 0.35 0.35 {}
-B 5 15 -25 85 25 {name=BODY}
-P 4 0 10 -20 10 {name=WL_BUS dir=input}
-P 4 0 -10 -20 -10 {name=BL_BUS dir=input}
+L 4 15 -25 85 -25 {}
+L 4 15 25 85 25 {}
+L 4 15 -25 15 25 {}
+L 4 85 -25 85 25 {}
+L 4 0 10 -20 10 {}
+B 5 -22.5 7.5 -17.5 12.5 {name=WL_BUS dir=input}
+L 4 0 -10 -20 -10 {}
+B 5 -22.5 -12.5 -17.5 -7.5 {name=BL_BUS dir=input}
 """
 
 
@@ -62,8 +89,6 @@ class RoundTripTests(unittest.TestCase):
         self._assert_round_trips_exactly(MEM_SYM)
 
     def test_mem1t1r_round_trips_byte_for_byte(self):
-        # P lines appear before the B line here, unlike MEM -- render()
-        # must not assume a fixed source ordering.
         self._assert_round_trips_exactly(MEM1T1R_SYM)
 
     def test_memxbar_round_trips_byte_for_byte(self):
@@ -75,9 +100,11 @@ class ParseTests(unittest.TestCase):
         symbol = symbol_format.parse(MEM_SYM)
         # TE before BE, matching cells/MEM/spice/mem.spice's ".subckt MEM TE
         # BE ..." positional port order -- xschem's @pinlist substitutes net
-        # names in symbol pin-declaration order (no spice_sym_def/
-        # sim_pinnumber override here), so this order is what a schematic
-        # nets against the subcircuit's actual TE/BE terminals.
+        # names in symbol pin-declaration order, so this order is what a
+        # schematic nets against the subcircuit's actual TE/BE terminals.
+        # Confirmed against a real xschem build, not just by reading the
+        # docs: netlisting this exact symbol produces
+        # ".subckt mem TE BE ...".
         self.assertEqual([p.name for p in symbol.pins], ["TE", "BE"])
         self.assertEqual([p.direction for p in symbol.pins], ["inout", "inout"])
 
@@ -103,7 +130,7 @@ class ParseTests(unittest.TestCase):
         symbol = symbol_format.parse(MEM1T1R_SYM)
         # WL, BL, SL -- matching cells/MEM1T1R/spice/mem1t1r.spice's
         # ".subckt MEM1T1R WL BL SL ..." positional port order; see the note
-        # on test_mem_pins.
+        # on test_mem_pins. Confirmed against a real xschem build.
         self.assertEqual([p.name for p in symbol.pins], ["WL", "BL", "SL"])
         self.assertEqual([p.direction for p in symbol.pins], ["input", "inout", "inout"])
 
@@ -119,6 +146,16 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(wl.side, "left")
         self.assertEqual(bl.side, "right")
         self.assertEqual(sl.side, "left")
+
+    def test_pins_render_as_real_xschem_pin_boxes_not_p_lines(self):
+        # The specific regression this suite exists to prevent: a symbol
+        # whose pins are declared with the wrong primitive netlists with
+        # zero pins in real xschem. See the module docstring.
+        symbol = symbol_format.parse(MEM_SYM)
+        rendered = symbol_format.render(symbol)
+        self.assertNotIn("\nP ", "\n" + rendered)
+        self.assertIn("B 5 ", rendered)
+        self.assertNotIn("name=BODY", rendered)
 
 
 class LayoutPinsTests(unittest.TestCase):

@@ -10,6 +10,6 @@ rect 20 0 30 160
 << MEMOX >>
 rect 0 0 10 10
 rect 20 20 30 30
-<< TEXT >>
+<< labels >>
 rlabel TEXT 0 0 0 0 0 TODO_8X8_ARRAY_PLACEHOLDER
 << end >>

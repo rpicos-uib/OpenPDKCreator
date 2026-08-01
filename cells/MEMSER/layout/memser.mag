@@ -9,7 +9,7 @@ rect 5 55 15 65
 rect 5 95 15 105
 << M2 >>
 rect 20 0 40 120
-<< TEXT >>
+<< labels >>
 rlabel M2 22 100 34 108 0 TE
 rlabel M1 2 10 14 18 0 BE
 << end >>

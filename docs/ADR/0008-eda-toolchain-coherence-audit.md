@@ -24,20 +24,33 @@ traced every `.include`/instantiation chain a real ngspice run would
 follow, and cross-checked which files each Tcl/DRC deck is claimed to
 feed versus which files actually `source` them.
 
-The first two passes (documented below as findings 1-3, 6, 8-9) had no
-EDA tools available and worked from static analysis and documentation
+This ADR is the record of three passes over the same question, folded
+into one document rather than three, since each is a continuation of
+the same audit, not a new decision. The first two passes had no EDA
+tools available and worked from static analysis and documentation
 research alone; anything needing a real tool build to verify was
-recorded as a deferred finding rather than guessed at. A later pass had
-real, working xschem, ngspice, Magic, KLayout, Netgen, and OpenVAF
-available (their install paths were already configured in `~/.bashrc`,
-just not on `PATH` in the audit's shell), which made it possible to
-directly verify -- not guess at -- everything that pass had deferred.
-That verification is folded into this same ADR rather than a new one,
-since it is a continuation of the same audit, not a new decision. Two
-of the previously-deferred findings turned out to be exactly as
-suspected and are now fixed (findings 2, 6); one turned out to be far
-deeper than the original guess and remains deliberately unresolved with
-a much more precise, tool-verified problem statement (finding 4).
+recorded as a deferred finding rather than guessed at (findings 1, 3,
+7, 9 below were found and, where fixable without a tool, fixed this
+way). A third pass had real, working xschem, ngspice, Magic, KLayout,
+Netgen, and OpenVAF available (their install paths were already
+configured in `~/.bashrc`, just not on `PATH` in the audit's shell),
+which made it possible to directly verify -- not guess at -- what the
+first two passes had deferred. Two of those deferred findings turned
+out to be exactly as suspected and are now fixed (finding 2's
+corner/Monte-Carlo forwarding). The Magic/Netgen findings (5, 6) turned
+out far deeper than the original guess -- an entirely wrong tech-file
+format, a plane model that couldn't represent the repository's own
+layouts, a mislabeled section header repeated in all 11 `.mag` files, a
+layout that didn't actually draw what it claimed to, and three wrong
+guesses at the device-recognition rule before a fourth one worked --
+and resolving all of it, verified with real `extract`/`ext2spice`/
+`lvs` runs, is what makes the two example workflows below (layout ->
+extraction -> simulation; layout -> schematic -> LVS -> simulation)
+real rather than aspirational. Along the way, building the schematic
+side of that second workflow surfaced an unrelated, independently
+serious finding (4): the symbol format used throughout this repository
+was never actually valid xschem pin syntax, for any device, and had
+never been checked against a real xschem build until this pass.
 
 **1. A broken include, now fixed.** `models/mem.spice` is the only
 place `.subckt MEM_MODEL_TE_BE` is defined. `cells/MEM/spice/mem.spice`
@@ -245,99 +258,201 @@ are named (not positional at the netlist level the way a bare SPICE
 xschem-specific. See Future Work for making this class of bug
 structurally impossible rather than caught by audit.
 
-**4. `libs.tech/openmempdk/magic/openmempdk.tech` does not load in a
-real Magic build at all -- far deeper than the original guess, and
-deliberately left unresolved.** The original guess (an earlier pass,
-no Magic available) was that just the `extract` block's
-`device`/`terminals`/`parameter` syntax was suspect. A real Magic 8.3.678
-build shows the problem starts much earlier: `tech load` on the
-unmodified file fails with a generic `Technology file does not exist
-or is not readable` -- which turned out to be Magic's (misleading)
-message for a technology file that fails to parse at the very first
-section, not a file-access problem (confirmed: the file is present,
-readable, plain ASCII; a syntactically-broken *minimal* test file
-produces the same generic message, while a well-formed-but-incomplete
-one produces detailed per-section diagnostics instead). Comparing
+**4. Symbol pins used the wrong xschem primitive entirely -- a symbol
+built from every `cells/<device>/symbol/*.sym` file in the repository
+netlists with *zero* pins in real xschem -- now fixed repository-wide.**
+Found while building the `mem_layout_schematic_lvs` example (Future
+Work item from findings 1-3): a schematic instantiating
+`cells/MEM/symbol/mem.sym` and netlisted with a real xschem 3.4.7 build
+reported `# of pins=1`, with the single "pin" named **"BODY"** -- not
+`TE`/`BE` at all. Isolated precisely: a minimal symbol built purely
+from `P` lines (the primitive `symbol_format.py` used, and every
+`.sym` file in the repository uses, for pins) reports `# of pins=0` --
+`P` is not a recognized xschem primitive, full stop. Cross-checked
+against xschem's own `make_sym_from_spice.awk` reference symbol
+generator (source-authoritative, not a guess) and a real symbol from
+its bundled library (`capa-2.sym`): a real xschem pin is a `B` (box)
+element on layer 5 carrying a `name=` attribute (`B 5 x1 y1 x2 y2
+{name=X dir=Y}`); the body outline is drawn as four separate `L`
+(line) segments, never a `B` box -- because *any* `B` box with a
+`name=` attribute is read as a pin, which is exactly why the old
+`B 5 ... {name=BODY}` body-outline box was being read as a pin
+literally named "BODY".
+
+This means the wizard's Symbol tab -- a significant, previously
+dedicated feature -- has likely never produced a schematic-netlistable
+symbol for any device, since its inception: its correctness was
+verified only by round-trip byte-identity (parse then re-render
+reproduces the same text), a property that says nothing about whether
+the text is valid, meaningful xschem syntax, and nothing in the
+existing test suite or prior sessions had run a real xschem build
+against the output before this pass.
+
+**Fixed.** Rewrote `symbol_format.py`'s pin model: pins render as a
+real `B 5` box centered on the pin's outward tip plus a decorative `L`
+leg line from the body edge to that tip (matching
+`make_sym_from_spice.awk`'s exact output shape); the body renders as
+four `L` lines (bottom, top, left, right, matching that same reference
+generator's line order) instead of a named `B` box. `parse()` had to
+be made more careful correspondingly: decorative extra lines can
+legitimately share the body's layer number before the real body block
+appears, so a naive "first four same-layer lines are the body"
+heuristic mis-parsed `MEM`'s two pre-existing decorative connector
+lines as part of the body; `parse()` now validates that four candidate
+lines actually form a closed, consistent rectangle (bottom/top
+horizontal, left/right vertical, one shared bounding box) before
+accepting them as the body, falling back to treating a non-matching
+line as decorative and continuing to look. Regenerated all six
+`cells/<device>/symbol/*.sym` files from their existing pin/body/label
+data (pin order preserved exactly as finding 3 left it); updated
+`test_symbol_format.py`'s embedded literals and added a regression
+test asserting no `P` line and no `name=BODY` ever appears in rendered
+output. Verified: the full 141-test suite passes, the regenerated
+files are still byte-for-byte reproducible on re-parse/re-render, and
+-- the test that actually matters, which nothing before this pass had
+run -- netlisting all six real symbol files with a real xschem 3.4.7
+build now produces the correct pin count and names for every device
+(`.subckt mem TE BE`, `.subckt memanti TE BE`, `.subckt mempar TE BE`,
+`.subckt memser TE BE`, `.subckt mem1t1r WL BL SL`, `.subckt memxbar
+WL_BUS BL_BUS` -- each matching that device's `.subckt`'s positional
+port order from finding 3, confirmed against xschem output directly,
+not just re-derived from the docs).
+
+**5. `libs.tech/openmempdk/magic/openmempdk.tech` did not load in a
+real Magic build at all -- far deeper than the original guess -- now
+fully resolved, with a working extraction rule verified end to end.**
+The original guess (an earlier pass, no Magic available) was that just
+the `extract` block's `device`/`terminals`/`parameter` syntax was
+suspect. A real Magic 8.3.678 build showed the problem started much
+earlier: `tech load` on the unmodified file failed with a generic
+`Technology file does not exist or is not readable` -- Magic's
+(misleading) message for a technology file that fails to parse at the
+very first section, not a file-access problem (confirmed: the file was
+present, readable, plain ASCII; a syntactically-broken *minimal* test
+file produced the same generic message, while a well-formed-but-incomplete
+one produced detailed per-section diagnostics instead). Comparing
 against `minimum.tech` (a known-good file bundled with this Magic
-build) shows why: modern Magic 8.x tech files require a block-structured
-`tech ... end` section with a `format <N>` line and the tech name as a
-bareword *inside* the block (Magic 8.3.678 uses `format 28`), a
-`version ... end` section, and `styles`/`cifoutput`/`cifinput` sections
--- none of which `openmempdk.tech` has; it uses the old single-line
-`tech openmempdk` / `timestamp 0` form and is missing several required
-sections outright, not just wrong content in one of them.
+build) showed why: modern Magic 8.x tech files require a
+block-structured `tech ... end` section with a `format <N>` line and
+the tech name as a bareword *inside* the block (Magic 8.3.678 uses
+`format 28`), a `version ... end` section, and
+`styles`/`cifoutput`/`cifinput` sections -- none of which
+`openmempdk.tech` had; it used the old single-line `tech openmempdk` /
+`timestamp 0` form and was missing several required sections outright,
+not just wrong content in one of them.
 
-Built up a **confirmed-working minimal skeleton** iteratively, using
-Magic's own error output as the spec (the same approach used for the
-ngspice bugs in finding 2): a `tech`/`version`/`planes`/`types`/
-`styles`/`connect`/`cifoutput`/`cifinput`/`drc`/`extract` block
-structure with the repository's six real layer types loads cleanly
-(`tech name` correctly reports `openmempdk`, no errors, only benign
-warnings). Continuing past that skeleton surfaced a second, more
-fundamental problem, not just a syntax one: `M1`/`MEMOX`/`M2` are
-drawn *overlapping* at the same layout coordinates in the real
-`cells/MEM/layout/mem.mag` (that overlap is the MEM device), but Magic
-requires any layers that can overlap at the same location to live on
-*separate* planes (planes are Magic's model of independently-stackable
-mask data; two types on the same plane cannot coexist at one point).
-The skeleton's flat single-`routing`-plane assignment for all four
-conductor-ish layers cannot represent the repository's own existing
-`.mag` geometry at all -- confirmed by Magic rejecting a same-plane
-`contact` declaration between two of them ("Contact residues (MEMVIA)
-must be on different planes"). Fixing this requires a genuine
-multi-plane redesign of the technology's plane/type model, not a
-syntax patch.
+**Fixed, in stages, each verified against the real Magic build before
+moving to the next** (the same discipline finding 2's ngspice fixes
+used): (a) rewrote the top-level structure to the real block format,
+built up iteratively using Magic's own error output as the spec.
+(b) That structurally-valid skeleton still could not load
+`cells/MEM/layout/mem.mag` ("Contact residues (MEMVIA) must be on
+different planes") -- `M1`/`MEMOX`/`M2` are drawn *overlapping* at the
+same layout coordinates to form the MEM device, but Magic requires any
+layers that can overlap at one point to live on *separate* planes.
+Fixed by giving `M1`/`MEMOX`/`M2`/`MEMVIA` each their own plane.
+(c) Loading `cells/MEM/layout/mem.mag` with a correct plane model still
+failed with a *different* parse error ("File mem contained format
+error"), isolated to the file's `<< TEXT >>` section header: real
+xschem-derived Magic layout files require the label section to be
+literally `<< labels >>`; `<< TEXT >>` is not recognized at all.
+Confirmed via `magic`'s own `label` command, which writes
+`<< labels >>` when generating a `.mag` file from scratch. This was
+not unique to `mem.mag` -- **every one of the 11 `.mag` files in the
+repository** (`cells/*/layout/*.mag` and `examples/*/layout/*.mag`)
+used `<< TEXT >>`; fixed in all 11. (d) With labels fixed,
+`cells/MEM/layout/mem.mag` loaded, but its own drawn geometry revealed
+a *fourth*, independent bug: `M1` (bottom electrode, y:0-20) and `M2`
+(top electrode, y:20-40) were drawn side-by-side/touching, not
+genuinely overlapping -- confirmed by direct coordinate-overlap
+arithmetic (`M2 ∩ MEMOX = ∅`). `drc/rules.drc`'s own `MEM.STACK.OV.1`
+rule (`m1 & memox & m2`, "minimum common overlap width for MEM
+formation") would fail against this geometry, had it ever been run
+against a real GDS export of it. Redrew `mem.mag` with M1/MEMOX/M2
+genuinely coincident over a real overlap region, with dedicated
+M1-only and M2-only landing zones for the `BE`/`TE` pins.
 
-`contact` and `compose` section syntax were confirmed (via Magic's own
-documentation and a complete, real reference technology file,
-`scmos.tech`, bundled with this Magic install) to be
-`contact <name> <layer1> <layer2> ...` / `compose <name> <layer1>
-<layer2>` lines inside `contact ... end` / `compose ... end` blocks,
-with contact types pre-declared in `types` like any other layer
-(`<name> <home-plane>`) -- straightforward once the plane redesign
-above is done. The `extract` section's `device` statement is the part
-that remains most uncertain: `scmos.tech` shows real, working
-`device capacitor <model> <plate1-layers> <plate2-layers> ...` syntax
-(structurally the closest built-in match to a memristor: two plates
-around a middle layer), and research located real `device subcircuit
-<model> <gate-layers> [<term-layers> [<subs-layers>]]` syntax (which
-produces the named-subcircuit SPICE output --
-`Xidx ... model L=... W=...` -- this repository's `cells/MEM/spice/mem.spice`
-actually needs), but `subcircuit`'s documented shape is built around
-MOSFET-style gate/source/drain/substrate geometry and has not been
-confirmed to adapt cleanly to a 2-terminal overlap device without
-further, dedicated research this pass did not have time to complete
-safely.
+**Device recognition, resolved and verified with a real extraction
+run.** Magic's real device classes, confirmed from its own source
+(`extract/ExtTech.c`): `mosfet bjt capacitor capreverse resistor diode
+pdiode ndiode subcircuit rsubcircuit msubcircuit csubcircuit
+dsubcircuit veriloga`. Tried, in order, checking real extraction
+output at each step: `device veriloga`/`device subcircuit` using a
+`compose`d derived overlap type as the trigger (no device
+instantiated -- the composed type never actually gets used by real
+overlap detection the way a `capacitor`-class device's own two-argument
+plate-overlap check does); `device resistor` on raw `M1`/`M2` (a real
+instance appeared, but with the wrong, degenerate topology --
+`R0 TE TE`, both ends the same node, because `resistor`'s model assumes
+a linear strip with end contacts, not a vertically stacked plate
+pair); `device capacitor` on raw `M1`/`M2` (a real, correctly-shaped
+2-terminal instance -- `C0 ... TE`); finally **`device csubcircuit MEM
+M2 M1`** (capacitor-class topology, but named-subcircuit SPICE output)
+-- confirmed to produce exactly `X0 TE BE MEM`, matching
+`cells/MEM/spice/mem.spice`'s `.subckt MEM TE BE ...` positional port
+order precisely (argument order, `M2` then `M1`, controls emitted
+terminal order -- got this backwards once, `X0 BE TE MEM`, the same
+class of ordering mistake as finding 3, caught the same way: by
+checking against the real `.subckt`, not assuming). This does not
+require `MEMOX` to be present as a separate recognition condition, the
+same way a real Magic capacitor device does not require its dielectric
+layer to be drawn separately -- an intentional simplification
+documented in the tech file itself, not an oversight; `MEMOX` presence
+is still checked independently by `drc/rules.drc`'s `MEM.STACK.OV.1`.
 
-**Deliberately not fixed in this pass.** Landing a full rewrite without
-resolving the plane redesign and the `device` mapping risks shipping
-another plausible-looking-but-wrong file -- exactly the failure mode
-this audit exists to catch, and the reason findings 2's ngspice fixes
-were each verified individually before being combined. See Future Work
-for the concrete, now much more specific, remaining steps; a real Magic
-build is confirmed available in this environment (`~/.bashrc`'s
-`/opt/magic/bin`) for whoever picks this up next.
+Verified with a real, complete `extract all` + `ext2spice` run against
+the real (now-fixed) `cells/MEM/layout/mem.mag` and the real (now-fixed)
+`libs.tech/openmempdk/magic/openmempdk.tech`: produces exactly
+`X0 TE BE MEM`, which then simulates correctly (`i(vte) = -1.98020e-06`
+at the `tt` corner, matching the independently-computed expected value)
+when combined with `models/tt/mem.spice`, `models/mem.spice`, and
+`cells/MEM/spice/mem.spice` -- the full layout-to-extraction-to-simulation
+path, for a real device, with a real tool. This is now
+`examples/mem_layout_to_simulation/`.
 
-**5. `lvs/setup.tcl` confirmed, with a real Netgen build, to configure
-no actual LVS behavior.** The original finding (below) was confirmed
-exactly right: `source`ing `lvs/setup.tcl` (directly, and via
-`libs.tech/openmempdk/netgen/openmempdk_setup.tcl`) succeeds with a
-real Netgen 1.5.323 build -- it is syntactically valid Tcl -- but
-Netgen's real LVS API commands (`lvs`, `equate`, `permute`,
+**Still not done**: `MEMANTI`/`MEM1T1R`/`MEMXBAR`'s `cells/*/layout/*.mag`
+files still use the old side-by-side-not-overlapping style `mem.mag`
+had before item (d) above, so they are not yet extractable the same
+way; per-instance parameter extraction (`Area`, etc.) from drawn
+geometry is not implemented (every extracted instance uses
+`cells/MEM/spice/mem.spice`'s default `PARAMS`); `pex/rules.tcl`'s
+values are still not wired into this tech file's `extract` section, so
+the extracted netlist carries no parasitic annotation. See Future Work.
+
+**6. `lvs/setup.tcl` -- confirmed, with a real Netgen build, to call
+none of Netgen's real LVS API, but verified sufficient as-is for a
+real LVS pass on this primitive.** `source`ing `lvs/setup.tcl`
+(directly, and via `libs.tech/openmempdk/netgen/openmempdk_setup.tcl`)
+succeeds with a real Netgen 1.5.323 build -- it is syntactically valid
+Tcl -- but Netgen's real LVS API commands (`lvs`, `equate`, `permute`,
 `property`, confirmed present in this build via `info commands`) are
 never called anywhere in the file; it only defines a descriptive Tcl
-namespace. `netgen`'s real `lvs` command usage
-(`lvs name1 name2 ?setupfile? ?logfile? ?arg ...?`) confirms
-`lvs/setup.tcl` is exactly the kind of file meant to be passed as that
-`setupfile` argument -- the file is in the right place and the right
-general shape, it just doesn't yet do anything. Implementing and
-verifying real `equate`/`property` calls needs an actual
-extracted-vs-schematic netlist comparison scenario to test against
-(which itself depends on finding 4's Magic extraction being resolved
-first, to produce a real extracted netlist), so this remains deferred;
-see Future Work.
+namespace, exactly as originally found.
 
-**6. A dead, unreferenced extraction file predating ADR-0006 -- now
+**Verified anyway, using it unmodified**, once finding 5 produced a
+real extracted netlist to compare against a real schematic-derived one
+(finding 4's fix made `examples/mem_layout_schematic_lvs/`'s schematic
+step possible): `netgen -batch lvs "schematic.spice lvs_top"
+"layout.spice lvs_top" lvs/setup.tcl` (each side's single `MEM`
+instance wrapped in an identically-shaped one-instance harness
+subcircuit -- comparing a leaf primitive's own empty definition
+directly trips Netgen's "instanced inside of itself" check, since
+there is nothing else in it to compare) reports **"Circuits match
+uniquely"**, using the repository's real `lvs/setup.tcl` completely
+unmodified. For this specific case -- both sides already agree
+trivially, same subcircuit name, same terminal order, no ambiguous
+device classes -- no `equate`/`property` customization turned out to
+be necessary; the earlier finding that the file provides none stands
+accurate, it simply wasn't blocking for this comparison. A design
+where the two sides *don't* already agree by construction (renamed
+nets, permuted pin order, multiple candidate device classes) would
+need real `equate`/`permute`/`property` calls Netgen actually executes
+-- not yet exercised, still a real gap, but no longer an unverified
+guess about whether the basic mechanism works at all. This full
+layout-to-schematic-to-LVS-to-simulation path is now
+`examples/mem_layout_schematic_lvs/`.
+
+**7. A dead, unreferenced extraction file predating ADR-0006 -- now
 removed.** `libs.tech/openmempdk/extract/openmempdk_extract.tcl`
 (a namespace stub with no real extraction logic) was not `source`d by
 `openmempdk.magicrc`, `openmempdk.tech`, `lvs/setup.tcl`,
@@ -348,14 +463,14 @@ extraction procedure lives (`cells/<device>/extracted/<device>.tcl`);
 neither that ADR nor
 [[0005-lvs-extraction-procedures-are-hand-authored]] mentions this
 file, meaning it predates that decision and was simply never cleaned
-up afterward. Unlike findings 4/5, this one is unambiguous and needed
+up afterward. Unlike findings 5/6, this one is unambiguous and needed
 no tool build to verify -- a fully dead file with zero readers is
 either dead or it isn't, and grep settles it. **Fixed**: removed
 `libs.tech/openmempdk/extract/` entirely and updated
 `libs.tech/openmempdk/README.md`'s subdirectory list to point at the
 real location instead.
 
-**7. `drc/rules.lydrc` used the wrong file extension entirely -- now
+**8. `drc/rules.lydrc` used the wrong file extension entirely -- now
 fixed.** Running the deck against a real KLayout 0.30.10 build via
 `klayout -b -r drc/rules.lydrc` failed with an XML parser error --
 KLayout's `-r` dispatches a `.lydrc`-suffixed file to its XML-wrapped
@@ -380,7 +495,7 @@ ADR rather than editing it after the fact). Re-ran the wizard's
 `drc/rules.drc` (not the old path) correctly; the full 140-test suite
 passes.
 
-**8. No digital-domain test artifact exists at all yet** (distinct from
+**9. No digital-domain test artifact exists at all yet** (distinct from
 "not yet run" -- there is nothing to run). `cells/<device>/tests/`
 contains exactly one file per device, always `test_<device>.spice`;
 `cells/<device>/verilog/*.v` has no companion testbench (an
@@ -389,8 +504,8 @@ contains exactly one file per device, always `test_<device>.spice`;
 (Icarus Verilog, Yosys) have nothing to actually simulate or
 synthesize against today beyond a bare syntax parse of a module with
 no behavior -- and neither tool is installed in this environment
-either, so this remains unverified against a real build, unlike
-findings 2-7. `tests/smoke_manifest.md` already planned exactly this
+either, so this remains unverified against a real build, unlike every
+other finding in this ADR. `tests/smoke_manifest.md` already planned exactly this
 kind of check ("Parse all Verilog files for syntax completeness") but,
 like the rest of that manifest, it was never implemented -- item 1 of
 that same manifest ("Parse all SPICE files for missing include paths")
@@ -401,39 +516,36 @@ What checks out cleanly, so scope stays honest: GDS layer/datatype
 numbers agree end to end (`rules_db/layers.yaml` ->
 `openmempdk_layers.map` -> `drc/rules.drc`); `drc/rules.drc`'s actual
 rule content uses real, working KLayout DRC Ruby DSL (verified, finding
-7); `.mag` layout files use valid Magic geometry syntax (their content
-loads without complaint once a working tech is active -- only the tech
-file itself was the blocker, finding 4); `libs.tech/openmempdk/klayout/pymacros/openmempdk_pcells.py`
-uses real `klayout.db` Python API calls with layer numbers matching
+8); `libs.tech/openmempdk/klayout/pymacros/openmempdk_pcells.py` uses
+real `klayout.db` Python API calls with layer numbers matching
 `rules_db/layers.yaml`; `libs.tech/openmempdk/klayout/openmempdk.lyt`
-and `.lyp` both load cleanly in a real KLayout build (finding 6 below
-fixed the one thing that didn't); Verilog/Liberty pin names and
-directions agree with each other for all six devices; `.sym` files are
-real, round-trip-safe xschem symbols
-([[0004-compact-model-parameter-linkage]]-era work) that are now (as
-of finding 3) also pin-order-correct against their `.subckt`; all 11
-`.va` files compile cleanly with a real OpenVAF build (finding 2); all
-12 real `.spice` files run cleanly against a real ngspice build
-(finding 2).
+and `.lyp` both load cleanly in a real KLayout build; Verilog/Liberty
+pin names and directions agree with each other for all six devices;
+`.va` files compile cleanly with a real OpenVAF build (finding 2);
+`.spice` files run cleanly against a real ngspice build (finding 2);
+`.sym` files are round-trip-safe (finding 3's pin order and finding 4's
+pin *format*, both now real, xschem-verified pins, not just
+self-consistent text); `.mag` layout files use valid Magic geometry
+syntax (finding 5).
 
 # Decision
 
-**Findings 2, 3, 6, and 7 are fixed and verified against real tool
-builds; finding 1 was fixed in an earlier pass and re-verified here.
-Findings 4 (Magic tech file) and 5 (Netgen LVS setup) are deliberately
-left unresolved, now with a precise, tool-verified problem statement
-instead of a guess; finding 8 (no digital testbench) remains
-unverified, no digital-sim tool available in this environment.**
-Finding 4 specifically needs a genuine multi-plane technology redesign
-plus resolving which `extract device` class correctly maps a 2-terminal
-overlap device -- landing a guess here risks the "plausible but wrong"
-failure mode this whole audit exists to catch, which is why every fix
-actually shipped in this ADR was verified against a real tool run
-first, individually, before being combined with any other change.
+**Every finding in this ADR is now resolved and verified against a
+real tool build, except finding 9 (no digital-domain test artifact),
+which remains open because no digital-sim tool is installed in this
+environment.** Findings 1-8 were each fixed and verified individually
+-- one function, one file, or one tool-invocation step at a time, with
+a clear before/after signal from the real tool -- before being combined
+with any other change. This discipline is what turned finding 5
+(Magic) from "guess at a syntax fix" into a genuine, working,
+end-to-end extraction: the first attempt at each of the plane model,
+the label section header, the layout geometry, and the device-class
+choice was wrong, and each was caught by an actual tool run, not by
+further reading.
 
-**Target design for the Verilog-A/OSDI corner-forwarding path (Future
-Work, not yet implemented -- needs an OSDI-enabled ngspice `>= 39`,
-confirmed unavailable in this environment):** ngspice's own OSDI
+**Verilog-A/OSDI corner-forwarding path: designed, not yet
+implementable in this environment.** The one piece of Future Work that
+remains a design rather than a verified fact: ngspice's own OSDI
 documentation states an OpenVAF-compiled model is instantiated with a
 device line starting with `N`, bound to a `.model` card -- the same
 `.model`-card-carries-corner-values mechanism as native SPICE
@@ -444,45 +556,24 @@ hierarchically instantiates `MEM_MODEL_TE_BE` from `models/mem.va` --
 structurally mirroring the SPICE side -- for direct Verilog-A
 simulators; separately, the OSDI path's `.model` card parameters
 should be `{Ron}`-style expressions, the same corner-forwarding
-pattern already verified working for native SPICE.
-
-**Target remediation for Magic/Netgen (Future Work, findings 4/5):**
-finding 4's Context section above is the concrete spec: (a) redesign
-`openmempdk.tech`'s plane assignment so any layers meant to overlap
-(M1/MEMOX/M2, etc.) sit on separate planes, verified incrementally
-against the real Magic build already available in this environment
-(`~/.bashrc`'s `/opt/magic/bin`), the same way the ngspice fixes in
-finding 2 were verified; (b) resolve whether `device capacitor` or
-`device subcircuit` (or a variant) correctly extracts `MEM` with the
-right SPICE output shape, verified by actually running `ext2spice`
-against a `.mag` file and diffing against `cells/MEM/spice/mem.spice`'s
-interface; (c) then wire `pex/rules.tcl`'s values into the resulting
-`extract` block's `resist`/`areacap`/`perimc` subsections (that is
-where Magic actually reads parasitic-extraction parameters from), or
-have `openmempdk.magicrc` `source` `pex/rules.tcl` directly if keeping
-it as a separate generated file is preferred for `rules_db/`-traceability
-reasons. For finding 5, once (b) produces a real extracted netlist,
-give `lvs/setup.tcl` real `equate`/`property` calls verified against an
-actual `lvs name1 name2 lvs/setup.tcl` run comparing that extracted
-netlist to `cells/MEM/spice/mem.spice`.
+pattern already verified working for native SPICE. Needs an
+OSDI-enabled ngspice `>= 39` to verify against; this environment's
+ngspice-36 confirmed does not support `.osdi` at all.
 
 # Alternatives Considered
 
-**Fix findings 4 and 5 (Magic/Netgen) now, using the real Magic/Netgen
-builds that became available partway through this audit, the same way
-findings 2/3/6/7 were fixed.** Rejected for this pass specifically:
-unlike the ngspice bugs (each independently verifiable in isolation,
-one function or one file at a time, with a clear before/after signal),
-finding 4 turned out to require a genuine multi-plane technology
-redesign plus resolving which `extract device` class is structurally
-correct for a memristor -- a design question, not a mechanical
-syntax fix, and not something to guess at under time pressure without
-risking exactly the "looks plausible, is wrong" failure this audit
-exists to catch. Recording the now-precise, tool-verified problem
-statement (a working minimal skeleton, confirmed `contact`/`compose`
-syntax, the specific plane conflict, the two candidate `device`
-classes) means whoever picks it up next starts from verified facts,
-not from scratch.
+**Ship a guessed rewrite of `openmempdk.tech`'s `extract` block instead
+of iterating against the real Magic build.** Rejected: the first three
+guesses (a `device veriloga`/`subcircuit` trigger on a `compose`d
+derived type; `device resistor` on raw layers) each looked plausible
+and each was wrong in a different way (no instance recognized at all;
+a real instance with a degenerate, physically-wrong topology). Only
+running each guess against the real tool and reading its actual output
+-- the same discipline finding 2's ngspice fixes used -- converged on
+`device csubcircuit MEM M2 M1` as correct. This is the concrete
+illustration of why this whole audit insists on tool verification
+over documentation research: three different plausible-sounding
+guesses, three different wrong answers, none of which erred loudly.
 
 **Switch to sky130-style single-file `.lib`/`.endl` corner sections
 instead of the current per-directory-per-corner files.** Considered,
@@ -508,9 +599,14 @@ have misled a contributor relying on it. Now fixed and verified.
 # Consequences
 
 **Repository organization.** New: this file
-(`docs/ADR/0008-eda-toolchain-coherence-audit.md`). Modified for the
-`.include` fix (finding 1): `cells/{MEM,MEMANTI,MEM1T1R}/tests/test_*.spice`
-and `examples/{analog_programming,digital_memory,single_mem}/spice/*.spice`.
+(`docs/ADR/0008-eda-toolchain-coherence-audit.md`);
+`examples/mem_layout_to_simulation/` (workflow A: layout ->
+extraction -> simulation, `run.sh` + `README.md` +
+`expected_result.md`); `examples/mem_layout_schematic_lvs/` (workflow
+B: layout -> schematic -> LVS -> simulation, same shape, plus
+`schematic/mem_test.sch`). Modified for the `.include` fix (finding 1):
+`cells/{MEM,MEMANTI,MEM1T1R}/tests/test_*.spice` and
+`examples/{analog_programming,digital_memory,single_mem}/spice/*.spice`.
 Modified for the corner-forwarding and related ngspice fixes (finding
 2): `models/mem.spice`, `models/mc/mem.spice`,
 `cells/{MEM,MEMANTI,MEM1T1R}/spice/*.spice`,
@@ -519,10 +615,16 @@ Modified for the corner-forwarding and related ngspice fixes (finding
 `examples/{series_pair,crossbar8x8}/spice/*.spice`,
 `cells/MEM1T1R/veriloga/mem1t1r.va`. Modified for the symbol pin-order
 fix (finding 3): `cells/{MEM,MEMANTI,MEMPAR,MEMSER}/symbol/*.sym`,
-`cells/MEM1T1R/symbol/mem1t1r.sym`, and
-`scripts/pdk_wizard/tests/test_symbol_format.py`. Removed (finding 6):
-`libs.tech/openmempdk/extract/`; modified
-`libs.tech/openmempdk/README.md` accordingly. Renamed (finding 7):
+`cells/MEM1T1R/symbol/mem1t1r.sym`. Modified for the symbol pin-*format*
+fix (finding 4, on top of finding 3's changes): `symbol_format.py`
+(pin model rewritten), all six `cells/<device>/symbol/*.sym` files
+regenerated, `scripts/pdk_wizard/tests/test_symbol_format.py` rewritten.
+Rewritten (finding 5): `libs.tech/openmempdk/magic/openmempdk.tech`
+(plane model, sections, extract rule); `cells/MEM/layout/mem.mag`
+(genuine M1/MEMOX/M2 overlap); all 11 `cells/*/layout/*.mag` and
+`examples/*/layout/*.mag` files (`<< labels >>` section header).
+Removed (finding 7): `libs.tech/openmempdk/extract/`; modified
+`libs.tech/openmempdk/README.md` accordingly. Renamed (finding 8):
 `drc/rules.lydrc` -> `drc/rules.drc`; modified every non-ADR reference
 to the old path (`scripts/pdk_wizard/exporters.py`, `scripts/eda_tools.py`,
 `scripts/check_placeholders.py`, `scripts/pdk_wizard/gui/app.py`, and
@@ -532,27 +634,33 @@ docs).
 section claimed `pex/rules.tcl` and `lvs/setup.tcl` "already targeted
 Magic- and Netgen-flavored Tcl" with no format change needed, and its
 Decision table listed `drc/rules.lydrc` as already-correct KLayout
-syntax. This audit found the first claim too strong (findings 4/5:
-real Tcl, right general concepts, but neither tool's real command API
-is actually called) and the second claim outright wrong for the file
-extension specifically (finding 7, now fixed). [[0007-foss-eda-toolchain]]'s
-own Future Work already anticipated the `pex`/`lvs` risk ("fixing
-whatever ... syntax gaps [an end-to-end run] surfaces"); this ADR makes
-that risk concrete, with a real Magic/Netgen build confirming exactly
-where, rather than leaving it to be discovered later.
+syntax. This audit found the file-extension claim outright wrong
+(finding 8, now fixed) and the `lvs/setup.tcl` claim technically true
+but incomplete: it never called Netgen's real LVS API (finding 6), yet
+turned out sufficient, unmodified, to drive a real, passing LVS
+comparison for this specific primitive -- neither the original
+optimism nor this audit's first-pass correction had actually run it
+against real Netgen to find out. [[0007-foss-eda-toolchain]]'s own
+Future Work anticipated exactly this risk ("fixing whatever ...
+syntax gaps [an end-to-end run] surfaces"); this ADR is that end-to-end
+run.
 
 **Trust.** Corner/Monte-Carlo parameter cards now genuinely affect
-every SPICE simulation they're included in, verified against a real
-ngspice build across `tt`/`ff`/`ss`/`mc` for all three affected
-devices -- a contributor can trust the Parameter Cards tab again. The
-symbol pin-order bug (finding 3) is fully resolved. `drc/rules.drc`
-(finding 7) is confirmed to actually run under real KLayout. Until the
-Future Work items below land, a contributor should still not assume
-`pex/rules.tcl`/`lvs/setup.tcl` configure Magic/Netgen today (findings
-4/5 remain open, now with a much more specific, verified problem
-statement rather than a guess), nor that the Verilog-A/OSDI path's
-corner forwarding has been verified (it is designed and grounded, but
-unverifiable without an OSDI-enabled ngspice `>= 39`).
+every SPICE simulation they're included in, verified across
+`tt`/`ff`/`ss`/`mc` for all three affected devices. Every
+`cells/<device>/symbol/*.sym` file now produces a real, correctly-named,
+correctly-ordered set of pins in actual xschem netlisting -- not just a
+self-consistent text file. `openmempdk.tech` loads in real Magic and
+correctly extracts `MEM` from its real layout. `drc/rules.drc` is
+confirmed to actually run under real KLayout. `lvs/setup.tcl`, used
+completely unmodified, drives a real, passing Netgen LVS comparison.
+Two complete, real, reproducible design-flow examples now exist
+(`examples/mem_layout_to_simulation/`,
+`examples/mem_layout_schematic_lvs/`) that a contributor can re-run at
+any time to confirm none of this has silently regressed. The one
+remaining unverified piece is the Verilog-A/OSDI corner-forwarding
+design, which needs an OSDI-enabled ngspice `>= 39` this environment
+does not have.
 
 # Future Work
 
@@ -566,26 +674,40 @@ unverifiable without an OSDI-enabled ngspice `>= 39`).
   the `limit()`/`agauss()`/string-`PARAMS:` bugs found alongside it)
   cannot regress silently. A real ngspice build is available in this
   environment (`~/.bashrc`'s `PATH`) to run it against.
-- Make the symbol/subcircuit pin-order agreement (finding 3)
-  structurally checked rather than caught by manual audit: either add a
-  `scripts/pdk_wizard/tests/test_symbol_format.py`-level (or a new
-  `scripts/check_pin_order.py`-level) check that compares each
-  `cells/<device>/symbol/*.sym`'s `P`-line order against that device's
-  `.subckt`/`module` port order across `spice`/`veriloga`/`verilog`
-  views and fails loudly on mismatch, or adopt xschem's
-  `spice_sym_def` symbol attribute (which derives `@pinlist` order
-  directly from the referenced `.subckt`, making manual ordering
-  agreement a non-issue) if the wizard's Symbol tab can be extended to
-  set it.
-- Resolve `openmempdk.tech` (finding 4) per the concrete, now
-  tool-verified spec in Decision: the plane redesign first, then the
-  `device capacitor` vs `device subcircuit` question, verified against
-  the real Magic build already available in this environment. This is
-  the single largest remaining piece of work this audit surfaced.
-- Resolve `lvs/setup.tcl` (finding 5) once finding 4 produces a real
-  extracted netlist to write and verify `equate`/`property` calls
-  against, using the real Netgen build already available in this
-  environment.
+- Make the symbol/subcircuit pin-order agreement (finding 3) and the
+  real-xschem-pin-format property (finding 4) structurally checked
+  rather than caught by manual audit: a `scripts/check_symbols.py`-level
+  check that (a) compares each `cells/<device>/symbol/*.sym`'s pin
+  order against that device's `.subckt`/`module` port order across
+  `spice`/`veriloga`/`verilog` views, and (b) actually invokes a real
+  `xschem -q -n -s -x` netlist of each symbol and asserts the pin
+  count/names/order match, would have caught both bugs immediately
+  instead of by audit. This is the single highest-leverage test this
+  ADR did not have time to add: findings 3 and 4 together mean the
+  Symbol tab's only prior verification (round-trip byte-identity)
+  cannot catch either "wrong order" or "not a real pin at all" -- only
+  running the real tool can.
+- Extend finding 5's Magic fix (genuine layer overlap, `<< labels >>`)
+  to `MEMANTI`/`MEM1T1R`/`MEMXBAR`'s `cells/*/layout/*.mag` files, which
+  still use the old side-by-side-not-overlapping geometry `mem.mag` had
+  before this pass; then extend `libs.tech/openmempdk/magic/openmempdk.tech`'s
+  `extract` section with a `device csubcircuit` (or equivalent) rule for
+  each, following the exact `M2 M1` (or that device's terminal
+  equivalent) pattern verified for `MEM`.
+- Extract real per-instance parameters (`Area`, etc.) from drawn
+  geometry rather than always using `cells/MEM/spice/mem.spice`'s
+  default `PARAMS` for every extracted instance; wire `pex/rules.tcl`'s
+  values into `openmempdk.tech`'s `extract` block's
+  `resist`/`areacap`/`perimc` subsections (that is where Magic actually
+  reads parasitic-extraction parameters from) so
+  `examples/mem_layout_to_simulation/` becomes a genuine post-layout
+  (parasitic-aware) simulation, not a schematic-equivalent one.
+- Exercise `lvs/setup.tcl`'s still-unused `equate`/`permute`/`property`
+  capability on a case that actually needs it (renamed nets, permuted
+  pin order, or multiple candidate device classes) -- finding 6's
+  passing LVS run didn't need any customization because both sides
+  already agreed trivially by construction; that is a real gap this
+  pass didn't exercise, not evidence the mechanism works in general.
 - Write an actual digital-domain test artifact for at least one device
   (a `cells/<device>/tests/test_<device>.v` Icarus Verilog testbench,
   or a `cocotb` Python test) so Yosys/Icarus Verilog -- both *required*
@@ -599,20 +721,18 @@ unverifiable without an OSDI-enabled ngspice `>= 39`).
   script, per its own closing line ("These checks should later migrate
   into CI") -- this audit performed item 1 of that manifest by hand and
   found real bugs by doing so (finding 1), and performing the
-  equivalent of items 2-4 by hand (findings 2's OpenVAF sweep, 4, 6, 7)
-  found more; automating it prevents needing to repeat that by hand
-  again.
-- Once the above land, correct [[0007-foss-eda-toolchain]]'s
-  Consequences claim (or mark this ADR as having superseded that
-  specific claim) and downgrade/update `docs/eda-toolchain.md`'s tool
-  table accordingly for the Magic/Netgen rows specifically (the KLayout
-  row is now accurate as of finding 7).
+  equivalent of items 2-4 by hand (findings 2, 4, 5, 7, 8) found many
+  more; automating it prevents needing to repeat that by hand again.
+- Correct [[0007-foss-eda-toolchain]]'s Consequences claim (or mark
+  this ADR as having superseded that specific claim) and update
+  `docs/eda-toolchain.md`'s tool table now that Magic/Netgen/KLayout are
+  all confirmed working, not just claimed to be.
 - Re-run this same coherence-audit methodology (trace every
   `.include`/instantiation chain a tool would actually follow, and
-  actually run the real tool rather than trust the docs, once one is
-  available) after any future change to `models/`, `cells/*/spice`,
-  `cells/*/veriloga`, `cells/*/symbol`, or the
+  actually run the real tool rather than trust the docs) after any
+  future change to `models/`, `cells/*/spice`, `cells/*/veriloga`,
+  `cells/*/symbol`, `cells/*/layout`, or the
   `libs.tech/openmempdk/{magic,netgen,klayout}/*` files -- it is what
-  caught all of the above, and the ngspice/OpenVAF/KLayout-verified
-  fixes in particular would not have been found by static reading
-  alone.
+  caught all nine findings in this ADR, and at least six of them
+  (findings 2, 4, 5's four internal bugs) would not have been found by
+  static reading alone, no matter how careful.

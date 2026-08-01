@@ -361,27 +361,41 @@ toolchain (`docs/eda-toolchain.md`) and the standalone
 0008 an EDA-toolchain coherence audit, run once with no EDA tools
 available (static analysis only) and later re-verified with real
 xschem/ngspice/Magic/KLayout/Netgen/OpenVAF (paths already in
-`~/.bashrc`). Fixed and tool-verified: a broken `.include` across six
-`.spice` decks; a symbol pin order mismatched against `.subckt` port
-order for five of six devices (xschem nets `@pinlist` in symbol
-declaration order, so this silently swapped terminals); corner/
-Monte-Carlo parameter forwarding across `spice` (verified differing
-results tt/ff/ss for MEM/MEMANTI/MEM1T1R) plus four more real ngspice
-bugs found while verifying it (`limit()` silently wrong, `agauss()`
-delimiter, string-valued `PARAMS:` unsupported, a zero-device
-`.subckt` crashing ngspice); a `transition()` call OpenVAF doesn't
-implement; `openmempdk.lyt`'s `<connectivity>` block (a real XML parse
-error, not the silent no-op first guessed); and `drc/rules.lydrc`'s
-extension itself being wrong (renamed to `drc/rules.drc`). Confirmed
-real but deliberately NOT fixed: `openmempdk.tech` needs a genuine
-multi-plane redesign to load in real Magic at all (predates the modern
-tech-file format), and `lvs/setup.tcl` sources cleanly under real
-Netgen but calls none of its real LVS API -- both left as precise,
-tool-verified problem statements rather than guessed rewrites. See
-ADR 0008 for the full findings and Future Work.
+`~/.bashrc`). Every finding is now fixed and tool-verified except one
+(no digital-sim tool installed to verify a digital testbench against).
+Fixed: a broken `.include` across six `.spice` decks; a symbol pin
+order mismatched against `.subckt` port order for five of six devices;
+corner/Monte-Carlo parameter forwarding (verified differing results
+tt/ff/ss for MEM/MEMANTI/MEM1T1R) plus four more real ngspice bugs
+found while verifying it (`limit()` silently wrong, `agauss()`
+delimiter, string-valued `PARAMS:` unsupported, a zero-device `.subckt`
+crashing ngspice); a `transition()` call OpenVAF doesn't implement;
+`openmempdk.lyt`'s `<connectivity>` block (a real XML parse error);
+`drc/rules.lydrc`'s extension itself being wrong (renamed to
+`drc/rules.drc`). Two much bigger findings, resolved in full: (a)
+symbol pins used `P` lines, which are not a real xschem primitive at
+all -- a symbol built from them netlists with **zero pins**, confirmed
+against a real xschem 3.4.7 build; every `.sym` file in the repository
+likely never actually worked in real xschem before this ADR. Fixed
+repository-wide (`symbol_format.py` rewritten to real `B`-box pin
+syntax, all six symbols regenerated). (b) `openmempdk.tech` didn't load
+in real Magic at all and, once it did, couldn't represent the
+repository's own layout geometry or recognize any device -- fixed in
+stages (real Magic 8.x block format; separate planes per overlapping
+layer; `<< labels >>` not `<< TEXT >>`, wrong in all 11 `.mag` files;
+`mem.mag` redrawn to genuinely overlap; a working
+`device csubcircuit MEM M2 M1` extraction rule found after two wrong
+guesses), each verified against the real Magic build. `lvs/setup.tcl`,
+used unmodified, now drives a real, passing Netgen LVS comparison.
+Two real, reproducible example workflows exist as proof:
+`examples/mem_layout_to_simulation/` and
+`examples/mem_layout_schematic_lvs/` (layout -> extraction ->
+simulation, and layout -> schematic -> LVS -> simulation, both using
+the real toolchain end to end). See ADR 0008 for the full findings and
+Future Work.
 
 `scripts/pdk_wizard/tests/` is a real, isolated, stdlib-only automated
-test suite (140 tests as of this writing): `python3 -m unittest
+test suite (141 tests as of this writing): `python3 -m unittest
 discover -s scripts/pdk_wizard/tests -t scripts -v` from the repository
 root. See `scripts/pdk_wizard/tests/README.md` for what's covered
 and its isolation discipline (nothing in it may write to the real

@@ -1,6 +1,6 @@
 magic
 tech openmempdk
 timestamp 0
-<< TEXT >>
+<< labels >>
 rlabel TEXT 0 0 0 0 0 TODO_DIGITAL_MEMORY_TESTCELL
 << end >>

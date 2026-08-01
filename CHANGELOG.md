@@ -167,6 +167,44 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
   (`scripts/pdk_wizard/exporters.py`, `scripts/eda_tools.py`,
   `scripts/check_placeholders.py`, `scripts/pdk_wizard/gui/app.py`,
   and non-ADR docs).
+- `symbol_format.py` and all six `cells/<device>/symbol/*.sym` files:
+  pins were declared with `P` lines, which are not a recognized xschem
+  primitive at all -- a symbol built from them netlists with **zero**
+  pins in real xschem, confirmed against a real 3.4.7 build. Real
+  xschem pins are `B` (box) elements on layer 5 carrying a `name=`
+  attribute; the previous `B 5 ... {name=BODY}` body-outline box was
+  consequently being read as a pin literally named "BODY". Rewrote the
+  pin/body rendering to match xschem's own `make_sym_from_spice.awk`
+  reference generator (real pins: a small `B 5` box at the outward tip
+  plus a decorative `L` leg; body: four `L` lines, never a `B` box);
+  regenerated all six symbol files; all now netlist with the correct
+  pin count, names, and order (matching each device's `.subckt`/`module`
+  port order) in a real xschem build. See
+  [ADR 0008](docs/ADR/0008-eda-toolchain-coherence-audit.md) finding 4.
+- `libs.tech/openmempdk/magic/openmempdk.tech` did not load in a real
+  Magic build at all, and even once it did, could not represent the
+  repository's own layout geometry or recognize any device. Fixed in
+  stages, each verified against a real Magic 8.3.678 build: rewrote the
+  whole top-level file to Magic 8.x's real
+  `tech`/`version`/`planes`/`types`/`styles`/`contact`/`compose`/
+  `connect`/`cifoutput`/`cifinput`/`drc`/`extract` block structure;
+  gave `M1`/`MEMOX`/`M2`/`MEMVIA` each their own plane (they must
+  overlap to form devices and vias, which Magic requires separate
+  planes for); fixed all 11 `cells/*/layout/*.mag` and
+  `examples/*/layout/*.mag` files' label section header
+  (`<< TEXT >>` is not recognized; real xschem-derived Magic layouts
+  use `<< labels >>`); redrew `cells/MEM/layout/mem.mag` so `M1`/`M2`
+  genuinely overlap `MEMOX` (they previously touched but never
+  overlapped -- confirmed by direct coordinate arithmetic -- meaning
+  `drc/rules.drc`'s own `MEM.STACK.OV.1` rule would have failed
+  against it); added a working `device csubcircuit MEM M2 M1`
+  extraction rule (Magic's `csubcircuit` class: capacitor-topology
+  recognition, named-subcircuit SPICE output), found after two other
+  device-class guesses each produced a wrong or no result. Verified
+  end to end: `extract all` + `ext2spice` on the real
+  `cells/MEM/layout/mem.mag` now produces `X0 TE BE MEM`, which
+  simulates correctly. See [ADR 0008](docs/ADR/0008-eda-toolchain-coherence-audit.md)
+  finding 5.
 
 ### Removed
 
@@ -178,24 +216,32 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
   rather than left to be mistaken for the canonical location (see
   [ADR 0008](docs/ADR/0008-eda-toolchain-coherence-audit.md)).
 
+### Added
+
+- `examples/mem_layout_to_simulation/`: a real, reproducible
+  layout -> extraction -> simulation workflow for `MEM`
+  (`run.sh` + `README.md` + `expected_result.md`), using a real Magic
+  build to extract `cells/MEM/layout/mem.mag` and a real ngspice build
+  to simulate the result.
+- `examples/mem_layout_schematic_lvs/`: a real, reproducible
+  layout -> schematic -> LVS -> simulation workflow for `MEM`, adding a
+  real xschem schematic (`schematic/mem_test.sch`) and a real Netgen
+  LVS comparison (using `lvs/setup.tcl` unmodified) against the layout
+  extraction above -- reports "Circuits match uniquely".
+
 ### Known issues (see [ADR 0008](docs/ADR/0008-eda-toolchain-coherence-audit.md))
 
-- `libs.tech/openmempdk/magic/openmempdk.tech` does not load in a real
-  Magic build at all -- confirmed far deeper than previously guessed:
-  the whole top-level file format predates Magic 8.x's real
-  `tech`/`version`/`styles`/`cifoutput`/`cifinput` block structure, and
-  even a corrected skeleton can't represent the repository's own
-  `.mag` files' overlapping layers without a genuine multi-plane
-  redesign. A working minimal skeleton and the real `contact`/`compose`
-  syntax are confirmed; the `extract device` mapping for a 2-terminal
-  overlap device is still open. Deliberately not fixed in this pass --
-  see ADR 0008 finding 4 for the precise, tool-verified remaining
-  work.
-- `lvs/setup.tcl` sources cleanly under a real Netgen build but calls
-  none of Netgen's real LVS API (`lvs`/`equate`/`permute`/`property`,
-  confirmed present); still configures no actual LVS behavior. Blocked
-  on the Magic extraction work above producing a real netlist to test
-  against.
+- `lvs/setup.tcl` sources cleanly under a real Netgen build and, used
+  unmodified, drives a passing LVS comparison for `MEM` -- but it still
+  calls none of Netgen's real LVS API (`equate`/`permute`/`property`),
+  which happened not to matter here because both sides already agreed
+  trivially by construction. A design that doesn't agree by
+  construction (renamed nets, permuted pins, multiple candidate device
+  classes) would need real customization, not yet exercised.
+- `MEMANTI`/`MEM1T1R`/`MEMXBAR`'s `cells/*/layout/*.mag` files still use
+  the old side-by-side-not-overlapping geometry style `mem.mag` had
+  before this fix, so they are not extractable yet the way `MEM` now
+  is.
 - The Verilog-A/OSDI corner-forwarding path is designed (mirroring the
   now-verified SPICE-side fix) but unverifiable in this environment:
   this ngspice build (ngspice-36) confirmed does not support `.osdi`

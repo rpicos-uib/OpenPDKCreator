@@ -2,15 +2,15 @@ magic
 tech openmempdk
 timestamp 0
 << M1 >>
-rect 0 0 40 20
+rect 0 0 30 20
 << MEMOX >>
-rect 10 5 30 15
+rect 10 0 30 20
 << M2 >>
-rect 0 20 40 40
+rect 10 0 40 20
 << PIN >>
-rect 12 24 28 32
-rect 12 8 28 14
-<< TEXT >>
-rlabel M2 12 24 28 32 0 TE
-rlabel M1 12 8 28 14 0 BE
+rect 2 5 8 15
+rect 32 5 38 15
+<< labels >>
+rlabel M1 2 5 8 15 0 BE
+rlabel M2 32 5 38 15 0 TE
 << end >>
