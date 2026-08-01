@@ -136,7 +136,7 @@ Tkinter ships with CPython.
 - **Save** (File → Save, or Ctrl+S) writes `rules_db/*.yaml` (program
   format) and regenerates every final-format file it derives
   (`openmempdk.lyp`, the KLayout layer map, the foundry-handoff CSVs,
-  `drc/rules.lydrc`, `pex/rules.tcl`, and the `lvs/` device-mapping
+  `drc/rules.drc`, `pex/rules.tcl`, and the `lvs/` device-mapping
   files) in the same action, so the program- and final-format
   representations can never drift apart. Compact models
   (`models/<name>.{spice,va}` definitions, `models/<corner>/<name>.

@@ -1,8 +1,14 @@
 * crossbar8x8 example for OpenMemPDK
 .include "../../../cells/MEMXBAR/spice/memxbar.spice"
 
-XARRAY wl0 wl1 wl2 wl3 wl4 wl5 wl6 wl7 bl0 bl1 bl2 bl3 bl4 bl5 bl6 bl7 MEMXBAR \
-+ Rows=8 Columns=8 PitchX=0.4u PitchY=0.4u LineWidth=0.1u SelectorPresent=0
+* MEMXBAR's spice view is a 2-port aggregate-bus placeholder (WL_BUS,
+* BL_BUS), not per-line expanded ports -- this previously instantiated
+* with 16 explicit node names against a 2-port subcircuit (an "unknown
+* subckt" error once its invalid backslash line continuation was also
+* fixed) and didn't match crossbar32x32.spice's already-correct usage.
+* See docs/ADR/0008.
+* TODO: Replace short form with generated bus expansion when regression infrastructure is added.
+XARRAY wl_bus bl_bus MEMXBAR Rows=8 Columns=8 PitchX=0.4u PitchY=0.4u LineWidth=0.1u SelectorPresent=0
 
 .param VREAD=0.2
 * TODO: Add realistic stimulus and readout structure once compact models and parasitics are calibrated.

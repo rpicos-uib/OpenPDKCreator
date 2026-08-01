@@ -23,7 +23,7 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
   `docs/foundry_handoff_template/layer_map.csv`,
   `docs/foundry_handoff_template/design_rules.csv`,
   `docs/foundry_handoff_template/pex_parameters.csv`,
-  `drc/rules.lydrc`, and `pex/rules.tcl` from `rules_db/` in one action.
+  `drc/rules.drc`, and `pex/rules.tcl` from `rules_db/` in one action.
 - `wizard.py`: a repo-root launcher for the PDK Wizard (`python3 wizard.py`).
 - `docs/foundry-information-requirements.md` and
   `docs/foundry_handoff_template/`: a concrete starter package for the
@@ -115,6 +115,58 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
   `scripts/pdk_wizard/tests/test_symbol_format.py`'s embedded snapshot
   literals and pin-order assertions, which had gone stale (see
   [ADR 0008](docs/ADR/0008-eda-toolchain-coherence-audit.md)).
+- Corner/Monte-Carlo parameter forwarding, verified against a real
+  ngspice build: `models/mem.spice` and every device wrapper
+  (`cells/{MEM,MEMANTI,MEM1T1R}/spice/*.spice`) now forward
+  corner-controlled `PARAMS:` by reference instead of hardcoding their
+  own literal defaults, so switching corner cards (`tt`/`ff`/`ss`/`mc`)
+  now genuinely changes simulation results (confirmed: `tt`/`ff`/`ss`
+  give three different, correctly-computed currents for all three
+  devices). Verifying this surfaced and fixed four more independent,
+  real ngspice bugs: `limit(x, lo, hi)` silently evaluates to `0`
+  instead of clamping in this ngspice build (replaced with
+  `max(lo, min(hi, x))` everywhere it was used -- `models/mem.spice`,
+  `cells/{MEMSER,MEMPAR}/spice/*.spice` -- which also means
+  `InitialState` now actually affects `MEM`/`MEMANTI`/`MEM1T1R`/
+  `MEMSER`/`MEMPAR` simulation for the first time); `models/mc/mem.spice`'s
+  `.param Ron = 'agauss(...)'` (single-quote delimiter, expression
+  `sigma`) produced `inf` instead of a distribution (fixed: curly
+  braces, precomputed literal sigma); `cells/MEMSER/spice/memser.spice`'s
+  `Orientation=VERTICAL` `PARAMS:` default crashed with a `Formula()
+  error` because ngspice's `PARAMS:` doesn't support string values at
+  all (removed -- it was layout-only and unused in the equation
+  anyway, from the `.spice`/`.sym` views);
+  `cells/MEMXBAR/spice/memxbar.spice`'s zero-device `.subckt` crashed
+  ngspice outright on `.op` (an internal assertion, not a SPICE error)
+  because both ports were left floating (added a placeholder
+  high-value resistor); `examples/crossbar8x8/spice/crossbar8x8.spice`
+  used an invalid backslash line continuation and didn't match
+  `MEMXBAR`'s real 2-port interface (rewritten to match
+  `crossbar32x32.spice`'s already-correct usage). All twelve real
+  `.spice` files in the repository now run cleanly against a real
+  ngspice build. See [ADR 0008](docs/ADR/0008-eda-toolchain-coherence-audit.md).
+- `cells/MEM1T1R/veriloga/mem1t1r.va`: replaced a `transition(...)`-wrapped
+  expression with the same expression unwrapped -- OpenVAF does not
+  implement Verilog-A's `transition()` function, confirmed by
+  compiling every `.va` file in the repository against a real OpenVAF
+  build (10 of 11 compiled cleanly on the first try; this was the one
+  failure). All 11 now compile cleanly.
+- `libs.tech/openmempdk/klayout/openmempdk.lyt`'s `<connectivity>`
+  block: replaced an invalid `<symbols>`/named-device structure
+  (confirmed, with a real KLayout build, to be a genuine XML parse
+  error, not a silent no-op as originally guessed) with KLayout's real
+  same-net layer-grouping syntax (`<connection>layer,via,layer</connection>`,
+  confirmed against real KLayout documentation and a working test
+  load). The file now loads cleanly in a real KLayout build.
+- `drc/rules.lydrc` renamed to `drc/rules.drc`: the `.lydrc` extension
+  made KLayout's `-r` dispatch it to the XML-wrapped macro loader
+  instead of the plain-Ruby DRC-DSL interpreter its actual content
+  (`report`, `input`, `.width()`, `.output()`) needs -- confirmed with
+  a real KLayout build (the identical content runs correctly once
+  renamed `.drc`). Updated every reference to the old path
+  (`scripts/pdk_wizard/exporters.py`, `scripts/eda_tools.py`,
+  `scripts/check_placeholders.py`, `scripts/pdk_wizard/gui/app.py`,
+  and non-ADR docs).
 
 ### Removed
 
@@ -128,27 +180,32 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
 
 ### Known issues (see [ADR 0008](docs/ADR/0008-eda-toolchain-coherence-audit.md))
 
-- Corner and Monte-Carlo parameter cards (`models/<corner>/*.spice`,
-  `*.va`) currently have no effect on any simulation, in either the
-  SPICE or Verilog-A path -- values are never forwarded from the
-  included corner card into the actual model/device. Fix is designed
-  but deliberately deferred pending a real ngspice/OpenVAF build to
-  verify against.
-- `pex/rules.tcl` and `lvs/setup.tcl` are not yet real, tool-executable
-  Magic/Netgen input, despite
-  [ADR 0007](docs/ADR/0007-foss-eda-toolchain.md) having claimed
-  otherwise -- `pex/rules.tcl` is never `source`d by anything, and
-  `lvs/setup.tcl` contains no real Netgen LVS API calls. Remediation
-  path recorded in ADR 0008, deferred pending a real Magic/Netgen build.
-- `libs.tech/openmempdk/klayout/openmempdk.lyt`'s `<connectivity>`
-  block likely does not match KLayout's real schema (unverified, no
-  KLayout install available to check) -- most likely a silent no-op
-  rather than a parse failure.
+- `libs.tech/openmempdk/magic/openmempdk.tech` does not load in a real
+  Magic build at all -- confirmed far deeper than previously guessed:
+  the whole top-level file format predates Magic 8.x's real
+  `tech`/`version`/`styles`/`cifoutput`/`cifinput` block structure, and
+  even a corrected skeleton can't represent the repository's own
+  `.mag` files' overlapping layers without a genuine multi-plane
+  redesign. A working minimal skeleton and the real `contact`/`compose`
+  syntax are confirmed; the `extract device` mapping for a 2-terminal
+  overlap device is still open. Deliberately not fixed in this pass --
+  see ADR 0008 finding 4 for the precise, tool-verified remaining
+  work.
+- `lvs/setup.tcl` sources cleanly under a real Netgen build but calls
+  none of Netgen's real LVS API (`lvs`/`equate`/`permute`/`property`,
+  confirmed present); still configures no actual LVS behavior. Blocked
+  on the Magic extraction work above producing a real netlist to test
+  against.
+- The Verilog-A/OSDI corner-forwarding path is designed (mirroring the
+  now-verified SPICE-side fix) but unverifiable in this environment:
+  this ngspice build (ngspice-36) confirmed does not support `.osdi`
+  at all (needs `>= 39`).
 - No digital-domain test artifact exists at all yet -- `cells/<device>/verilog/*.v`
   has no companion testbench (Icarus Verilog/cocotb), so the two
   required digital-sim/synthesis tools have nothing real to run against
-  today. `tests/smoke_manifest.md` already planned the automation that
-  would have caught issues like these; it was never implemented.
+  today. Neither tool is installed in this environment.
+  `tests/smoke_manifest.md` already planned the automation that would
+  have caught issues like these; it was never implemented.
 
 ## [0.1.0] - 2026-07-06
 

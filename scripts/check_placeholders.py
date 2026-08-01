@@ -32,7 +32,7 @@ def iter_text_files(root: Path):
             ".tcl",
             ".txt",
             ".tech",
-            ".lydrc",
+            ".drc",
             ".lyt",
             ".lyp",
             ".map",

@@ -11,14 +11,14 @@
   </lefdef>
  </reader-options>
  <connectivity>
-  <symbols>
-   <connection>
-    <name>MEM</name>
-    <source-layer>M1</source-layer>
-    <through-layer>MEMOX</through-layer>
-    <target-layer>M2</target-layer>
-   </connection>
-  </symbols>
+  <connection>M1,MEMOX,M2</connection>
+  <connection>M1,MEMVIA,M2</connection>
  </connectivity>
- <!-- TODO: Add full connectivity and extraction options after the LVS flow is qualified. -->
+ <!-- Each <connection> is layer,via-layer,layer per KLayout's real net-tracer
+      connectivity schema (verified against a real KLayout build, see
+      docs/ADR/0008: the previous <symbols>/named-device XML here was not
+      valid KLayout syntax at all and failed to parse). M1,MEMOX,M2 traces
+      the MEM device's electrode-overlap stack; M1,MEMVIA,M2 traces a via
+      connection. TODO: Add full connectivity and extraction options after
+      the LVS flow is qualified. -->
 </technology>

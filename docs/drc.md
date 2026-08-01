@@ -1,6 +1,6 @@
 # How DRC works
 
-OpenMemPDK uses a KLayout DRC deck placeholder in `drc/rules.lydrc`.
+OpenMemPDK uses a KLayout DRC deck placeholder in `drc/rules.drc`.
 
 ## Current intent
 

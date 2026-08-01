@@ -88,7 +88,7 @@ below if you're the one who has to redo that extraction again.
   - **Save** (Ctrl+S) writes `rules_db/*.yaml` and regenerates, in one
     atomic action: `libs.tech/openmempdk/klayout/openmempdk.lyp`,
     `openmempdk_layers.map`, `docs/foundry_handoff_template/layer_map.csv`,
-    `design_rules.csv`, `pex_parameters.csv`, `drc/rules.lydrc`,
+    `design_rules.csv`, `pex_parameters.csv`, `drc/rules.drc`,
     `pex/rules.tcl`, and the `lvs/` device-mapping files. Those generated
     files carry a "GENERATED FILE - do not hand edit" header. Compact
     models, a device's extracted view, and its symbol are saved
@@ -150,43 +150,72 @@ below if you're the one who has to redo that extraction again.
 ## Latest session: EDA-toolchain coherence audit (ADR 0008)
 
 Traced every `.include`/instantiation chain a real tool run would
-follow, rather than trusting the docs. Found: (1) `models/mem.spice`
-(defines `MEM_MODEL_TE_BE`) was never `.include`d by
-`cells/{MEM,MEMANTI,MEM1T1R}/tests/test_*.spice` nor by
+follow, rather than trusting the docs -- first with no EDA tools
+available (static analysis + documentation research only), then with
+real xschem/ngspice/Magic/KLayout/Netgen/OpenVAF (their install paths
+were already in `~/.bashrc`, just not on `PATH` in the audit's shell),
+which turned several "unverified, deferred" findings into confirmed
+ones and let the deferred fixes actually be verified before landing.
+
+**Fixed and verified against real tool builds:**
+(1) `models/mem.spice` (defines `MEM_MODEL_TE_BE`) was never
+`.include`d by `cells/{MEM,MEMANTI,MEM1T1R}/tests/test_*.spice` nor
 `examples/{analog_programming,digital_memory,single_mem}/spice/*.spice`
-(the latter three found in a follow-up pass) -- ngspice would have
-failed all six with an undefined-subcircuit error; **fixed**. (2)
-Corner/Monte-Carlo parameter cards have no effect on simulation in
-either the SPICE or Verilog-A path -- the model/wrapper layers
-hardcode their own literal defaults instead of forwarding the included
-corner's `.param` values; design for the fix is recorded but
-deliberately not implemented yet (needs a real ngspice/OpenVAF build
-to verify against). (3) Five of six devices' symbol `P`-line pin order
-didn't match their `.subckt`'s positional port order (`BE, TE` vs.
-`TE, BE`, etc.) -- since xschem's `@pinlist` netlists in symbol
-declaration order, this would have silently swapped terminals
-(backwards `Vset`/`Vreset` polarity for `MEM`/`MEMANTI`) in any
-schematic-first flow; **fixed** (pure reorder, no geometry change;
-`test_symbol_format.py`'s stale snapshot literals updated to match).
-(4) `pex/rules.tcl` and `lvs/setup.tcl`, despite ADR 0007's claim, are
-not real tool-executable Magic/Netgen input yet (nothing sources
-`pex/rules.tcl`; `lvs/setup.tcl` has no real Netgen LVS API calls). (5)
-`libs.tech/openmempdk/klayout/openmempdk.lyt`'s `<connectivity>` block
-likely doesn't match KLayout's real schema either (unverified, no
-KLayout install available), and no digital-domain test artifact exists
-at all -- `cells/<device>/verilog/*.v` has no testbench, so Yosys/
-Icarus Verilog (both required tools) have nothing real to run against
-yet; `tests/smoke_manifest.md` already planned the automation that
-would catch this class of bug, never implemented. (6)
+-- fixed; all 12 real `.spice` files now run cleanly under real
+ngspice. (2) Corner/Monte-Carlo parameter forwarding -- fixed
+(model/wrapper `PARAMS:` now forward by reference instead of
+hardcoding literals), verified with real ngspice across `tt`/`ff`/`ss`
+for `MEM`/`MEMANTI`/`MEM1T1R`. Verifying it surfaced four more
+independent, real ngspice bugs, all fixed: `limit(x,lo,hi)` silently
+evaluates to `0` instead of clamping in this ngspice build (replaced
+with `max(lo,min(hi,x))` -- `InitialState` now actually affects
+simulation for the first time); `models/mc/mem.spice`'s
+`'agauss(...)'`-with-expression-sigma gave `inf` (fixed: curly braces
++ precomputed literal sigma); `MEMSER`'s string-valued
+`Orientation=VERTICAL` `PARAMS:` default crashed ngspice outright
+(ngspice's `PARAMS:` doesn't support strings at all -- removed, it was
+layout-only and unused in the equation); `MEMXBAR`'s zero-device
+`.subckt` crashed ngspice's `.op` (an internal assertion) --
+placeholder resistor added; `crossbar8x8.spice`'s invalid backslash
+continuation + 16-node-vs-2-port mismatch -- rewritten to match
+`crossbar32x32.spice`'s already-correct usage. Also: `MEM1T1R`'s
+`.va` used `transition()`, which OpenVAF doesn't implement -- fixed
+(unwrapped the expression); all 11 `.va` files now compile cleanly
+with a real OpenVAF build (this ngspice-36 build itself confirmed does
+NOT support OSDI, `>= 39` needed -- that part of the design remains
+unverified). (3) Five of six devices' symbol `P`-line pin order didn't
+match their `.subckt`'s positional port order -- fixed (pure reorder;
+`test_symbol_format.py`'s stale snapshots updated). (6)
 `libs.tech/openmempdk/extract/openmempdk_extract.tcl` was a dead,
-unreferenced stub predating ADR 0006's decision that
-`cells/<device>/extracted/<device>.tcl` is the real, canonical
-extraction-procedure location -- **removed** (with its directory and
-README's reference to it). See
-`docs/ADR/0008-eda-toolchain-coherence-audit.md` for the full
-findings, the grounded target design (sky130's `.lib`/`.param`
-corner-selection pattern, ngspice's OSDI `N`-device-line + `.model`
-pattern), and Future Work.
+unreferenced stub predating ADR 0006 -- removed. (7)
+`openmempdk.lyt`'s `<connectivity>` block was a genuine XML parse
+error (not a silent no-op as first guessed) -- fixed with KLayout's
+real `layer,via,layer` connection syntax, confirmed loading cleanly.
+`drc/rules.lydrc` had the wrong extension entirely (`.lydrc` dispatches
+to KLayout's XML macro loader, not the DRC-DSL interpreter its content
+needs) -- renamed to `drc/rules.drc`, every reference updated.
+
+**Confirmed but deliberately left unresolved** (finding 4 turned out
+far deeper than originally guessed -- not a syntax patch but a genuine
+multi-plane technology redesign plus an unresolved `extract device`
+class question; landing a guess here risked shipping another
+plausible-but-wrong file, so it's recorded precisely instead):
+`libs.tech/openmempdk/magic/openmempdk.tech` doesn't load in real
+Magic 8.3 at all (predates the modern block-structured tech-file
+format entirely); a working minimal skeleton and the real
+`contact`/`compose` syntax are confirmed, but M1/MEMOX/M2 need
+separate Magic planes to represent their real overlapping layout
+geometry, and whether `device capacitor` or `device subcircuit`
+correctly extracts `MEM` is still open. `lvs/setup.tcl` sources
+cleanly under real Netgen but calls none of its real LVS API
+(`lvs`/`equate`/`permute`/`property`, confirmed present) -- blocked on
+the Magic work above. No digital-domain test artifact exists at all
+(Yosys/Icarus Verilog not installed here either, so unverified).
+
+See `docs/ADR/0008-eda-toolchain-coherence-audit.md` for the full
+findings, exact error messages, and Future Work -- in particular
+finding 4's Context/Decision sections are the concrete spec for
+whoever picks up the Magic tech-file redesign next.
 
 ## Explicitly not done yet (see ADR 0002 Future Work + roadmap.md)
 

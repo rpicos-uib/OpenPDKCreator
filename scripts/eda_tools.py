@@ -129,7 +129,9 @@ TOOL_REGISTRY: tuple[Tool, ...] = (
         id="openvaf", name="OpenVAF", category="veriloga",
         purpose="Compiles a Verilog-A compact model (.va) to an OSDI shared object ngspice/Xyce load directly.",
         view="veriloga (cells/<device>/veriloga/*.va)", required=False,
-        check_commands=("openvaf",), version_flags=("--version",),
+        # "openvaf-r" seen in the wild (some release builds append a
+        # release/debug suffix) alongside the plain "openvaf" name.
+        check_commands=("openvaf", "openvaf-r"), version_flags=("--version",),
         install=InstallGuidance(
             notes="Download a pre-built release binary for your platform from the GitHub "
                   "releases page and place it on PATH (e.g. ~/.local/bin), or build from "
@@ -152,8 +154,8 @@ TOOL_REGISTRY: tuple[Tool, ...] = (
     ),
     Tool(
         id="klayout", name="KLayout", category="drc",
-        purpose="DRC (drc/rules.lydrc), GDS viewing/merging, layer-properties editing.",
-        view="drc/rules.lydrc, libs.tech/openmempdk/klayout/*", required=True,
+        purpose="DRC (drc/rules.drc), GDS viewing/merging, layer-properties editing.",
+        view="drc/rules.drc, libs.tech/openmempdk/klayout/*", required=True,
         check_commands=("klayout",), version_flags=("-v", "--version"),
         install=InstallGuidance(
             package_manager={"macos": "brew install klayout"},

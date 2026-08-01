@@ -331,7 +331,7 @@ app with these tabs: Overview, By Element, Layers, Design Rules,
 Extraction Rules, Devices, Symbol, Extracted, Device Models, Models,
 Parameter Cards, Toolchain, Docs. Saving from the wizard regenerates
 every downstream file `rules_db/` derives (`openmempdk.lyp`, the
-KLayout layer map, the foundry-handoff CSVs, `drc/rules.lydrc`,
+KLayout layer map, the foundry-handoff CSVs, `drc/rules.drc`,
 `pex/rules.tcl`, the `lvs/` device-mapping files) in one atomic action.
 
 Compact models (`models/<name>.{spice,va}` -- equations, corner-
@@ -358,18 +358,27 @@ extraction procedures as real, hand-authored text; 0006 `extracted` as
 a per-cell view, not a separate `lvs/` concern; 0007 the FOSS EDA
 toolchain (`docs/eda-toolchain.md`) and the standalone
 `scripts/eda_tools.py` checker the wizard's Toolchain tab calls into;
-0008 an EDA-toolchain coherence audit -- corner/Monte-Carlo parameter
-cards currently have no effect on any simulation in either the SPICE
-or Verilog-A path (values are never forwarded from an included corner
-card into the actual model/device), and `pex/rules.tcl`/`lvs/setup.tcl`
-are not yet real, tool-executable Magic/Netgen input despite 0007's
-claim otherwise -- both fixes are recorded but deliberately deferred
-(need a real ngspice/OpenVAF/Magic/Netgen build to verify against,
-none available when the audit was done); a broken `.include` (fixed)
-and, for five of six devices, a symbol pin order that didn't match its
-`.subckt`'s port order (also fixed -- xschem nets `@pinlist` in symbol
-declaration order, so this silently swapped terminals) were found and
-fixed by the same audit.
+0008 an EDA-toolchain coherence audit, run once with no EDA tools
+available (static analysis only) and later re-verified with real
+xschem/ngspice/Magic/KLayout/Netgen/OpenVAF (paths already in
+`~/.bashrc`). Fixed and tool-verified: a broken `.include` across six
+`.spice` decks; a symbol pin order mismatched against `.subckt` port
+order for five of six devices (xschem nets `@pinlist` in symbol
+declaration order, so this silently swapped terminals); corner/
+Monte-Carlo parameter forwarding across `spice` (verified differing
+results tt/ff/ss for MEM/MEMANTI/MEM1T1R) plus four more real ngspice
+bugs found while verifying it (`limit()` silently wrong, `agauss()`
+delimiter, string-valued `PARAMS:` unsupported, a zero-device
+`.subckt` crashing ngspice); a `transition()` call OpenVAF doesn't
+implement; `openmempdk.lyt`'s `<connectivity>` block (a real XML parse
+error, not the silent no-op first guessed); and `drc/rules.lydrc`'s
+extension itself being wrong (renamed to `drc/rules.drc`). Confirmed
+real but deliberately NOT fixed: `openmempdk.tech` needs a genuine
+multi-plane redesign to load in real Magic at all (predates the modern
+tech-file format), and `lvs/setup.tcl` sources cleanly under real
+Netgen but calls none of its real LVS API -- both left as precise,
+tool-verified problem statements rather than guessed rewrites. See
+ADR 0008 for the full findings and Future Work.
 
 `scripts/pdk_wizard/tests/` is a real, isolated, stdlib-only automated
 test suite (140 tests as of this writing): `python3 -m unittest

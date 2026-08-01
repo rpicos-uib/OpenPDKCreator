@@ -1,7 +1,7 @@
 * OpenMemPDK MEMANTI primitive
 .include "../../MEM/spice/mem.spice"
 
-.subckt MEMANTI TE BE PARAMS: Ron=10k Roff=1Meg Vset=1.0 Vreset=-1.0 Ton=10n Toff=10n InitialState=0.5 Temperature=300 Area=1.0
+.subckt MEMANTI TE BE PARAMS: Ron={Ron} Roff={Roff} Vset={Vset} Vreset={Vreset} Ton={Ton} Toff={Toff} InitialState=0.5 Temperature={Temperature} Area=1.0
 XPOS TE BE MEM Ron={Ron} Roff={Roff} Vset={Vset} Vreset={Vreset} Ton={Ton} Toff={Toff} InitialState={InitialState} Temperature={Temperature} Area={Area}
 XNEG BE TE MEM Ron={Ron} Roff={Roff} Vset={Vset} Vreset={Vreset} Ton={Ton} Toff={Toff} InitialState={InitialState} Temperature={Temperature} Area={Area}
 .ends MEMANTI

@@ -7,7 +7,7 @@
 - Refine example coverage.
 - Done: centralize layer and design-rule authoring in `rules_db/` via the
   PDK Wizard (`scripts/pdk_wizard/`), so `openmempdk.lyp`, the KLayout
-  layer map, the foundry-handoff CSVs, and `drc/rules.lydrc` are
+  layer map, the foundry-handoff CSVs, and `drc/rules.drc` are
   generated from one source instead of hand-maintained independently
   (see [ADR 0002](ADR/0002-rule-database-and-pdk-wizard.md)).
 

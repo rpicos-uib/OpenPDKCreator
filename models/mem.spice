@@ -6,9 +6,9 @@
 * MEM wrapper instantiates it by that name.
 * TODO: Replace the synthetic state equation with a calibrated model.
 
-.subckt MEM_MODEL_TE_BE TE BE PARAMS: Ron=10k Roff=1Meg Vset=1.0 Vreset=-1.0 Ton=10n Toff=10n InitialState=0.5 Temperature=300 Area=1.0
+.subckt MEM_MODEL_TE_BE TE BE PARAMS: Ron={Ron} Roff={Roff} Vset={Vset} Vreset={Vreset} Ton={Ton} Toff={Toff} InitialState=0.5 Temperature={Temperature} Area=1.0
 .param x0 = {InitialState}
 .func gmem(x) = {1/(Ron*x + Roff*(1-x))}
 * TODO: Insert state-evolution equation from the selected compact-model family.
-Gmem TE BE VALUE = { V(TE,BE) * gmem(limit(x0, 0.0, 1.0)) * Area }
+Gmem TE BE VALUE = { V(TE,BE) * gmem(max(0.0, min(1.0, x0))) * Area }
 .ends MEM_MODEL_TE_BE

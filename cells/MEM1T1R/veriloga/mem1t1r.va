@@ -14,6 +14,9 @@ module MEM1T1R(WL, BL, SL);
     analog begin
         // TODO: Replace this gate-weighted conductance with a real selector device
         // and a proper embedded MEM compact model instance.
-        I(BL, SL) <+ transition(V(WL) > 0.6 ? V(BL, SL) / (Ron * InitialState + Roff * (1.0 - InitialState)) : 0.0, 0.0, 1n);
+        // transition() is part of the Verilog-A LRM but not yet implemented by
+        // OpenVAF (verified against a real build, see docs/ADR/0008), so this
+        // is a hard threshold rather than a smoothed edge until that changes.
+        I(BL, SL) <+ V(WL) > 0.6 ? V(BL, SL) / (Ron * InitialState + Roff * (1.0 - InitialState)) : 0.0;
     end
 endmodule

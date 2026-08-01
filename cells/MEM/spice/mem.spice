@@ -1,5 +1,5 @@
 * OpenMemPDK MEM primitive
 * This wrapper preserves the public MEM interface.
-.subckt MEM TE BE PARAMS: Ron=10k Roff=1Meg Vset=1.0 Vreset=-1.0 Ton=10n Toff=10n InitialState=0.5 Temperature=300 Area=1.0
+.subckt MEM TE BE PARAMS: Ron={Ron} Roff={Roff} Vset={Vset} Vreset={Vreset} Ton={Ton} Toff={Toff} InitialState=0.5 Temperature={Temperature} Area=1.0
 XCORE TE BE MEM_MODEL_TE_BE Ron={Ron} Roff={Roff} Vset={Vset} Vreset={Vreset} Ton={Ton} Toff={Toff} InitialState={InitialState} Temperature={Temperature} Area={Area}
 .ends MEM

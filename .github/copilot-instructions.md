@@ -215,7 +215,7 @@ Generate
 
 drc/
 
-rules.lydrc
+rules.drc
 
 README.md
 

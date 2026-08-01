@@ -8,11 +8,21 @@
 * TODO: Replace placeholder distributions with measured or
 * literature-backed variability models for Ron, Roff, threshold
 * voltages, and switching times.
+*
+* Verified against a real ngspice build (see docs/ADR/0008): its .param
+* -level agauss(mean, sigma, num) accepts only a bare numeric literal for
+* `sigma` -- an arithmetic expression (10k*SigmaRon) or a .param
+* reference there silently evaluates to inf/0 instead of erroring, which
+* is exactly the kind of "looks fine, simulates wrong" bug this ADR is
+* about. SigmaRon/SigmaRoff are kept below as the documented,
+* traceable *source* of the precomputed absolute sigma values actually
+* used (1k = 10k*0.1, 100k = 1Meg*0.1); update both together if either
+* nominal value or Sigma changes.
 
 .param SigmaRon = 0.1
 .param SigmaRoff = 0.1
-.param Ron = 'agauss(10k, 10k*SigmaRon, 3)'
-.param Roff = 'agauss(1Meg, 1Meg*SigmaRoff, 3)'
+.param Ron = {agauss(10k, 1k, 3)}
+.param Roff = {agauss(1Meg, 100k, 3)}
 .param Vset = 1.0
 .param Vreset = -1.0
 .param Ton = 10n

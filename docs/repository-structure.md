@@ -21,7 +21,7 @@ OpenMemPDK follows an OpenPDK-style split between technology, reference views, p
 
 `libs.tech/openmempdk/klayout/openmempdk.lyp`, the layer-map and
 LVS-boolean-rules files under `docs/foundry_handoff_template/`,
-`drc/rules.lydrc`, `pex/rules.tcl`, and `lvs/device_map.txt` /
+`drc/rules.drc`, `pex/rules.tcl`, and `lvs/device_map.txt` /
 `lvs/setup.tcl` are generated final-format artifacts derived from
 `rules_db/` by `scripts/pdk_wizard/`. They should not be hand-edited;
 edit `rules_db/` and re-save from the wizard instead.

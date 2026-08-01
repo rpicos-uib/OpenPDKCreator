@@ -27,7 +27,7 @@ that same script (`scripts/pdk_wizard/gui/tools_view.py`) -- see
 | [Xyce](https://xyce.sandia.gov/) (optional) | Parallel/robust SPICE simulation | `cells/<device>/spice/*.spice`, `models/` |
 | [OpenVAF](https://github.com/pascalkuthe/OpenVAF) (optional) | Compiles Verilog-A to OSDI for ngspice/Xyce | `cells/<device>/veriloga/*.va` |
 | [Magic](http://opencircuitdesign.com/magic/) | Layout editing + interactive extraction | `cells/<device>/layout/*`, consumes `pex/rules.tcl` |
-| [KLayout](https://www.klayout.de/) | DRC, GDS viewing/merging | consumes `drc/rules.lydrc`, `libs.tech/openmempdk/klayout/*` |
+| [KLayout](https://www.klayout.de/) | DRC, GDS viewing/merging | consumes `drc/rules.drc`, `libs.tech/openmempdk/klayout/*` |
 | [Netgen](http://opencircuitdesign.com/netgen/) | LVS | consumes `lvs/setup.tcl`, `lvs/device_map.txt`, a device's `extracted` view |
 | [Yosys](https://github.com/YosysHQ/yosys) | Digital synthesis | `cells/<device>/verilog/*.v` -> gate-level netlist |
 | [OpenROAD](https://openroad.readthedocs.io/) | Place & route | gate-level netlist -> layout, consumes `cells/<device>/liberty/*.lib` |

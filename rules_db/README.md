@@ -52,7 +52,7 @@ silently overwritten:
 - `docs/foundry_handoff_template/design_rules.csv`
 - `docs/foundry_handoff_template/pex_parameters.csv`
 - `docs/foundry_handoff_template/lvs_boolean_rules.txt`
-- `drc/rules.lydrc`
+- `drc/rules.drc`
 - `pex/rules.tcl`
 - `lvs/device_map.txt`
 - `lvs/setup.tcl`

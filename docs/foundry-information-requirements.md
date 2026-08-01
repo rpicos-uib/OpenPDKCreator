@@ -49,7 +49,7 @@ If any of those seven questions cannot be answered, the repository can still car
 | Layer stack and naming | Yes | `docs/`, Magic, KLayout, LEF |
 | GDS/OASIS layer map | Yes | layout tools, import/export, DRC/LVS |
 | Drawing-purpose definitions | Yes | layer properties, extraction, text/pin handling |
-| Minimum geometry rules | Yes | `drc/rules.lydrc`, Magic tech |
+| Minimum geometry rules | Yes | `drc/rules.drc`, Magic tech |
 | Device-formation rules | Yes | `cells/MEM/layout/`, LVS, DRC |
 | Via/contact rules | Yes | DRC, LEF, PEX |
 | LVS recognition rules | Yes | `lvs/`, Netgen setup |
@@ -126,7 +126,7 @@ No physical PDK can be populated correctly until database mapping is unambiguous
 
 ## 4. Geometric design rules
 
-These values directly populate `drc/rules.lydrc` and the corresponding technology comments.
+These values directly populate `drc/rules.drc` and the corresponding technology comments.
 
 ### Required information per layer
 
