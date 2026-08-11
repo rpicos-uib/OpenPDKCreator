@@ -327,9 +327,19 @@ extraction/PEX parameters, device-recognition rules, and
 device-to-compact-model bindings (program format: full metadata, not
 just the bare value a tool needs). `scripts/pdk_wizard/` (run with
 `python3 wizard.py` from the repository root, `openmempdk/`) is its GUI editor, a Tkinter
-app with these tabs: Overview, By Element, Layers, Design Rules,
-Extraction Rules, Devices, Symbol, Extracted, Device Models, Models,
-Parameter Cards, Toolchain, Docs. Saving from the wizard regenerates
+app with these tabs, in order: By Element, Overview, Layers, Design
+Rules, Extraction Rules, Devices, Symbol, Extracted, Device Models,
+Models, Parameter Cards, Toolchain, Docs. By Element is first
+deliberately (ADR 0012) -- it is the per-device starting point:
+**New**/**Remove** buttons create or delete an element (its
+`rules_db/devices.yaml` entry, plus, for New, a scaffolded
+`cells/<device_id>/<view>/` directory tree, asking native-vs-
+hierarchical first via `gui/new_element_wizard.py`), and every view a
+device has -- including `lef`/`spice`/`veriloga`/`verilog`/`liberty`/
+`tests`, which have no dedicated tab at all -- gets an **Edit** and/or **Load
+from file...** button right on its card (`gui/file_view_dialog.py`),
+the mechanism for linking an externally-produced, tool-readable file
+into the PDK. Saving from the wizard regenerates
 every downstream file `rules_db/` derives (`openmempdk.lyp`, the
 KLayout layer map, the foundry-handoff CSVs, `drc/rules.drc`,
 `pex/rules.tcl`, the `lvs/` device-mapping files) in one atomic action.
@@ -347,7 +357,7 @@ see docs/ADR/0004, 0005, and 0006 before building anything that
 generates a model's equations, an extraction algorithm, or a symbol's
 raw geometry from code.
 
-`docs/ADR/` (0001 through 0008, `docs/ADR/README.md` is the index) is
+`docs/ADR/` (0001 through 0013, `docs/ADR/README.md` is the index) is
 the authoritative record of *why* the repository is shaped this way --
 read it before assuming an architectural question is still open. In
 order: 0001 project philosophy and repository architecture; 0002 the
@@ -361,8 +371,73 @@ toolchain (`docs/eda-toolchain.md`) and the standalone
 0008 an EDA-toolchain coherence audit, run once with no EDA tools
 available (static analysis only) and later re-verified with real
 xschem/ngspice/Magic/KLayout/Netgen/OpenVAF (paths already in
-`~/.bashrc`). Every finding is now fixed and tool-verified except one
-(no digital-sim tool installed to verify a digital testbench against).
+`~/.bashrc`); 0009 (**Superseded by 0010**) first scoped Yosys digital
+synthesis to `MEM1T1R`/`MEMXBAR` only, after a real Yosys 0.67 build
+flatly rejected `MEM`'s `real`-typed state register as a syntax error
+(not just "won't synthesize") -- its finding that a continuous
+resistive state has no gate-level representation still holds; 0010
+corrects the conclusion drawn from it: probing `MEM1T1R`'s WL-gated
+access against real Yosys found switch-level primitives (`tranif1`)
+don't even parse, a cross-coupled `bufif1` pair synthesizes to a
+silently *empty* netlist (0 gates extracted, despite no error), and a
+one-directional tri-state buffer only maps to a real cell
+(`$_TBUF_`) under a target-specific flow (`synth_ice40`) this
+repository has no ASIC equivalent of -- so **no primitive's own
+`verilog` view is ever a Yosys synthesis target**, `MEM1T1R`/`MEMXBAR`
+included; both are memory macros, blackboxed via their `liberty` view
+by not-yet-built peripheral logic (decoders, write drivers), the same
+way any real digital-PDK bitcell/array is. Every ADR-0008 finding is
+now fixed and tool-verified,
+including the one it left open (no digital-sim tool installed to
+verify a digital testbench against): `cells/MEM/tests/test_mem.v` now
+runs clean under real Icarus Verilog 14.0 (which itself doesn't accept
+`!==` on `real` operands -- use `!=`); 0011 gives `MEM1T1R` its first
+real, Magic-verified extraction: `cells/MEM1T1R/layout/mem1t1r.mag`
+instantiates `cells/MEM/layout/mem.mag` as a Magic sub-cell
+(hierarchical composition, per `rules_db/devices.yaml`'s
+`extraction_type: hierarchical`) rather than a native device rule --
+a native `device subcircuit MEM1T1R MEMVIA M2 M1` rule was tried first
+and worked in isolation, but collided with the plain `MEM` rule
+matching the same overlap region, double-extracting the same geometry
+as both devices; hierarchy has no such collision and matches what the
+schema already declared. `examples/mem1t1r_layout_to_lvs/` is a real,
+passing Netgen LVS run ("Circuits match uniquely"), deliberately
+scoped to layout hierarchy/wiring only -- not full electrical
+equivalence to `cells/MEM1T1R/spice/mem1t1r.spice`'s real
+`SSEL`-switch topology, which this six-layer process has no layer set
+to represent physically. The same pattern was then extended to
+`MEMPAR` and `MEMXBAR` (both real, Magic-verified, passing Netgen LVS
+-- `MEMXBAR`'s a small two-instance demonstration, not yet a real
+`Rows`/`Columns` array) -- both are safer cases than `MEM1T1R` since
+parallel/aggregate-bus composition only ever ties same-layer pins
+together. `MEMSER`/`MEMANTI` remain genuinely **blocked**: both need
+a real `M1`<->`M2` via bridge between two different `MEM` sub-cell
+instances, and `openmempdk.tech`'s `connect` section (empty) does not
+make `MEMVIA`/`MEMVIA_CONTACT` actually bridge the two planes under
+extraction -- confirmed twice, with different techniques; root cause
+narrowed to either the empty `connect` section or a missing
+`planeorder` (Magic warns about the latter on every extraction
+against this tech file), not fully isolated. See ADR 0011's amended
+Future Work; 0012 makes the By Element tab the wizard's per-device
+starting point (New/Remove Element, and Edit/Load-from-file on every
+freestanding view) -- the concrete answer to the "does the wizard
+architecture allow linking predefined files into the PDK" question:
+confirmed `exporters.py` writes real data out to
+`docs/foundry_handoff_template/` but nothing reads content back in,
+and that none of `layout`/`spice`/`veriloga`/`verilog`/`liberty` has a
+wizard tab at all, so `gui/file_view_dialog.py`'s `load_file_into` is
+the first place the wizard can copy an externally-produced,
+tool-readable file into a device's structure at all, on any of those
+five views plus `symbol`; 0013 adds `lef` as a 9th per-cell view -- a
+real, hand-authored LEF *abstract* (`MACRO`/`PIN`/`PORT`) for the
+"predefined cell" case (black-box layout, full simulation models,
+real symbol) -- after finding that generating one automatically
+segfaults a real Magic 8.3.678 build against this repo's own tech file
+(reproducible, bisected to a single `routing M1 M1` line in a missing
+`lef` tech-file section; reverted immediately), while a hand-authored
+LEF `lef read`s cleanly against the real, unmodified tech file. The
+New Element wizard gained an optional Step 3 to bulk-link `lef`/
+`layout`/`symbol`/`spice`/`veriloga` at once for exactly this case.
 Fixed: a broken `.include` across six `.spice` decks; a symbol pin
 order mismatched against `.subckt` port order for five of six devices;
 corner/Monte-Carlo parameter forwarding (verified differing results

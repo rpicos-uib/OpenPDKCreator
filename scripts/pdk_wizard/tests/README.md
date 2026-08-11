@@ -37,6 +37,21 @@ only) extends to its tests.
 - `test_completeness.py` — the Overview tab's placeholder scan, using
   `repo_scan_summaries`'s explicit `root` argument to scan a throwaway
   tree instead of the real repository.
+- `test_element_scaffold.py` — the pure, GUI-free logic behind the By
+  Element tab's New/Remove buttons: `scaffold_device_directories`
+  creates exactly the right view directories (`extracted/` only for
+  `native` devices), each with a README and nothing else — explicitly
+  asserts no placeholder content file is fabricated — and re-running it
+  on a partially-populated device only fills gaps, never touching
+  existing content; `remove_device_directory` deletes a device's whole
+  `cells/<device>/` tree.
+- `test_file_view_dialog.py` — the generic edit/load-from-file helpers
+  every freestanding view (spice/veriloga/verilog/liberty/tests — none
+  of them wizard-managed) uses via its By Element card:
+  `edit_file_dialog`'s Save/Close behavior (driven with
+  `widget.after(...)`-scheduled interaction, the standard way to test a
+  modal `wait_window` dialog without a real user) and
+  `load_file_into`'s copy-with-overwrite-confirmation logic.
 - `test_gui.py` — headless Tk integration tests: constructs the real
   `WizardApp` (Tk works with no display attached in this environment)
   with every view's hardcoded `REPO_ROOT`-derived write path
@@ -45,7 +60,14 @@ only) extends to its tests.
   silently — see the module docstring. Also has a `ToolsViewSafetyTests`
   class that guards the Toolchain tab's confirm-before-installing wiring
   specifically (does the confirmation dialog actually gate the install,
-  is the button disabled for a tool with no safe install command).
+  is the button disabled for a tool with no safe install command);
+  `NewElementWizardIntegrationTests` and `RemoveElementIntegrationTests`
+  drive the By Element tab's New/Remove buttons end to end through the
+  real `NewElementWizard`, including the duplicate-device-id rejection
+  and the two independent confirmation prompts Remove requires before
+  it will delete a `cells/` directory; `FreestandingViewCardTests`
+  covers the Edit/Load-from-file plumbing for the five views with no
+  dedicated tab.
 - `test_eda_tools.py` — the standalone `scripts/eda_tools.py` (not part
   of the `pdk_wizard` package, but imported the same way the wizard does
   since `scripts/` is on `sys.path` for this whole suite): registry

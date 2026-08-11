@@ -23,6 +23,11 @@ sources conflict with an ADR, the ADR wins.
 | [0006](0006-extracted-view-per-cell.md) | `extracted` Is a Per-Cell View, Not a Separate `lvs/` Concern | Accepted |
 | [0007](0007-foss-eda-toolchain.md) | Supported FOSS EDA Toolchain, and a Standalone Tool-Presence Checker the Wizard Calls Into | Accepted |
 | [0008](0008-eda-toolchain-coherence-audit.md) | EDA-Toolchain Coherence Audit: Corner/Monte-Carlo Parameter Wiring, and Tool-Input Format Gaps | Accepted |
+| [0009](0009-yosys-synthesis-scope.md) | Yosys Digital-Synthesis Scope: Control-Logic Devices Only, Not Continuous-State Primitives | Superseded by 0010 |
+| [0010](0010-no-primitive-is-a-yosys-synthesis-target.md) | No Primitive Is a Yosys Synthesis Target: `cells/*/verilog/*.v` Are Simulation-Only, Consumed as Blackbox Macros by Future Peripheral Logic | Accepted |
+| [0011](0011-hierarchical-device-extraction.md) | Hierarchical Device Extraction: `MEM1T1R`'s Layout Instantiates `MEM` as a Magic Sub-Cell, Verified by a Structurally-Scoped LVS Check | Accepted |
+| [0012](0012-by-element-as-device-lifecycle-and-file-linking-hub.md) | The By Element Tab Becomes the Device Lifecycle and File-Linking Hub: New/Remove Element, and a Generic Load-From-File Path for Every Freestanding View | Accepted |
+| [0013](0013-predefined-cells-and-lef-abstracts.md) | Predefined Cells: `lef/` Joins the View Set as a Real, Hand-Authored Black-Box Abstract, and the New Element Wizard Gains an Optional Bulk-Import Step | Accepted |
 
 ## Process
 

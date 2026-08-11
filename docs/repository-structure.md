@@ -13,7 +13,7 @@ OpenMemPDK follows an OpenPDK-style split between technology, reference views, p
 | `libs.tech/` | Tool-specific technology files |
 | `libs.ref/` | Reference library packaging placeholders |
 | `models/` | Compact-model definitions (`models/<name>.spice`/`.va`, the equations) plus per-corner parameter cards (`models/<corner>/<name>.spice`/`.va`, values only) |
-| `cells/` | Primitive device definitions and views: `layout`, `symbol`, `extracted`, `spice`, `veriloga`, `verilog`, `liberty`, `tests` (see [ADR 0006](ADR/0006-extracted-view-per-cell.md)) |
+| `cells/` | Primitive device definitions and views: `layout`, `lef`, `symbol`, `extracted`, `spice`, `veriloga`, `verilog`, `liberty`, `tests` (see [ADR 0006](ADR/0006-extracted-view-per-cell.md), [ADR 0013](ADR/0013-predefined-cells-and-lef-abstracts.md)) |
 | `drc/` | Design-rule placeholders |
 | `lvs/` | Layout-versus-schematic generated cross-device metadata only (`setup.tcl`, `device_map.txt`) -- a device's own extraction procedure is its `extracted` view under `cells/`, not here |
 | `pex/` | Parasitic extraction placeholders |

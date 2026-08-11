@@ -29,7 +29,7 @@ that same script (`scripts/pdk_wizard/gui/tools_view.py`) -- see
 | [Magic](http://opencircuitdesign.com/magic/) | Layout editing + interactive extraction | `cells/<device>/layout/*`, consumes `pex/rules.tcl` |
 | [KLayout](https://www.klayout.de/) | DRC, GDS viewing/merging | consumes `drc/rules.drc`, `libs.tech/openmempdk/klayout/*` |
 | [Netgen](http://opencircuitdesign.com/netgen/) | LVS | consumes `lvs/setup.tcl`, `lvs/device_map.txt`, a device's `extracted` view |
-| [Yosys](https://github.com/YosysHQ/yosys) | Digital synthesis | `cells/<device>/verilog/*.v` -> gate-level netlist |
+| [Yosys](https://github.com/YosysHQ/yosys) | Digital synthesis | none of `cells/<device>/verilog/*.v` today -- all six primitives are macro/bitcell views, never Yosys targets (see [ADR 0010](ADR/0010-no-primitive-is-a-yosys-synthesis-target.md)); reserved for future peripheral logic (decoders, write drivers) that will instantiate them as blackbox macros |
 | [OpenROAD](https://openroad.readthedocs.io/) | Place & route | gate-level netlist -> layout, consumes `cells/<device>/liberty/*.lib` |
 | [OpenSTA](https://github.com/The-OpenROAD-Project/OpenSTA) | Static timing signoff | consumes `cells/<device>/liberty/*.lib` |
 | [Icarus Verilog](https://steveicarus.github.io/iverilog/) | Digital simulation (quick iteration) | `cells/<device>/verilog/*.v` |
@@ -125,14 +125,33 @@ LVS -> re-simulate the extracted netlist for post-layout verification.
 
 ### 3. Digital
 
-`cells/<device>/verilog/*.v` -> Yosys synthesizes a gate-level netlist
--> OpenROAD places & routes it, consuming `cells/<device>/liberty/*.lib`
-for timing -> OpenSTA signs off on timing against the same liberty view
--> KLayout merges the resulting digital GDS with any analog macro
-layout. OpenLane2 can orchestrate this whole chain in one run once its
-Nix/Docker backend is set up. Icarus Verilog or Verilator simulate the
-`verilog` view directly for pure functional verification before ever
-touching synthesis.
+**None of the six primitives' `cells/<device>/verilog/*.v` views are
+ever a Yosys input.** All six are macro/bitcell-level behavioral views
+-- Icarus Verilog or Verilator simulate them directly for functional
+verification, but none is synthesized. `MEM`/`MEMSER`/`MEMPAR`/`MEMANTI`
+can't be: their continuous-valued (`real`-typed) state has no
+gate-level representation, confirmed against a real Yosys build.
+`MEM1T1R`/`MEMXBAR` aren't synthesis targets either, despite having a
+digital-shaped control pin (`WL`, `WL_BUS`/`BL_BUS`): they are memory
+macros, and in real digital-PDK practice a bitcell or crossbar array is
+never synthesized from its own Verilog -- it is blackboxed (via its
+`liberty` view) during synthesis of whatever surrounds it. See
+[ADR 0010](ADR/0010-no-primitive-is-a-yosys-synthesis-target.md) for
+the real-tool findings behind this (switch-level primitives don't even
+parse; tri-state logic silently synthesizes to an empty netlist under
+the generic flow; it only works under a target-specific flow this
+repository has no ASIC equivalent of).
+
+Yosys's real role in this workflow, once it exists: synthesizing
+peripheral digital logic around the memory array -- address decoders,
+write drivers, sense-amp control -- that legitimately instantiates
+`MEM1T1R`/`MEMXBAR` as blackbox macros rather than trying to synthesize
+the macros themselves. That peripheral logic doesn't exist in this
+repository yet (see ADR 0010's Future Work); once it does, the same
+`cells/<device>/liberty/*.lib` -> OpenROAD place & route ->
+OpenSTA signoff -> KLayout GDS-merge chain described for the other two
+workflows applies to it. OpenLane2 can orchestrate that whole chain in
+one run once its Nix/Docker backend is set up.
 
 ### Mixed-signal
 

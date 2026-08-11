@@ -92,10 +92,36 @@ extract
     # combined with models/mem.spice and a corner card (see
     # examples/mem_layout_to_simulation/).
     device csubcircuit MEM M2 M1
-    # TODO: extend to MEMANTI/MEM1T1R/MEMXBAR once their cells/*/layout/*.mag
-    # files get the same M1/M2-genuinely-overlap fix mem.mag received
-    # (see docs/ADR/0008) -- their layouts still use the old
+    # MEM1T1R deliberately has NO device rule of its own -- its layout
+    # (cells/MEM1T1R/layout/mem1t1r.mag) instantiates this mem.mag cell
+    # hierarchically instead of repeating its M1/M2/MEMOX stack. A
+    # native `device subcircuit MEM1T1R MEMVIA M2 M1` rule was tried
+    # and worked in isolation, but collided with the MEM rule above
+    # wherever MEM1T1R's own stack also overlapped M1/M2 (the same
+    # geometry got extracted as both a bare MEM and a MEM1T1R) -- see
+    # docs/ADR/0011 for the real Magic output that finding is based on
+    # and why hierarchy, not a second device rule, is the fix. Do not
+    # re-add a native rule for MEM1T1R without re-reading that ADR.
+    # TODO: extend to MEMANTI once its cells/MEMANTI/layout/*.mag file
+    # gets the same M1/M2-genuinely-overlap fix mem.mag received (see
+    # docs/ADR/0008) -- its layout still uses the old
     # side-by-side-not-overlapping style that predates this fix.
+    # MEMPAR and MEMXBAR instead have real, ADR-0011-pattern layouts
+    # (both hierarchical MEM sub-cell instances, no native device rule)
+    # -- see cells/MEMPAR/layout/mempar.mag,
+    # cells/MEMXBAR/layout/memxbar.mag. MEMSER and MEMANTI do NOT yet:
+    # their real topologies need an M1<->M2 via bridge between two
+    # different MEM sub-cell instances, and this tech file's `connect`
+    # section (above, currently empty) does not yet make that bridge
+    # electrically real under extraction -- confirmed by direct testing
+    # (painting M1+M2+MEMVIA, and separately M1+M2+MEMVIA_CONTACT,
+    # coincident at one location leaves the M1 and M2 planes as two
+    # separate, unmerged nodes in the resulting .ext file). Root cause
+    # not fully isolated: either a missing `connect` entry naming
+    # MEMVIA_CONTACT, or a missing `planeorder` for this style's four
+    # planes (Magic already warns about the latter on every
+    # extraction). See docs/ADR/0011's amended Future Work before
+    # attempting MEMSER/MEMANTI's layouts.
     # TODO: extract real per-instance parameters (Area, etc.) from
     # layout geometry once a calibrated relationship between drawn area
     # and Ron/Roff is available; today every extracted MEM instance

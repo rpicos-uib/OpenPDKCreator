@@ -48,7 +48,7 @@ file:
 | DRC, GDS viewing/merging | KLayout | consumes `drc/rules.lydrc`, `libs.tech/openmempdk/klayout/*` |
 | LVS (layout vs. schematic) | Netgen | consumes `lvs/setup.tcl`, `lvs/device_map.txt`, a device's `extracted` view |
 | Digital simulation | Icarus Verilog (quick iteration), Verilator (faster/more rigorous) | `cells/<device>/verilog/*.v` |
-| Digital synthesis | Yosys | `cells/<device>/verilog/*.v` -> gate-level netlist |
+| Digital synthesis | Yosys | none of `cells/<device>/verilog/*.v` today -- all six primitives are macro/bitcell views, never Yosys targets (see [[0010-no-primitive-is-a-yosys-synthesis-target]]); reserved for future peripheral logic that will instantiate them as blackbox macros |
 | Place & route | OpenROAD | gate-level netlist -> layout, consumes `cells/<device>/liberty/*.lib` |
 | Static timing signoff | OpenSTA (bundled with OpenROAD) | consumes `cells/<device>/liberty/*.lib` |
 | RTL-to-GDSII orchestration (optional) | OpenLane2 | wraps Yosys + OpenROAD + Magic + Netgen + KLayout |
@@ -83,7 +83,11 @@ artifact is authored first:
    -> re-simulate the extracted netlist for post-layout verification.
 3. *Digital*: `verilog` view -> Yosys synthesis -> OpenROAD place &
    route (consuming the `liberty` view for timing) -> OpenSTA signoff
-   -> KLayout merges the digital GDS with any analog macro layout.
+   -> KLayout merges the digital GDS with any analog macro layout. No
+   primitive's own `verilog` view is ever a Yosys input -- all six are
+   macro/bitcell views, blackboxed via their `liberty` view by future
+   peripheral logic (decoders, write drivers) that does not exist yet
+   -- see [[0010-no-primitive-is-a-yosys-synthesis-target]].
 
 **Tool-presence checking is a standalone script, not wizard-only
 code.** `scripts/eda_tools.py` is a self-contained, dependency-free

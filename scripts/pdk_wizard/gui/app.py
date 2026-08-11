@@ -96,8 +96,11 @@ class WizardApp:
         self.notebook.pack(fill="both", expand=True)
 
         self.views: dict[str, ttk.Frame] = {}
-        self._add_tab("Overview", OverviewView(self.notebook, self))
+        # "By Element" first: the wizard's per-device starting point --
+        # create/remove an element and edit/link every one of its views
+        # from one place, per its own module docstring.
         self._add_tab("By Element", ElementView(self.notebook, self))
+        self._add_tab("Overview", OverviewView(self.notebook, self))
         self._add_tab("Layers", LayersView(self.notebook, self))
         self._add_tab("Design Rules", RulesView(self.notebook, self))
         self._add_tab("Extraction Rules", ExtractionView(self.notebook, self))

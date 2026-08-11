@@ -2,29 +2,127 @@
 
 A short, actionable checklist for resuming work. Full context, exact
 error messages, and the reasoning behind each item live in
-[`docs/ADR/0008-eda-toolchain-coherence-audit.md`](docs/ADR/0008-eda-toolchain-coherence-audit.md)'s
-Future Work section and [`session.md`](session.md) — read those before
+[`docs/ADR/0008-eda-toolchain-coherence-audit.md`](docs/ADR/0008-eda-toolchain-coherence-audit.md)'s,
+[`docs/ADR/0010-no-primitive-is-a-yosys-synthesis-target.md`](docs/ADR/0010-no-primitive-is-a-yosys-synthesis-target.md)'s,
+[`docs/ADR/0011-hierarchical-device-extraction.md`](docs/ADR/0011-hierarchical-device-extraction.md)'s,
+[`docs/ADR/0012-by-element-as-device-lifecycle-and-file-linking-hub.md`](docs/ADR/0012-by-element-as-device-lifecycle-and-file-linking-hub.md)'s,
+and
+[`docs/ADR/0013-predefined-cells-and-lef-abstracts.md`](docs/ADR/0013-predefined-cells-and-lef-abstracts.md)'s
+Future Work sections and [`session.md`](session.md) — read those before
 starting any item below, they are not duplicated here.
 
 ## Next up
 
-- [ ] **Write a real digital-domain test artifact** (a
-      `cells/<device>/tests/test_<device>.v` Icarus Verilog testbench,
-      or a `cocotb` Python test) so Yosys/Icarus Verilog — both
-      *required* tools in `scripts/eda_tools.py` — have something real
-      to run. Neither tool is installed anywhere this project has been
-      worked from yet, so this is also the first opportunity to verify
-      the digital half of the toolchain against a real build at all.
-      This is the one item every other ADR-0008 finding is *not*
-      blocked on.
+- [x] ~~Add a New/Remove Element sub-wizard and generic file-linking to
+      the By Element tab~~ — done: `gui/new_element_wizard.py` asks
+      native-vs-hierarchical then scaffolds `rules_db/devices.yaml` +
+      `cells/<device_id>/<view>/` (`element_scaffold.py`, structure +
+      README only, no fabricated content); `gui/file_view_dialog.py`
+      gives every freestanding view (`lef`/`spice`/`veriloga`/`verilog`/
+      `liberty`/`tests`, plus `layout`/`symbol`) an Edit and/or Load-
+      from-file button right on its By Element card. By Element is now
+      the first tab. See
+      [ADR 0012](docs/ADR/0012-by-element-as-device-lifecycle-and-file-linking-hub.md).
+- [x] ~~Support "predefined cells" (black-box layout + full simulation
+      models + symbol, brought in together, not one view at a time)~~
+      — done: `lef` joins the per-cell view set as a real,
+      hand-authored (never Magic-generated -- `lef write` segfaults
+      real Magic against this repo's own tech file, see ADR 0013's
+      Context) LEF black-box abstract; the New Element wizard gained
+      an optional Step 3 to bulk-link `lef`/`layout`/`symbol`/`spice`/
+      `veriloga` at once. See
+      [ADR 0013](docs/ADR/0013-predefined-cells-and-lef-abstracts.md).
+- [ ] Give the New Element wizard a real third path for **predefined
+      cells that are neither `native` nor `hierarchical`** — e.g. a
+      vendor IP block or hand-finished macro brought in wholesale, with
+      no `rules_db/devices.yaml` device rule (no LVS recognition target)
+      and no `composed_of` sub-cell instancing, just directly-linked
+      views (LEF black-box, symbol, spice/veriloga model, tests).
+      `gui/new_element_wizard.py`'s Step 1 currently forces a binary
+      native-vs-hierarchical choice, and every `Device` still gets an
+      `extraction_type` of one of those two; the existing Step 3 bulk
+      import (ADR 0013) only *attaches files* after that choice is
+      made — it doesn't remove the requirement to pick one. Needs
+      `extraction_type: predefined` (or equivalent) that `element_scaffold.py`
+      and `check_cell_coherence.py` treat as "skip extraction/LVS
+      checks entirely, this cell is opaque by design," plus a
+      corresponding third Step-1 button. Likely needs its own ADR
+      (extends ADR 0013's black-box framing to whole-cell, not just
+      layout).
+- [ ] Diagnose the real Magic 8.3.678 segfault on any non-empty `lef`
+      tech-file section against `openmempdk.tech` (bisected to a
+      single `routing M1 M1` line; an empty `lef ... end` loads fine).
+      Blocks automatic LEF generation from this repo's own technology;
+      see ADR 0013's Future Work.
+- [ ] A real, bulk `rules_db/` importer (reading a filled-in
+      `docs/foundry_handoff_template/`-shaped package, or a real
+      reference PDK's tech file, back into `rules_db/`'s YAML domains)
+      remains open -- ADR 0012's per-file linking mechanism solves the
+      narrower "link one existing file in" case, not this. See ADR
+      0012's Future Work.
+
+- [x] ~~Write a real digital-domain test artifact~~ — done:
+      `cells/MEM/tests/test_mem.v`, verified against a real Icarus
+      Verilog 14.0 build. Found along the way that Yosys 0.67 rejects
+      `MEM`'s `real`-typed state register outright (not just
+      "won't synthesize"), and — after probing `MEM1T1R`'s `WL`-gated
+      access against the real tool — that **no primitive is ever a
+      Yosys synthesis target at all**: switch-level primitives don't
+      parse, tri-state logic silently synthesizes to an empty netlist
+      under the generic flow, and only works under a target-specific
+      flow (FPGA) this repo has no ASIC equivalent of. See
+      [ADR 0010](docs/ADR/0010-no-primitive-is-a-yosys-synthesis-target.md)
+      (supersedes [ADR 0009](docs/ADR/0009-yosys-synthesis-scope.md)'s
+      narrower — and, it turned out, still wrong — carve-out).
+- [ ] Design and add real peripheral digital logic (address decoder(s),
+      write driver(s), sense-amp control, `WL_BUS`/`BL_BUS` drive logic
+      for `MEMXBAR`) that legitimately instantiates `MEM1T1R`/`MEMXBAR`
+      as blackbox macros — the first *genuine* Yosys synthesis target
+      in this repository. Likely needs its own ADR first for where such
+      modules live in the repository structure.
+- [ ] Give `MEM1T1R`'s and `MEMXBAR`'s verilog views real
+      *simulation-only* behavior around `WL`/`WL_BUS`/`BL_BUS`
+      (currently empty stubs), mirroring `MEM`'s `real state` pattern —
+      decoupled from any synthesis expectation now that ADR 0010 has
+      settled that question. Then extend
+      `cells/{MEMSER,MEMPAR,MEMANTI,MEM1T1R,MEMXBAR}/tests/` with
+      `test_<device>.v` files analogous to `test_mem.v`.
+- [x] ~~Give `MEM1T1R` a real, verified layout → extraction path~~ —
+      done: `cells/MEM1T1R/layout/mem1t1r.mag` now instantiates
+      `cells/MEM/layout/mem.mag` as a Magic sub-cell (hierarchical
+      composition, matching `rules_db/devices.yaml`'s
+      `extraction_type: hierarchical`), verified with a real,
+      passing Netgen LVS run
+      (`examples/mem1t1r_layout_to_lvs/`). See
+      [ADR 0011](docs/ADR/0011-hierarchical-device-extraction.md).
 
 ## Extending the Magic/xschem fixes from this session
 
-- [ ] Extend `cells/MEMANTI/`, `cells/MEM1T1R/`, `cells/MEMXBAR/`'s
-      `layout/*.mag` files to genuinely overlap their electrodes (the
-      same fix `cells/MEM/layout/mem.mag` got), then add a matching
-      `device csubcircuit` rule for each to
-      `libs.tech/openmempdk/magic/openmempdk.tech`'s `extract` section.
+- [x] ~~Extend `MEMPAR`/`MEMXBAR`'s `cells/<device>/layout/*.mag` files
+      to instantiate their declared `composed_of` compositions as real
+      Magic sub-cells~~ — done: both instantiate `MEM` twice (`MEMXBAR`:
+      a small two-instance demonstration, not a real `Rows`/`Columns`
+      array yet), same-layer-only wiring (`TE`-`TE`, `BE`-`BE`), no
+      native device rule, real Magic-verified extraction and a
+      passing Netgen LVS run each
+      (`examples/mempar_layout_to_lvs/`,
+      `examples/memxbar_layout_to_lvs/`).
+- [ ] **`MEMSER`/`MEMANTI` remain blocked**, not just undone: both
+      need an `M1`<->`M2` via bridge between two different `MEM`
+      sub-cell instances (series chaining / antiparallel cross-wiring),
+      and testing found `openmempdk.tech`'s `connect` section (empty)
+      does not make `MEMVIA`/`MEMVIA_CONTACT` actually bridge the two
+      planes under real extraction — confirmed twice, with different
+      techniques. Root cause narrowed to either the empty `connect`
+      section or a missing `planeorder` (Magic warns about the latter
+      on every run), not fully isolated. Fix
+      `libs.tech/openmempdk/magic/openmempdk.tech` first (using
+      SKY130's/IHP SG13G2's bundled tech files, both in the
+      IIC-OSIC-TOOLS container, as a real-syntax reference), re-verify
+      `MEM`'s and `MEM1T1R`'s existing passing examples still pass,
+      *then* build `MEMSER`/`MEMANTI`'s layouts following
+      [ADR 0011](docs/ADR/0011-hierarchical-device-extraction.md)'s
+      pattern. Full details in ADR 0011's amended Future Work.
 - [ ] Extract real per-instance parameters (`Area`, etc.) from drawn
       geometry instead of every extracted `MEM` instance silently using
       `cells/MEM/spice/mem.spice`'s default `PARAMS`.
@@ -34,21 +132,37 @@ starting any item below, they are not duplicated here.
       (parasitic-aware) simulation, not a schematic-equivalent one.
 - [ ] Exercise `lvs/setup.tcl`'s `equate`/`permute`/`property` on a
       case that actually needs them (renamed nets, permuted pins,
-      multiple candidate device classes) — the passing LVS run in
-      `examples/mem_layout_schematic_lvs/` didn't need any
-      customization because both sides already agreed trivially by
-      construction.
+      multiple candidate device classes) — the passing LVS runs in
+      `examples/mem_layout_schematic_lvs/` and
+      `examples/mem1t1r_layout_to_lvs/` didn't need any customization,
+      the first because both sides already agreed trivially by
+      construction, the second because it deliberately compares against
+      a structural (not fully electrical) reference — still genuinely
+      unexercised.
+- [ ] `cells/MEM1T1R/layout/mem1t1r.mag`'s `WL` pin carries no
+      connectivity at all (no selector-transistor layer exists to wire
+      it to). Once a decision is made about representing selector
+      gating in this placeholder process, wire it up and update
+      `examples/mem1t1r_layout_to_lvs/` accordingly (ADR 0011 Future
+      Work).
 
 ## Regression coverage for what this session found by hand
 
-- [ ] Add a `scripts/check_symbols.py`-style check that (a) compares
-      each `cells/<device>/symbol/*.sym`'s pin order against that
-      device's `.subckt`/`module` port order, and (b) actually
-      netlists each symbol with a real `xschem -q -n -s -x` run and
-      asserts the pin count/names/order — this is the single
-      highest-leverage test missing right now: nothing currently
-      catches "wrong order" or "not a real pin at all" except manual
-      audit, and both bugs shipped for a long time undetected.
+- [x] ~~Add a `scripts/check_symbols.py`-style check that compares
+      each symbol's pin order against `.subckt`/module port order and
+      actually netlists it with real xschem~~ — done, generalized
+      beyond just symbols: `scripts/check_cell_coherence.py` compares
+      port names/order across *all* of `layout`/`symbol`/`spice`/
+      `veriloga`/`verilog` for every device (not just the
+      symbol-vs-subckt pair ADR 0008 found by hand), plus real
+      `xschem`/`magic` verification tiers. Validated against two
+      synthetic broken cases before trusting it on the real repo: a
+      deliberately swapped symbol pin order (caught), and a
+      reconstruction of ADR 0008 finding 4's exact `P`-line bug (caught
+      by both the static and real-xschem tiers independently). Real
+      repo: 0 errors across all six devices, both tiers, confirming
+      ADR 0008's fixes hold. See `scripts/README.md` and
+      `scripts/pdk_wizard/tests/test_check_cell_coherence.py`.
 - [ ] Add a corner-sweep smoke test (`tt`/`ff`/`ss`/`mc`, assert the
       simulated result actually differs) so the corner/Monte-Carlo
       forwarding fix — and the four ngspice bugs found while verifying
@@ -80,11 +194,23 @@ starting any item below, they are not duplicated here.
 
 ## Environment note
 
-Real `xschem`, `ngspice`, `magic`, `klayout`, `netgen`, and `openvaf`
-builds are available via `~/.bashrc`'s `PATH` additions
-(`/opt/magic/bin`, `/opt/netgen/bin`, `/opt/openvaf/bin`; `xschem`/
-`ngspice`/`klayout` are on the default `PATH` already) — set
-`CAD_ROOT=/opt/magic/lib` too when invoking `magic` directly. Still
-missing: `yosys`, `openroad`, `opensta`, `iverilog`, `verilator`,
-`openlane`, `gtkwave`, `cocotb`. Run `python3 scripts/eda_tools.py
-check` to see current status.
+Tool availability is machine-specific — always run `python3
+scripts/eda_tools.py check` to see current status rather than trusting
+this note. Two machines have been used so far:
+
+- One had real `xschem`, `ngspice`, `magic`, `klayout`, `netgen`, and
+  `openvaf` builds available via `~/.bashrc`'s `PATH` additions
+  (`/opt/magic/bin`, `/opt/netgen/bin`, `/opt/openvaf/bin`; `xschem`/
+  `ngspice`/`klayout` were on the default `PATH` already) — set
+  `CAD_ROOT=/opt/magic/lib` too when invoking `magic` directly there.
+  Still missing on it: `yosys`, `openroad`, `opensta`, `iverilog`,
+  `verilator`, `openlane`, `gtkwave`, `cocotb`.
+- A second (Rocky Linux 10) machine has none of the above natively —
+  `yosys` has no EL10 package at all, and `xschem`/`magic`/`netgen`
+  need a from-source build. `scripts/start_eda_container.sh` starts
+  the IIC-OSIC-TOOLS container, which bundles all required tools
+  version-matched; see session.md's "EDA container setup" for the
+  SELinux and rootless-Podman-IPv6 gotchas it works around, and the
+  script's own header comment for why `wizard.py`/`eda_tools.py` must
+  run *inside* the container (`--wizard` flag) to see those tools —
+  running them on the host never will.

@@ -27,15 +27,19 @@ import tempfile
 import tkinter as tk
 import unittest
 from pathlib import Path
+from tkinter import ttk
 from unittest import mock
 
 from .. import exporters, project_io
 from ..gui import app as app_module
-from ..gui import element_view, extracted_view, models_view, parameter_cards_view, symbol_view, tools_view
+from ..gui import (
+    element_view, extracted_view, models_view, new_element_wizard,
+    parameter_cards_view, symbol_view, tools_view,
+)
 from ..models import Device, DeviceModel, DesignRule, Layer, Project
 
 _EXPECTED_TABS = [
-    "Overview", "By Element", "Layers", "Design Rules", "Extraction Rules",
+    "By Element", "Overview", "Layers", "Design Rules", "Extraction Rules",
     "Devices", "Symbol", "Extracted", "Device Models", "Models", "Parameter Cards",
     "Toolchain", "Docs",
 ]
@@ -79,7 +83,9 @@ def _isolated_wizard_app(tmp_path: Path, project: Project | None = None):
          mock.patch.object(symbol_view, "CELLS_DIR", cells_dir), \
          mock.patch.object(symbol_view, "REPO_ROOT", tmp_path), \
          mock.patch.object(element_view, "CELLS_DIR", cells_dir), \
+         mock.patch.object(element_view, "REPO_ROOT", tmp_path), \
          mock.patch.object(element_view, "MODELS_DIR", models_dir), \
+         mock.patch.object(new_element_wizard, "CELLS_DIR", cells_dir), \
          mock.patch.object(models_view, "MODELS_DIR", models_dir), \
          mock.patch.object(parameter_cards_view, "MODELS_DIR", models_dir), \
          mock.patch.multiple(exporters, **exporter_paths):
@@ -386,6 +392,256 @@ class ToolsViewSafetyTests(unittest.TestCase):
                 _positional_args, kwargs = threading_mock.Thread.call_args
                 self.assertEqual(kwargs["args"], (expected_command, tools_tab._install_queue))
                 threading_mock.Thread.return_value.start.assert_called_once()
+
+
+class NewElementWizardIntegrationTests(unittest.TestCase):
+    """The By Element tab's New button, end to end through the real
+    ElementView + NewElementWizard, isolated the same way every other
+    test in this file is (temp CELLS_DIR, no real repo writes)."""
+
+    def test_new_native_element_is_added_and_scaffolded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, root):
+                element_tab = wizard.views["By Element"]
+                before = len(wizard.project.devices)
+
+                element_tab._new_element()
+                wiz = self._find_toplevel(root, new_element_wizard.NewElementWizard)
+                wiz._choose_type("native")
+                wiz.device_id_var.set("NEWDEV")
+                wiz.stack_var.set("M1, MEMOX")
+                wiz.terminals_var.set("TE=MEMOX, BE=M1")
+                wiz._create()
+                root.update()
+
+                self.assertEqual(len(wizard.project.devices), before + 1)
+                new_device = wizard.project.device_by_id("NEWDEV")
+                self.assertIsNotNone(new_device)
+                self.assertEqual(new_device.extraction_type, "native")
+                self.assertEqual(new_device.terminals, {"TE": "MEMOX", "BE": "M1"})
+                # scaffolded, including the native-only extracted/ view
+                # and the lef/ black-box-abstract view (ADR 0013)
+                cells_dir = element_view.CELLS_DIR
+                for view in ("layout", "lef", "symbol", "extracted", "spice", "veriloga", "verilog", "liberty", "tests"):
+                    self.assertTrue((cells_dir / "NEWDEV" / view).is_dir(), f"missing {view}/")
+                # _create() now opens step 3 (optional predefined-file
+                # import, ADR 0013) instead of finishing immediately --
+                # on_created (which selects the new element on the By
+                # Element tab) only fires once that step completes.
+                wiz._finish()
+                root.update()
+                self.assertEqual(element_tab.current_device_id, "NEWDEV")
+
+    def test_new_hierarchical_element_gets_no_extracted_view(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, root):
+                element_tab = wizard.views["By Element"]
+                element_tab._new_element()
+                wiz = self._find_toplevel(root, new_element_wizard.NewElementWizard)
+                wiz._choose_type("hierarchical")
+                wiz.device_id_var.set("NEWHIER")
+                wiz.composed_of_var.set("MEM")
+                wiz._create()
+                root.update()
+
+                new_device = wizard.project.device_by_id("NEWHIER")
+                self.assertEqual(new_device.composed_of, ["MEM"])
+                cells_dir = element_view.CELLS_DIR
+                self.assertFalse((cells_dir / "NEWHIER" / "extracted").exists())
+                self.assertTrue((cells_dir / "NEWHIER" / "spice").is_dir())
+                self.assertTrue((cells_dir / "NEWHIER" / "lef").is_dir())
+                wiz._finish()
+                root.update()
+
+    def test_step3_bulk_import_links_a_real_predefined_lef_file(self):
+        """ADR 0013's "predefined cell" case: bring in an already-existing
+        LEF black-box abstract as part of element creation, not as a
+        separate later action."""
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            with _isolated_wizard_app(tmp_path) as (wizard, root):
+                element_tab = wizard.views["By Element"]
+                element_tab._new_element()
+                wiz = self._find_toplevel(root, new_element_wizard.NewElementWizard)
+                wiz._choose_type("native")
+                wiz.device_id_var.set("PREDEV")
+                wiz.stack_var.set("M1, MEMOX")
+                wiz.terminals_var.set("TE=MEMOX, BE=M1")
+                wiz._create()
+                root.update()
+
+                external_lef = tmp_path / "external_predefined.lef"
+                external_lef.write_text("VERSION 5.7 ;\nMACRO predev\n  CLASS BLOCK ;\nEND predev\nEND LIBRARY\n")
+                dest = element_view.CELLS_DIR / "PREDEV" / "lef" / "predev.lef"
+
+                with mock.patch("tkinter.filedialog.askopenfilename", return_value=str(external_lef)):
+                    wiz._import_one(dest, "lef", (("LEF", "*.lef"),))
+
+                self.assertEqual(dest.read_text(), "VERSION 5.7 ;\nMACRO predev\n  CLASS BLOCK ;\nEND predev\nEND LIBRARY\n")
+                self.assertIn("linked", wiz._import_status_vars["lef"].get())
+
+                wiz._finish()
+                root.update()
+                self.assertEqual(element_tab.current_device_id, "PREDEV")
+
+    def test_duplicate_device_id_is_rejected_without_creating_anything(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, root):
+                element_tab = wizard.views["By Element"]
+                before = len(wizard.project.devices)
+                element_tab._new_element()
+                wiz = self._find_toplevel(root, new_element_wizard.NewElementWizard)
+                # Rejection (unlike success) never calls self.destroy()
+                # internally, so this dialog's modal grab_set() would
+                # otherwise survive a failed assertion below and hang
+                # the *next* test's Tk setup -- addCleanup guarantees
+                # this runs regardless of the assertion outcome (this
+                # exact failure mode is what caught it: an earlier,
+                # differently-broken version of this test left the grab
+                # dangling and hung the whole suite).
+                self.addCleanup(lambda: wiz.winfo_exists() and wiz.destroy())
+
+                wiz._choose_type("native")
+                wiz.device_id_var.set("MEM")  # already exists in _sample_project
+                wiz._create()
+                root.update()
+
+                self.assertEqual(len(wizard.project.devices), before)
+                self.assertIn("already exists", wiz.error_var.get())
+
+    @staticmethod
+    def _find_toplevel(root, cls):
+        # A Toplevel's Tcl pathname nests under whatever widget it was
+        # constructed with as `master` (here, the By Element tab's own
+        # frame) -- it is a real top-level *window*, but not necessarily
+        # a direct widget *child* of `root` -- so this must search
+        # recursively, not just root.winfo_children().
+        stack = list(root.winfo_children())
+        while stack:
+            widget = stack.pop()
+            if isinstance(widget, cls):
+                return widget
+            stack.extend(widget.winfo_children())
+        raise AssertionError(f"no open {cls.__name__} found")
+
+
+class RemoveElementIntegrationTests(unittest.TestCase):
+    def test_declining_both_prompts_removes_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, root):
+                element_tab = wizard.views["By Element"]
+                element_tab.current_device_id = "MEM"
+                before = len(wizard.project.devices)
+                with mock.patch("tkinter.messagebox.askyesno", return_value=False):
+                    element_tab._remove_element()
+                self.assertEqual(len(wizard.project.devices), before)
+
+    def test_confirming_removal_but_declining_directory_delete_keeps_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, root):
+                element_tab = wizard.views["By Element"]
+                cells_dir = element_view.CELLS_DIR
+                (cells_dir / "MEM" / "spice").mkdir(parents=True)
+                element_tab.current_device_id = "MEM"
+
+                with mock.patch("tkinter.messagebox.askyesno", side_effect=[True, False]):
+                    element_tab._remove_element()
+
+                self.assertIsNone(wizard.project.device_by_id("MEM"))
+                self.assertTrue((cells_dir / "MEM").exists())
+
+    def test_confirming_both_prompts_deletes_the_directory_too(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, root):
+                element_tab = wizard.views["By Element"]
+                cells_dir = element_view.CELLS_DIR
+                (cells_dir / "MEM" / "spice").mkdir(parents=True)
+                element_tab.current_device_id = "MEM"
+
+                with mock.patch("tkinter.messagebox.askyesno", side_effect=[True, True]):
+                    element_tab._remove_element()
+
+                self.assertIsNone(wizard.project.device_by_id("MEM"))
+                self.assertFalse((cells_dir / "MEM").exists())
+
+
+class FreestandingViewCardTests(unittest.TestCase):
+    """spice/veriloga/verilog/liberty/tests have no dedicated tab -- the
+    By Element tab's own cards are their only wizard-side editing/linking
+    surface. Exercise the Edit/Load-from-file plumbing those cards wire
+    up (gui/file_view_dialog.py), not the dialog widgets themselves."""
+
+    def test_load_from_file_copies_into_the_correct_view_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            with _isolated_wizard_app(tmp_path) as (wizard, root):
+                element_tab = wizard.views["By Element"]
+                element_tab.current_device_id = "MEM"
+
+                external = tmp_path / "external.spice"
+                external.write_text("* a real spice deck from elsewhere\n")
+                dest = element_view.CELLS_DIR / "MEM" / "spice" / "mem.spice"
+
+                with mock.patch("tkinter.filedialog.askopenfilename", return_value=str(external)):
+                    element_tab._load_into(dest)
+
+                self.assertEqual(dest.read_text(), "* a real spice deck from elsewhere\n")
+
+    def test_load_from_file_declines_overwrite_when_user_says_no(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            with _isolated_wizard_app(tmp_path) as (wizard, root):
+                element_tab = wizard.views["By Element"]
+                element_tab.current_device_id = "MEM"
+
+                dest = element_view.CELLS_DIR / "MEM" / "spice" / "mem.spice"
+                dest.parent.mkdir(parents=True)
+                dest.write_text("* original content, must survive\n")
+
+                external = tmp_path / "external.spice"
+                external.write_text("* should not land here\n")
+
+                with mock.patch("tkinter.filedialog.askopenfilename", return_value=str(external)), \
+                     mock.patch("tkinter.messagebox.askyesno", return_value=False):
+                    element_tab._load_into(dest)
+
+                self.assertEqual(dest.read_text(), "* original content, must survive\n")
+
+    def test_test_file_load_keeps_its_own_filename_rather_than_device_dot_ext(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            with _isolated_wizard_app(tmp_path) as (wizard, root):
+                element_tab = wizard.views["By Element"]
+                element_tab.current_device_id = "MEM"
+                tests_dir = element_view.CELLS_DIR / "MEM" / "tests"
+
+                external = tmp_path / "test_mem_custom.spice"
+                external.write_text("* custom test\n")
+
+                with mock.patch("tkinter.filedialog.askopenfilename", return_value=str(external)):
+                    element_tab._load_test_file(tests_dir)
+
+                # kept its own basename, not renamed to mem.spice
+                self.assertTrue((tests_dir / "test_mem_custom.spice").exists())
+                self.assertEqual(
+                    (tests_dir / "test_mem_custom.spice").read_text(), "* custom test\n"
+                )
+
+    def test_rebuild_detail_shows_a_card_for_every_freestanding_view(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, root):
+                element_tab = wizard.views["By Element"]
+                element_tab.current_device_id = "MEM"
+                element_tab._rebuild_detail()
+                root.update()
+                titles = {
+                    child["text"] for child in element_tab.detail.winfo_children()
+                    if isinstance(child, ttk.LabelFrame)
+                }
+                for expected in ("Layout view", "LEF (black-box abstract) view", "Symbol view",
+                                 "Spice view", "Veriloga view", "Verilog view", "Liberty view", "Tests"):
+                    self.assertIn(expected, titles)
 
 
 if __name__ == "__main__":

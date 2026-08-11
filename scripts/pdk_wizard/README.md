@@ -38,15 +38,55 @@ Tkinter ships with CPython.
   double-clicking a listed `.md` file opens it in the Docs tab;
   everything else is informational for now (including `models/`, whose
   own `TODO` markers still show up in the generic scan).
-- **By Element tab** — an alternate, per-device navigation mode: instead
-  of one tab per domain (showing every device at once), pick one device
-  and see everything relevant to it in one place -- its LVS recognition,
-  symbol view, extracted view, compact-model binding, model definition,
+- **By Element tab** — the wizard's per-device starting point (first
+  tab). Instead of one tab per domain (showing every device at once),
+  pick one device and see everything relevant to it in one place --
+  its LVS recognition, layout/lef/symbol/extracted/spice/veriloga/
+  verilog/liberty/tests views, compact-model binding, model definition,
   parameter cards, and any design rules or PEX parameters that mention
-  it -- each
-  as a summary card with a button that jumps to the real editing tab
-  with that item pre-selected. Purely a navigation layer: it does not
-  merge or duplicate any domain's data.
+  it -- each as a summary card. Most cards jump to the real editing tab
+  with that item pre-selected; it does not merge or duplicate any
+  domain's data. **New**/**Remove** buttons create or delete an element
+  (its `rules_db/devices.yaml` entry, plus, for New, a scaffolded
+  `cells/<device_id>/<view>/` directory tree -- see "New Element
+  wizard" below; Remove asks separately whether to also delete that
+  directory tree, since that part isn't recoverable via `File > Reload
+  from disk`). The six views with no dedicated tab (`lef`, `spice`,
+  `veriloga`, `verilog`, `liberty`, `tests` -- none of them is
+  wizard-managed, see docs/ADR/0004, 0005, and 0013) get an **Edit**
+  button (a direct text editor, `gui/file_view_dialog.py`) and a
+  **Load from file...** button (browse for an existing, tool-readable
+  file -- drawn in another tool, linked in from a foundry package,
+  anything the underlying EDA tools can read -- and copy it to the
+  correct point in the device's directory structure) right on their
+  cards; `layout` and `symbol` get **Load from file...** too, alongside
+  their own tabs/raw-text editing.
+
+### New Element wizard
+
+`gui/new_element_wizard.py`, opened from By Element's **New** button.
+Step 1: is this element recognized directly from a real layer-stack
+overlap in the layout (**native**, e.g. `MEM`), or is it a
+schematic-level composition of other elements (**hierarchical**, e.g.
+`MEM1T1R`)? See `models.Device`'s docstring and
+docs/ADR/0011-hierarchical-device-extraction.md for what the
+difference actually means for extraction. Step 2's form fields differ
+accordingly (native: stack layers + terminals; hierarchical: composed
+of); creating the element adds its `rules_db/devices.yaml` entry and
+scaffolds `cells/<device_id>/<view>/` (one directory + README.md per
+view, `extracted/` only for native devices) via
+`element_scaffold.py` -- deliberately no fabricated placeholder
+content files, only structure.
+
+**Step 3 (optional): bring in a predefined cell.** See
+[ADR 0013](../docs/ADR/0013-predefined-cells-and-lef-abstracts.md).
+Five "Browse..." rows (`lef`, `layout`, `symbol`, `spice`, `veriloga`)
+let you link in several already-existing, tool-readable files at once
+-- a real LEF black-box abstract, full simulation models, a real
+symbol -- rather than one view at a time. Nothing here is required;
+"Finish" completes element creation regardless of how many rows were
+filled in, and every view (including the four not offered in this
+step) stays available on the By Element tab's own cards afterward.
 - **Layers tab** — add/edit/delete layers, and reorder the process stack
   with the Move Up / Move Down reposition helper. A live cross-section
   preview redraws as you reorder or recolor layers.
@@ -155,12 +195,15 @@ pdk_wizard/
 ├── exporters.py       # regenerate the final-format files (layers/DRC/PEX/LVS metadata only)
 ├── symbol_format.py    # parse/render cells/<device>/symbol/<device>.sym (xschem symbol format)
 ├── completeness.py     # Overview tab's placeholder/TODO scan
+├── element_scaffold.py  # New/Remove Element's directory scaffolding (GUI-free, see new_element_wizard.py)
 ├── tests/               # automated test suite -- see tests/README.md
 └── gui/
     ├── app.py               # main window, tab navigation, Save/Load, Help
     ├── scrollable.py          # ScrollableFrame, for tabs whose field count can overflow
     ├── overview_view.py
-    ├── element_view.py        # By Element tab: per-device navigation across all domains
+    ├── element_view.py        # By Element tab: per-device starting point (create/remove/edit/link every view)
+    ├── new_element_wizard.py   # New Element modal: native-vs-hierarchical, then scaffold
+    ├── file_view_dialog.py      # generic edit/load-from-file for views with no dedicated tab
     ├── layers_view.py
     ├── rules_view.py
     ├── rule_canvas.py          # per-check_type design rule diagrams
@@ -234,15 +277,23 @@ host-machine state a plain terminal command should be able to check
 with no GUI and no other project dependency involved — see
 [ADR 0007](../../docs/ADR/0007-foss-eda-toolchain.md).
 
-**The By Element tab (`gui/element_view.py`) is a pure navigation
-layer, not a domain.** It never reads or writes any file itself; it
-only calls each real tab's own `select_device(device_id)` or
-`select_model(name)` method (a small convention, not a formal
-interface) to jump there with the right item pre-selected. A tab whose
-identity is naturally per-device or per-model can add one of these
-methods to participate; a tab like Design Rules or Extraction Rules,
-where multiple items can match one device, is instead just switched to
-without pre-selecting anything.
+**The By Element tab (`gui/element_view.py`) is still not a new
+domain** -- it does not merge or duplicate `Devices`/`Device Models`/
+`Models`/`Parameter Cards`/`Extracted`/Design Rules/Extraction Rules'
+own data, and most of its cards are pure navigation: they call each
+real tab's own `select_device(device_id)` or `select_model(name)`
+method (a small convention, not a formal interface) to jump there with
+the right item pre-selected. A tab whose identity is naturally
+per-device or per-model can add one of these methods to participate; a
+tab like Design Rules or Extraction Rules, where multiple items can
+match one device, is instead just switched to without pre-selecting
+anything. It is no longer read-only, though: New/Remove act directly
+on `rules_db/devices.yaml` (via `project.devices`, the same in-memory
+list every other tab edits -- `File > Save` persists it exactly like
+any other change) and on `cells/<device_id>/`'s directory tree
+(`element_scaffold.py`); the six freestanding views' Edit/Load-from-
+file buttons read and write those files directly too, through
+`gui/file_view_dialog.py`.
 
 ## Testing
 

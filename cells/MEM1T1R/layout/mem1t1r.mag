@@ -2,15 +2,19 @@ magic
 tech openmempdk
 timestamp 0
 << M1 >>
-rect 0 0 100 20
-<< MEMOX >>
-rect 40 5 60 15
+rect -20 5 8 15
 << M2 >>
-rect 0 20 100 40
-<< MEMVIA >>
-rect 15 10 25 30
+rect 32 5 60 15
+<< PIN >>
+rect -20 5 -14 15
+rect 54 5 60 15
+rect 40 25 46 35
+use mem mem_0
+timestamp 0
+transform 1 0 0 0 1 0
+box 0 0 40 20
 << labels >>
-rlabel TEXT 10 26 26 34 0 WL
-rlabel M2 70 24 86 32 0 BL
-rlabel M1 70 8 86 14 0 SL
+rlabel M1 -20 5 -14 15 0 SL
+rlabel M2 54 5 60 15 0 BL
+rlabel M1 40 25 46 35 0 WL
 << end >>

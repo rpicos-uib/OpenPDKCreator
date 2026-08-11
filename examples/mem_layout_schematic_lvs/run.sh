@@ -62,8 +62,8 @@ cat > "$WORK/schematic_side.spice" <<EOF
 X1 TE BE mem
 .ends
 EOF
-netgen -batch lvs "$WORK/schematic_side.spice lvs_top" "$WORK/layout_side.spice lvs_top" \
-    "$REPO_ROOT/lvs/setup.tcl" 2>&1 | tail -20
+( cd "$WORK" && netgen -batch lvs "$WORK/schematic_side.spice lvs_top" "$WORK/layout_side.spice lvs_top" \
+    "$REPO_ROOT/lvs/setup.tcl" 2>&1 | tail -20 )
 
 echo
 echo "== 4. Simulating the layout-extracted, LVS-verified netlist with ngspice =="
