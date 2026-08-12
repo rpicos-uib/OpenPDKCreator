@@ -1,0 +1,9 @@
+/* GENERATED FILE - do not hand edit. Source of truth is cells/MEMANTI/liberty/memanti.lib; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md). */
+library(openmempdk_memanti_placeholder) {
+  delay_model : table_lookup;
+  cell(MEMANTI) {
+    area : 2.0;
+    pin(TE) { direction : inout; }
+    pin(BE) { direction : inout; }
+  }
+}

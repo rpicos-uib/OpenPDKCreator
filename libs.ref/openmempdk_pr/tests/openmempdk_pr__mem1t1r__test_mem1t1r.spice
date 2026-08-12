@@ -1,0 +1,13 @@
+* GENERATED FILE - do not hand edit. Source of truth is cells/MEM1T1R/tests/test_mem1t1r.spice; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+* Smoke test for MEM1T1R primitive
+.include "../../../models/tt/mem.spice"
+.include "../../../models/mem.spice"
+.include "../spice/mem1t1r.spice"
+
+VWL wl 0 1.2
+VBL bl 0 0.5
+VSL sl 0 0
+X1 wl bl sl MEM1T1R InitialState=0.4
+
+.op
+.end

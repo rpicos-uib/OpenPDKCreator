@@ -1,0 +1,6 @@
+* GENERATED FILE - do not hand edit. Source of truth is cells/MEM/spice/mem.spice; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+* OpenMemPDK MEM primitive
+* This wrapper preserves the public MEM interface.
+.subckt openmempdk_pr__mem TE BE PARAMS: Ron={Ron} Roff={Roff} Vset={Vset} Vreset={Vreset} Ton={Ton} Toff={Toff} InitialState=0.5 Temperature={Temperature} Area=1.0
+XCORE TE BE MEM_MODEL_TE_BE Ron={Ron} Roff={Roff} Vset={Vset} Vreset={Vreset} Ton={Ton} Toff={Toff} InitialState={InitialState} Temperature={Temperature} Area={Area}
+.ends openmempdk_pr__mem

@@ -1,0 +1,10 @@
+* GENERATED FILE - do not hand edit. Source of truth is cells/MEMSER/tests/test_memser.spice; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+* Smoke test for MEMSER primitive
+.include "../spice/memser.spice"
+
+VTOP top 0 1.0
+VBOT bot 0 0
+X1 top bot MEMSER N=4 InitialState=0.5
+
+.op
+.end

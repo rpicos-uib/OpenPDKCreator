@@ -1,0 +1,12 @@
+* GENERATED FILE - do not hand edit. Source of truth is cells/MEMANTI/tests/test_memanti.spice; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+* Smoke test for MEMANTI primitive
+.include "../../../models/tt/mem.spice"
+.include "../../../models/mem.spice"
+.include "../spice/memanti.spice"
+
+VTOP top 0 0.5
+VBOT bot 0 0
+X1 top bot MEMANTI InitialState=0.6
+
+.op
+.end

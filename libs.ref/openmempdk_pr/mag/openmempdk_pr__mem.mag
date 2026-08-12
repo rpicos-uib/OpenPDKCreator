@@ -1,0 +1,16 @@
+magic
+tech openmempdk
+timestamp 0
+<< M1 >>
+rect 0 0 30 20
+<< MEMOX >>
+rect 10 0 30 20
+<< M2 >>
+rect 10 0 40 20
+<< PIN >>
+rect 2 5 8 15
+rect 32 5 38 15
+<< labels >>
+rlabel M1 2 5 8 15 0 BE
+rlabel M2 32 5 38 15 0 TE
+<< end >>

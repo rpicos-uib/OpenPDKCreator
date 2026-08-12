@@ -1,0 +1,15 @@
+* GENERATED FILE - do not hand edit. Source of truth is cells/MEMSER/spice/memser.spice; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+* OpenMemPDK MEMSER primitive
+* TODO: Replace the equivalent abstraction with generated explicit instances for arbitrary N.
+* Orientation is layout-only (which axis create_memser() steps instances
+* along, see libs.tech/openmempdk/klayout/pymacros/openmempdk_pcells.py)
+* and deliberately not a PARAMS: entry here: ngspice's PARAMS: mechanism
+* does not support string-valued parameters (neither bare nor quoted --
+* verified against a real ngspice build, see docs/ADR/0008), so
+* including it made this subcircuit fail to parse at all.
+.subckt openmempdk_pr__memser TE BE PARAMS: N=2 Pitch=0.2u Ron=10k Roff=1Meg InitialState=0.5
+.param Req_on = {N * Ron}
+.param Req_off = {N * Roff}
+.param x = {max(0.0, min(1.0, InitialState))}
+G_SER TE BE VALUE = { V(TE,BE) / (Req_on * x + Req_off * (1 - x)) }
+.ends openmempdk_pr__memser

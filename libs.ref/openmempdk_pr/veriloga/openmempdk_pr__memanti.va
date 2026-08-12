@@ -1,0 +1,19 @@
+// GENERATED FILE - do not hand edit. Source of truth is cells/MEMANTI/veriloga/memanti.va; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+`include "constants.vams"
+`include "disciplines.vams"
+
+module MEMANTI(TE, BE);
+    inout TE, BE;
+    electrical TE, BE;
+
+    parameter real Ron = 10k;
+    parameter real Roff = 1e6;
+    parameter real InitialState = 0.5;
+
+    analog begin
+        // TODO: Replace the symmetric pair approximation with two polarity-aware
+        // compact-model instances when the selected simulator flow supports it.
+        I(TE, BE) <+ V(TE, BE) / (Ron * InitialState + Roff * (1.0 - InitialState));
+        I(BE, TE) <+ V(BE, TE) / (Ron * InitialState + Roff * (1.0 - InitialState));
+    end
+endmodule

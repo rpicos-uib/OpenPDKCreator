@@ -1,0 +1,20 @@
+magic
+tech openmempdk
+timestamp 0
+<< M1 >>
+rect -20 5 8 15
+<< M2 >>
+rect 32 5 60 15
+<< PIN >>
+rect -20 5 -14 15
+rect 54 5 60 15
+rect 40 25 46 35
+use openmempdk_pr__mem mem_0
+timestamp 0
+transform 1 0 0 0 1 0
+box 0 0 40 20
+<< labels >>
+rlabel M1 -20 5 -14 15 0 SL
+rlabel M2 54 5 60 15 0 BL
+rlabel M1 40 25 46 35 0 WL
+<< end >>

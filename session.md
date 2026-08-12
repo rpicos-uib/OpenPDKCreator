@@ -1181,6 +1181,98 @@ fixed along the way. The superseded Python-sampling generator
 (`gen_mem_montecarlo.py`) and its hand-typed corner decks were deleted,
 not left alongside the real replacement.
 
+## Packaging `libs.ref/` as a real open_pdks-format PDK (ADR 0014)
+
+Told directly: *"my goal is to have the wizard... introduce the data from
+the technology... and then sav[e] th[at] using the openPDK format. I think
+that we missed the last step."* Correct, and already documented as a real,
+known gap before this session ever started: `libs.ref/README.md`/
+`libs.ref/openmempdk_pr/README.md` already said "reserved for... future
+tools and releases," and `docs/repository-structure.md` already labeled
+`libs.ref/` "packaging placeholders" -- `libs.ref/openmempdk_pr/` held
+nothing but those two READMEs. `scripts/pdk_wizard/exporters.py` only ever
+reads `rules_db/*.yaml`; it never touches `cells/`/`models/`/`libs.ref/`.
+
+Researched the real open_pdks format before designing anything (per direct
+links to `fossi-foundation/open-pdks`'s own README and the real, published
+`fossi-foundation/skywater-pdk-libs-sky130_fd_pr` repo): `libs.ref/
+<family>_<tag>/{cdl,gds,lef,lib,mag,maglef,spice,verilog,xschem}/`, real
+library-exchange filenames like `sky130_fd_pr__nfet_01v8__tt.corner.spice`.
+Entered plan mode given the size (new file-naming convention, new export
+mechanism -- ADR-gated per CLAUDE.md's own policy); did real Magic
+verification *during planning*, before committing to a design, since
+packaging necessarily means renaming files: confirmed a renamed `.mag`
+still extracts correctly for a standalone device (Magic derives cell
+identity from the file's own basename, but `openmempdk.tech`'s device rule
+matches on geometry, not cell name), and confirmed hierarchical devices
+need one real content rewrite (`cells/MEM1T1R/layout/mem1t1r.mag`'s literal
+`use mem mem_0` line must become `use openmempdk_pr__mem mem_0` in the
+packaged copy, or Magic can't resolve the sub-cell in a flat packaged
+directory) -- verified end to end before the plan was even presented for
+approval. User decisions: real regenerated copies (not symlinks, for
+distribution robustness); package layout/symbol now too (not deferred,
+since the Magic check above made it real rather than assumed); standalone
+script first, wizard GUI wiring later.
+
+**Built**: `docs/ADR/0014-open-pdks-format-packaging.md`;
+`scripts/export_open_pdks.py` (discovers devices by scanning `cells/` for
+a `spice/` subdir, same convention `check_cell_coherence.py`'s own
+`all_device_ids()` already uses -- no rules_db dependency); a new
+packaged-tree verification tier in `scripts/check_cell_coherence.py`
+(re-runs the real Magic/xschem checks against `libs.ref/openmempdk_pr/`
+instead of `cells/`).
+
+**Three more real content-rewrite needs were found only by actually
+running a full simulation purely against the packaged tree** -- not by
+inspecting each file format in isolation, which is what the first draft of
+ADR 0014's own Context claimed (wrong; left in the ADR as a record of the
+mistake, corrected immediately below it, rather than silently rewritten
+away):
+
+1. Real xschem's `@symname` (confirmed by actually netlisting a packaged
+   `.sym`) derives the instantiation name from the symbol *file's*
+   basename -- `openmempdk_pr__mem`, not `mem`. Left unrewritten, the
+   packaged `spice/openmempdk_pr__mem.spice` still said `.subckt MEM`, a
+   real, silent mismatch. Fixed: `.subckt`/`.ends`/hierarchical
+   `X...`-line references to a known device name are rewritten to the
+   packaged name, mirroring the `.mag` fix.
+2. `cells/MEM1T1R/spice/mem1t1r.spice` and
+   `cells/MEMANTI/spice/memanti.spice` both really do
+   `.include "../../MEM/spice/mem.spice"` -- meaningless once packaged
+   into a flat directory. First real end-to-end sim attempt failed exactly
+   here (`Could not find include file ../../MEM/spice/mem.spice`). Fixed:
+   rewritten to the bare packaged filename.
+3. **A real collision, found by inspecting the script's own first real
+   output**: `models/mem.spice` and `cells/MEM/spice/mem.spice` both
+   packaged to the same destination (`openmempdk_pr__mem.spice`) --
+   `models/mem.spice` (the equations) was silently overwriting the real
+   public wrapper. Fixed with a distinct `__model` middle token
+   (`openmempdk_pr__mem__model.spice`); `export_all()` now raises
+   immediately on any future destination-path collision rather than
+   letting one silently clobber another.
+
+**Real, full verification after all fixes**: `python3
+scripts/check_cell_coherence.py` -- zero errors, all six devices, both the
+existing source-tree tier and the new packaged-tree tier, real Magic and
+real xschem. A real, hand-written end-to-end check beyond what the
+coherence checker covers: simulating `openmempdk_pr__mem1t1r` and
+`openmempdk_pr__memanti` with real `ngspice`, `.include`ing *only* files
+under the packaged `libs.ref/openmempdk_pr/spice/` directory (no `cells/`
+or `models/` reference at all) -- both gave real, correct, plausible
+currents (`-4.99748e-10` A, `-1.98020e-06` A), confirming the packaged tree
+is genuinely usable as a self-contained whole, not just a set of
+individually-loadable files. Full wizard test suite (196 tests) still
+passes, unaffected (both new scripts are standalone, no wizard changes).
+
+Deliberately not done this pass (real, documented Future Work in ADR 0014
+and TODO.md): wiring a wizard GUI action for this; `libs.doc/`/`libs.qa/`;
+flattening `libs.tech/openmempdk/<tool>/` to a literal `libs.tech/<tool>/`
+(a separate, breaking-path change); chaining a real Magic-extraction ->
+ngspice-simulation example purely from the packaged tree (verified each
+half separately, not yet chained); real `$PDK_ROOT`-style path
+substitution (packaged includes are relocatable bare filenames, but
+nothing resolves an actual environment variable yet).
+
 ## How to resume
 
 See `TODO.md` for the actionable checklist of what's not done yet.

@@ -7,17 +7,30 @@ This directory contains repository-level utility scripts.
 - `check_cell_coherence.py` — cross-view interface consistency checker
   for `cells/<device>/*`: compares port names (and, where the file
   format makes it meaningful, port order) across `layout/*.mag`,
-  `symbol/*.sym`, `spice/*.spice`, `veriloga/*.va`, and `verilog/*.v`,
-  then optionally netlists the symbol with a real `xschem` run and
-  extracts the layout with a real `magic` run (skipped, not failed, if
-  those tools aren't on `PATH`). The automated, repeatable version of
-  the audit [ADR 0008](../docs/ADR/0008-eda-toolchain-coherence-audit.md)
-  did by hand (findings 3 and 4), generalized to catch it in any file
-  at those paths regardless of whether the wizard, another tool, or a
-  file linked in from outside this repository produced it -- none of
-  those views are wizard-managed. `python3 check_cell_coherence.py
-  [DEVICE...]` (defaults to all devices), `--static-only` to skip the
-  real-tool tier.
+  `lef/*.lef`, `symbol/*.sym`, `spice/*.spice`, `veriloga/*.va`, and
+  `verilog/*.v`, then optionally netlists the symbol with a real
+  `xschem` run and extracts the layout with a real `magic` run (skipped,
+  not failed, if those tools aren't on `PATH`). The automated, repeatable
+  version of the audit
+  [ADR 0008](../docs/ADR/0008-eda-toolchain-coherence-audit.md) did by
+  hand (findings 3 and 4), generalized to catch it in any file at those
+  paths regardless of whether the wizard, another tool, or a file linked
+  in from outside this repository produced it -- none of those views are
+  wizard-managed. Also re-runs the Magic/xschem real-tool checks against
+  the *packaged* `libs.ref/openmempdk_pr/` tree (see
+  `export_open_pdks.py` below), catching a regression in that script's
+  own content rewrites. `python3 check_cell_coherence.py [DEVICE...]`
+  (defaults to all devices), `--static-only` to skip the real-tool tier.
+- `export_open_pdks.py` — packages `cells/<device>/<view>/*` and
+  `models/*` into a real, open_pdks-format `libs.ref/openmempdk_pr/`
+  tree (`{mag,xschem,spice,veriloga,verilog,lib,lef,extracted,tests}/`,
+  real open_pdks library-exchange filenames). Every packaged file is a
+  regenerated copy, never hand-edited -- edit `cells/`/`models/` and
+  re-run. `python3 export_open_pdks.py [--clean]`; see
+  [ADR 0014](../docs/ADR/0014-open-pdks-format-packaging.md) for the
+  real per-format rewrites (`.mag` sub-cell references, `.spice` subckt
+  names and `.include` paths) needed to keep the packaged tree
+  internally simulatable, not just individually loadable.
 - `eda_tools.py` — standalone, dependency-free checker (and, for a safe
   few tools, installer) for the FOSS EDA toolchain this PDK is designed
   against (schematic capture, analog/digital/mixed-signal simulation,

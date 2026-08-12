@@ -1,0 +1,9 @@
+* GENERATED FILE - do not hand edit. Source of truth is cells/MEMPAR/spice/mempar.spice; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+* OpenMemPDK MEMPAR primitive
+* TODO: Replace the equivalent abstraction with generated explicit branches for arbitrary N.
+.subckt openmempdk_pr__mempar TE BE PARAMS: N=2 Pitch=0.2u Ron=10k Roff=1Meg InitialState=0.5
+.param Req_on = {Ron / max(N, 1)}
+.param Req_off = {Roff / max(N, 1)}
+.param x = {max(0.0, min(1.0, InitialState))}
+G_PAR TE BE VALUE = { V(TE,BE) / (Req_on * x + Req_off * (1 - x)) }
+.ends openmempdk_pr__mempar

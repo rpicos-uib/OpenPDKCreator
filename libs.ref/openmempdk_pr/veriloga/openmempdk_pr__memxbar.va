@@ -1,0 +1,20 @@
+// GENERATED FILE - do not hand edit. Source of truth is cells/MEMXBAR/veriloga/memxbar.va; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+`include "constants.vams"
+`include "disciplines.vams"
+
+module MEMXBAR(WL_BUS, BL_BUS);
+    inout WL_BUS, BL_BUS;
+    electrical WL_BUS, BL_BUS;
+
+    parameter integer Rows = 8;
+    parameter integer Columns = 8;
+    parameter real PitchX = 0.4u;
+    parameter real PitchY = 0.4u;
+    parameter real LineWidth = 0.1u;
+    parameter integer SelectorPresent = 0;
+
+    analog begin
+        // TODO: Replace this empty shell with generated branch equations or a
+        // simulator-supported matrix abstraction.
+    end
+endmodule

@@ -43,6 +43,16 @@ Two tiers:
   into a real Magic build (`lef read`, deliberately never `lef write`
   -- generating LEF from this repository's own tech file segfaults
   real Magic 8.3.678, see docs/ADR/0013).
+- Real-tool, packaged tree (skipped, same as above, if `magic`/`xschem`
+  aren't on `PATH`, or if `scripts/export_open_pdks.py` hasn't been run
+  yet): re-runs the Magic-load and xschem-netlist checks above against
+  `libs.ref/openmempdk_pr/{mag,xschem,lef}/openmempdk_pr__<device>.*`
+  instead of `cells/<device>/*` -- catches a regression in
+  `export_open_pdks.py`'s own real content rewrites (a renamed
+  sub-cell/subckt reference that no longer resolves once packaged), the
+  same class of bug the source-tree checks above already exist to catch
+  for hand-authored content. See
+  docs/ADR/0014-open-pdks-format-packaging.md.
 
 Usable two ways, like `eda_tools.py`:
 
@@ -66,6 +76,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CELLS_DIR = REPO_ROOT / "cells"
+LIBS_REF_DIR = REPO_ROOT / "libs.ref" / "openmempdk_pr"
+LIBRARY_NAME = "openmempdk_pr"
 
 # Layout labels on these layers are real electrical pins. Others (e.g.
 # `TEXT`, used for purely decorative annotations like MEMANTI's "ANTI"
@@ -488,12 +500,189 @@ def check_lef_load(device: str) -> list[Finding]:
     return [Finding(device, "info", "lef reads cleanly into real Magic")]
 
 
+def check_packaged_magic_load(device: str) -> list[Finding]:
+    """Confirm the PACKAGED libs.ref/openmempdk_pr/mag/*.mag for *device*
+    still loads and extracts correctly under real Magic.
+
+    Catches a real regression class scripts/export_open_pdks.py's own
+    `use <subcell> ` rewrite could otherwise silently introduce (see
+    docs/ADR/0014-open-pdks-format-packaging.md's Context) -- e.g. a
+    future hierarchical device whose sub-cell reference isn't covered by
+    that rewrite would still *look* fine as a static file, but fail to
+    resolve its sub-cell once packaged, exactly the class of bug this
+    script's other checks already exist to catch for the source `cells/`
+    tree.
+    """
+
+    if shutil.which("magic") is None:
+        return [Finding(device, "skip", "magic not on PATH")]
+
+    packaged_name = f"{LIBRARY_NAME}__{device.lower()}"
+    mag_dir = LIBS_REF_DIR / "mag"
+    mag_path = mag_dir / f"{packaged_name}.mag"
+    if not mag_path.exists():
+        return [Finding(device, "skip", "no packaged mag/*.mag -- run scripts/export_open_pdks.py first")]
+    tech_path = REPO_ROOT / "libs.tech" / "openmempdk" / "magic" / "openmempdk.tech"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        # Stage every packaged .mag alongside it -- simplest way to let
+        # Magic resolve whatever sub-cell(s) a hierarchical device's
+        # packaged copy references, without this script having to
+        # duplicate export_open_pdks.py's own dependency knowledge.
+        for p in mag_dir.glob("*.mag"):
+            shutil.copy(p, tmp_path / p.name)
+        script = tmp_path / "check.tcl"
+        script.write_text(
+            f'set rc [catch {{tech load {tech_path} -override}} err]\n'
+            f'if {{$rc}} {{ puts "TECH_LOAD_FAILED: $err"; quit -noprompt }}\n'
+            f'load {packaged_name}\n'
+            f'extract all\n'
+            f'ext2spice lvs\n'
+            f'ext2spice {packaged_name}\n'
+            f'quit -noprompt\n'
+        )
+        try:
+            result = subprocess.run(
+                ["magic", "-dnull", "-noconsole", str(script)],
+                capture_output=True, text=True, timeout=60, cwd=tmp_path,
+            )
+        except (subprocess.SubprocessError, OSError) as exc:
+            return [Finding(device, "skip", f"magic invocation failed: {exc}")]
+
+        if "TECH_LOAD_FAILED" in result.stdout:
+            return [Finding(device, "error", "openmempdk.tech failed to load")]
+        if not (tmp_path / f"{packaged_name}.spice").exists():
+            return [Finding(
+                device, "error",
+                f"Magic did not produce {packaged_name}.spice from the packaged layout "
+                f"-- packaged sub-cell reference likely broken "
+                f"(stdout tail: {result.stdout.strip()[-300:]})",
+            )]
+
+    return [Finding(device, "info", "packaged layout loads and extracts cleanly under real Magic")]
+
+
+def check_packaged_xschem_netlist(device: str) -> list[Finding]:
+    """Confirm the PACKAGED libs.ref/openmempdk_pr/xschem/*.sym for
+    *device* still netlists with the right pin count/names under real
+    xschem -- same technique as check_xschem_netlist, against the
+    packaged file instead of the source cells/ one."""
+
+    if shutil.which("xschem") is None:
+        return [Finding(device, "skip", "xschem not on PATH")]
+
+    packaged_name = f"{LIBRARY_NAME}__{device.lower()}"
+    sym_path = LIBS_REF_DIR / "xschem" / f"{packaged_name}.sym"
+    if not sym_path.exists():
+        return [Finding(device, "skip", "no packaged xschem/*.sym -- run scripts/export_open_pdks.py first")]
+
+    expected_ports = parse_sym_pins(sym_path)
+    pin_centers = parse_sym_pin_centers(sym_path)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        sch_lines = [
+            "v {xschem version=3.4.7 file_version=1.2}", "G {}", "K {}",
+            "V {}", "S {}", "E {}",
+        ]
+        for idx, (pin, cx, cy) in enumerate(pin_centers):
+            sch_lines.append(f'C {{lab_generic.sym}} {cx:g} {cy:g} 0 0 {{name=l{idx} lab={pin}}}')
+        sch_lines.append(f'C {{{sym_path}}} 0 0 0 0 {{name=X1}}')
+        (tmp_path / "packaged_check.sch").write_text("\n".join(sch_lines) + "\n")
+        out_spice = tmp_path / "out.spice"
+        try:
+            result = subprocess.run(
+                ["xschem", "-q", "-n", "-s", "-x", "-o", str(tmp_path), "-N", str(out_spice),
+                 str(tmp_path / "packaged_check.sch")],
+                capture_output=True, text=True, timeout=60,
+            )
+        except (subprocess.SubprocessError, OSError) as exc:
+            return [Finding(device, "skip", f"xschem invocation failed: {exc}")]
+
+        if not out_spice.exists():
+            return [Finding(
+                device, "error",
+                f"xschem did not produce a netlist for {sym_path.relative_to(REPO_ROOT)} "
+                f"(stderr: {result.stderr.strip()[:300]})",
+            )]
+
+        netlist = out_spice.read_text(encoding="utf-8")
+        match = re.search(r"^[xX]1\s+(.*)$", netlist, re.MULTILINE)
+        if not match:
+            return [Finding(
+                device, "error",
+                f"xschem netlisted {sym_path.relative_to(REPO_ROOT)} but no X1 instantiation "
+                f"line was found -- the packaged symbol likely has zero real pins",
+            )]
+        tokens = match.group(1).split()
+        param_start = next((i for i, tok in enumerate(tokens) if "=" in tok), len(tokens))
+        node_count = max(param_start - 1, 0)
+        if node_count < len(expected_ports):
+            return [Finding(
+                device, "error",
+                f"xschem netlisted {sym_path.relative_to(REPO_ROOT)} with only {node_count} "
+                f"node(s), expected {len(expected_ports)} ({expected_ports})",
+            )]
+
+    return [Finding(device, "info", f"packaged symbol netlisted {len(expected_ports)} pins correctly")]
+
+
+def check_packaged_lef_load(device: str) -> list[Finding]:
+    """Confirm the PACKAGED libs.ref/openmempdk_pr/lef/*.lef for *device*
+    still reads cleanly into real Magic (same discipline as
+    check_lef_load: `lef read`, never `lef write`, per ADR 0013)."""
+
+    if shutil.which("magic") is None:
+        return [Finding(device, "skip", "magic not on PATH")]
+
+    packaged_name = f"{LIBRARY_NAME}__{device.lower()}"
+    lef_path = LIBS_REF_DIR / "lef" / f"{packaged_name}.lef"
+    if not lef_path.exists():
+        return [Finding(device, "skip", "no packaged lef/*.lef -- run scripts/export_open_pdks.py first")]
+    tech_path = REPO_ROOT / "libs.tech" / "openmempdk" / "magic" / "openmempdk.tech"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = Path(tmp)
+        shutil.copy(lef_path, tmp_path / f"{packaged_name}.lef")
+        script = tmp_path / "check.tcl"
+        script.write_text(
+            f'set rc [catch {{tech load {tech_path} -override}} err]\n'
+            f'if {{$rc}} {{ puts "TECH_LOAD_FAILED: $err"; quit -noprompt }}\n'
+            f'set rc2 [catch {{lef read {packaged_name}.lef}} err2]\n'
+            f'if {{$rc2}} {{ puts "LEF_READ_FAILED: $err2"; quit -noprompt }}\n'
+            f'puts "LEF_READ_OK"\n'
+            f'quit -noprompt\n'
+        )
+        try:
+            result = subprocess.run(
+                ["magic", "-dnull", "-noconsole", str(script)],
+                capture_output=True, text=True, timeout=60, cwd=tmp_path,
+            )
+        except (subprocess.SubprocessError, OSError) as exc:
+            return [Finding(device, "skip", f"magic invocation failed: {exc}")]
+
+        if "TECH_LOAD_FAILED" in result.stdout:
+            return [Finding(device, "error", "openmempdk.tech failed to load")]
+        if "LEF_READ_OK" not in result.stdout:
+            return [Finding(
+                device, "error",
+                f"Magic could not read packaged {lef_path.relative_to(REPO_ROOT)} "
+                f"(stdout tail: {result.stdout.strip()[-300:]})",
+            )]
+
+    return [Finding(device, "info", "packaged lef reads cleanly into real Magic")]
+
+
 def check_device(device: str, real_tools: bool = True) -> list[Finding]:
     findings = list(check_static(device))
     if real_tools:
         findings.extend(check_xschem_netlist(device))
         findings.extend(check_magic_load(device))
         findings.extend(check_lef_load(device))
+        findings.extend(check_packaged_magic_load(device))
+        findings.extend(check_packaged_xschem_netlist(device))
+        findings.extend(check_packaged_lef_load(device))
     return findings
 
 

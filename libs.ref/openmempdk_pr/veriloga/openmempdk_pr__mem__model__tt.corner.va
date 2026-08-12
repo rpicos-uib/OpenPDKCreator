@@ -1,0 +1,16 @@
+// GENERATED FILE - do not hand edit. Source of truth is models/tt/mem.va; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+// MEM tt parameter card -- values only, no equations.
+// Combine with models/mem.va (the model definition) at simulation time
+// by instantiating MEM_MODEL_TE_BE with parameter overrides, e.g.
+// MEM_MODEL_TE_BE #(.Ron(`MEM_TT_Ron), .Roff(`MEM_TT_Roff), ...) inst(TE, BE);
+// See docs/ADR/0004-compact-model-parameter-linkage.md.
+
+`define MEM_TT_Ron 10k
+`define MEM_TT_Roff 1e6
+`define MEM_TT_Vset 1.0
+`define MEM_TT_Vreset -1.0
+`define MEM_TT_Ton 10n
+`define MEM_TT_Toff 10n
+`define MEM_TT_InitialState 0.5
+`define MEM_TT_Temperature 300.0
+`define MEM_TT_Area 1.0

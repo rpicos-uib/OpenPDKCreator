@@ -1,0 +1,12 @@
+* GENERATED FILE - do not hand edit. Source of truth is cells/MEM/tests/test_mem.spice; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+* Smoke test for MEM primitive
+.include "../../../models/tt/mem.spice"
+.include "../../../models/mem.spice"
+.include "../spice/mem.spice"
+
+VTE te 0 0.5
+VBE be 0 0
+X1 te be MEM InitialState=0.4
+
+.op
+.end

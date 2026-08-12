@@ -11,7 +11,7 @@ OpenMemPDK follows an OpenPDK-style split between technology, reference views, p
 | `scripts/` | Utility scripts and validation helpers |
 | `tests/` | Repository-level smoke-test documentation and manifests |
 | `libs.tech/` | Tool-specific technology files |
-| `libs.ref/` | Reference library packaging placeholders |
+| `libs.ref/` | `openmempdk_pr/{mag,xschem,spice,veriloga,verilog,lib,lef,extracted,tests}/` -- the real, open_pdks-format packaged PDK, generated from `cells/`/`models/` by `scripts/export_open_pdks.py` (see [ADR 0014](ADR/0014-open-pdks-format-packaging.md)) |
 | `models/` | Compact-model definitions (`models/<name>.spice`/`.va`, the equations) plus per-corner parameter cards (`models/<corner>/<name>.spice`/`.va`, values only) |
 | `cells/` | Primitive device definitions and views: `layout`, `lef`, `symbol`, `extracted`, `spice`, `veriloga`, `verilog`, `liberty`, `tests` (see [ADR 0006](ADR/0006-extracted-view-per-cell.md), [ADR 0013](ADR/0013-predefined-cells-and-lef-abstracts.md)) |
 | `drc/` | Design-rule placeholders |
@@ -26,6 +26,16 @@ LVS-boolean-rules files under `docs/foundry_handoff_template/`,
 `lvs/setup.tcl` are generated final-format artifacts derived from
 `rules_db/` by `scripts/pdk_wizard/`. They should not be hand-edited;
 edit `rules_db/` and re-save from the wizard instead.
+
+`libs.ref/openmempdk_pr/*` is generated too, but from `cells/`/`models/`
+instead of `rules_db/`: every real, hand-authored device view and compact
+model, copied and renamed under the real open_pdks library-exchange
+naming convention (`openmempdk_pr__<device>[__<corner>].<ext>`) by
+`python3 scripts/export_open_pdks.py`. Also never hand-edited -- edit the
+real source under `cells/`/`models/` and regenerate instead. See
+[ADR 0014](ADR/0014-open-pdks-format-packaging.md) for why a few formats
+(`.mag` sub-cell references, `.spice` subckt names and `.include` paths)
+need more than a plain copy to stay internally consistent once packaged.
 
 `models/<name>.{spice,va}` (model definitions), `models/<corner>/<name>.
 {spice,va}` (parameter cards), and `cells/<device>/{spice,veriloga,

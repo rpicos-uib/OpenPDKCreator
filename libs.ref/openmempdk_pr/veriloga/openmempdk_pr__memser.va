@@ -1,0 +1,19 @@
+// GENERATED FILE - do not hand edit. Source of truth is cells/MEMSER/veriloga/memser.va; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+`include "constants.vams"
+`include "disciplines.vams"
+
+module MEMSER(TE, BE);
+    inout TE, BE;
+    electrical TE, BE;
+
+    parameter integer N = 2;
+    parameter real Pitch = 0.2u;
+    parameter string Orientation = "VERTICAL";
+    parameter real Ron = 10k;
+    parameter real Roff = 1e6;
+    parameter real InitialState = 0.5;
+
+    analog begin
+        I(TE, BE) <+ V(TE, BE) / ((N * Ron) * InitialState + (N * Roff) * (1.0 - InitialState));
+    end
+endmodule

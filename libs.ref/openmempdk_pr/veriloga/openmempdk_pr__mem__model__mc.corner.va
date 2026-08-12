@@ -1,0 +1,19 @@
+// GENERATED FILE - do not hand edit. Source of truth is models/mc/mem.va; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+// MEM mc parameter card -- values only, no equations.
+// TODO: Verilog-A has no direct, simulator-portable equivalent to
+// SPICE's inline agauss() for a `define-based card, so these are the
+// nominal (non-jittered) values with the intended sigma documented for
+// reference; connect to a simulator-supported statistical
+// infrastructure once a target simulator matrix is agreed. The model
+// (models/mem.va) is unchanged and has no Monte-Carlo-specific code
+// path. See docs/ADR/0004-compact-model-parameter-linkage.md.
+
+`define MEM_MC_Ron 10k          // nominal; intended relative sigma 0.1
+`define MEM_MC_Roff 1e6         // nominal; intended relative sigma 0.1
+`define MEM_MC_Vset 1.0
+`define MEM_MC_Vreset -1.0
+`define MEM_MC_Ton 10n
+`define MEM_MC_Toff 10n
+`define MEM_MC_InitialState 0.5
+`define MEM_MC_Temperature 300.0
+`define MEM_MC_Area 1.0

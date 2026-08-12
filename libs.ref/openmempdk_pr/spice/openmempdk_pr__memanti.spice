@@ -1,0 +1,8 @@
+* GENERATED FILE - do not hand edit. Source of truth is cells/MEMANTI/spice/memanti.spice; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+* OpenMemPDK MEMANTI primitive
+.include "openmempdk_pr__mem.spice"
+
+.subckt openmempdk_pr__memanti TE BE PARAMS: Ron={Ron} Roff={Roff} Vset={Vset} Vreset={Vreset} Ton={Ton} Toff={Toff} InitialState=0.5 Temperature={Temperature} Area=1.0
+XPOS TE BE openmempdk_pr__mem Ron={Ron} Roff={Roff} Vset={Vset} Vreset={Vreset} Ton={Ton} Toff={Toff} InitialState={InitialState} Temperature={Temperature} Area={Area}
+XNEG BE TE openmempdk_pr__mem Ron={Ron} Roff={Roff} Vset={Vset} Vreset={Vreset} Ton={Ton} Toff={Toff} InitialState={InitialState} Temperature={Temperature} Area={Area}
+.ends openmempdk_pr__memanti

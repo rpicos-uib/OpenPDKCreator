@@ -1,0 +1,14 @@
+* GENERATED FILE - do not hand edit. Source of truth is cells/MEMXBAR/spice/memxbar.spice; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+* OpenMemPDK MEMXBAR primitive
+* TODO: Replace aggregate buses with generated expanded ports for the chosen simulator flow.
+.subckt openmempdk_pr__memxbar WL_BUS BL_BUS PARAMS: Rows=8 Columns=8 PitchX=0.4u PitchY=0.4u LineWidth=0.1u SelectorPresent=0
+* Aggregate-bus placeholder only. Real array elaboration should be generated from parameters.
+.param ArrayArea = {Rows * Columns * PitchX * PitchY}
+* A subcircuit with zero devices leaves both ports floating, which
+* crashes this ngspice build outright on .op (an internal assertion in
+* dotcards.c, not a normal SPICE error -- verified against a real
+* build, see docs/ADR/0008) rather than just warning. This placeholder
+* resistor keeps the netlist well-formed until real array elaboration
+* replaces it; its value is high enough to be electrically negligible.
+R_PLACEHOLDER WL_BUS BL_BUS 1G
+.ends openmempdk_pr__memxbar

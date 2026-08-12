@@ -1,0 +1,15 @@
+// GENERATED FILE - do not hand edit. Source of truth is models/ss/mem.va; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+// MEM ss parameter card -- values only, no equations.
+// TODO: Replace placeholder SS values with a calibrated slow-switching corner.
+// Combine with models/mem.va (the model definition) at simulation time.
+// See docs/ADR/0004-compact-model-parameter-linkage.md.
+
+`define MEM_SS_Ron 12k
+`define MEM_SS_Roff 1.2e6
+`define MEM_SS_Vset 1.1
+`define MEM_SS_Vreset -1.1
+`define MEM_SS_Ton 15n
+`define MEM_SS_Toff 20n
+`define MEM_SS_InitialState 0.5
+`define MEM_SS_Temperature 300.0
+`define MEM_SS_Area 1.0

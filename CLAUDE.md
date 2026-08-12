@@ -357,7 +357,7 @@ see docs/ADR/0004, 0005, and 0006 before building anything that
 generates a model's equations, an extraction algorithm, or a symbol's
 raw geometry from code.
 
-`docs/ADR/` (0001 through 0013, `docs/ADR/README.md` is the index) is
+`docs/ADR/` (0001 through 0014, `docs/ADR/README.md` is the index) is
 the authoritative record of *why* the repository is shaped this way --
 read it before assuming an architectural question is still open. In
 order: 0001 project philosophy and repository architecture; 0002 the
@@ -438,6 +438,15 @@ segfaults a real Magic 8.3.678 build against this repo's own tech file
 LEF `lef read`s cleanly against the real, unmodified tech file. The
 New Element wizard gained an optional Step 3 to bulk-link `lef`/
 `layout`/`symbol`/`spice`/`veriloga` at once for exactly this case.
+0014 packages that same per-cell view content (plus `models/`) into a
+real, populated `libs.ref/openmempdk_pr/` -- the actual open_pdks
+on-disk format, not just the wizard-managed `rules_db/`-derived
+artifacts -- via `scripts/export_open_pdks.py`, after real Magic/xschem
+verification found three formats need a real content rewrite (not just
+copy-and-rename) to stay internally simulatable once packaged: a
+hierarchical device's `.mag` `use <subcell>` reference, a `.spice`
+file's `.subckt`/hierarchical-instantiation names, and cross-device
+`.include` paths.
 Fixed: a broken `.include` across six `.spice` decks; a symbol pin
 order mismatched against `.subckt` port order for five of six devices;
 corner/Monte-Carlo parameter forwarding (verified differing results
@@ -504,6 +513,30 @@ implies at true DC, not the declared initial condition) --
 macromodel. `examples/mem_layout_to_simulation/` and
 `examples/mem_layout_schematic_lvs/` were updated (a real, in-dead-zone
 `0.5V` read, not the old `.op` at `1.0V`) and re-verified accordingly.
+
+`libs.ref/openmempdk_pr/` is now a real, populated open_pdks-format
+packaged PDK -- the concrete answer to "the wizard lets you author
+technology data, but does it ever get saved in the real open_pdks
+format?" (it didn't; `libs.ref/` was previously documented as
+"packaging placeholders"). `scripts/export_open_pdks.py` packages every
+real view under `cells/<device>/<view>/*` and every compact model under
+`models/` into `libs.ref/openmempdk_pr/{mag,xschem,spice,veriloga,
+verilog,lib,lef,extracted,tests}/`, under the real open_pdks
+library-exchange naming convention (`openmempdk_pr__<device>
+[__<corner>].<ext>`) -- real, regenerated copies, never hand-edited, the
+same discipline `exporters.py` already applies to its own outputs.
+Packaging is not a plain copy-and-rename for every format: real Magic/
+xschem verification (during design, and via a new packaged-tree tier in
+`scripts/check_cell_coherence.py`) found a hierarchical device's `.mag`
+`use <subcell>` reference, a packaged `.spice` file's `.subckt`/
+hierarchical-instantiation names, and cross-device `.include` paths all
+need a real, mechanical content rewrite to stay resolvable once the
+per-device-nested `cells/` tree becomes a flat packaged one -- confirmed
+with a real end-to-end `ngspice` simulation running purely against the
+packaged tree (no `cells/`/`models/` reference at all). See
+[ADR 0014](docs/ADR/0014-open-pdks-format-packaging.md). Wizard GUI
+integration (a "Package as open_pdks" action) is deliberately deferred;
+the standalone script is the real, verified deliverable of this pass.
 
 `scripts/pdk_wizard/tests/` is a real, isolated, stdlib-only automated
 test suite (196 tests as of this writing, verified passing under a real

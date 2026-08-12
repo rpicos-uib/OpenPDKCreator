@@ -1,0 +1,23 @@
+// GENERATED FILE - do not hand edit. Source of truth is cells/MEM1T1R/veriloga/mem1t1r.va; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+`include "constants.vams"
+`include "disciplines.vams"
+
+module MEM1T1R(WL, BL, SL);
+    inout WL, BL, SL;
+    electrical WL, BL, SL;
+
+    parameter real Ron = 10k;
+    parameter real Roff = 1e6;
+    parameter real InitialState = 0.5;
+    parameter real Wsel = 1u;
+    parameter real Lsel = 90n;
+
+    analog begin
+        // TODO: Replace this gate-weighted conductance with a real selector device
+        // and a proper embedded MEM compact model instance.
+        // transition() is part of the Verilog-A LRM but not yet implemented by
+        // OpenVAF (verified against a real build, see docs/ADR/0008), so this
+        // is a hard threshold rather than a smoothed edge until that changes.
+        I(BL, SL) <+ V(WL) > 0.6 ? V(BL, SL) / (Ron * InitialState + Roff * (1.0 - InitialState)) : 0.0;
+    end
+endmodule

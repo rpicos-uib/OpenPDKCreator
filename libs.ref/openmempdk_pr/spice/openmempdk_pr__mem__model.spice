@@ -1,0 +1,49 @@
+* GENERATED FILE - do not hand edit. Source of truth is models/mem.spice; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+* OpenMemPDK MEM compact-model definition (equations only).
+* Parameter VALUES for a specific corner live in models/<corner>/mem.spice
+* (parameter cards, not equations) -- see
+* docs/ADR/0004-compact-model-parameter-linkage.md. The interface name
+* MEM_MODEL_TE_BE must remain stable; cells/MEM/spice/mem.spice's public
+* MEM wrapper instantiates it by that name.
+*
+* State evolution: a linear threshold-switching model with a Joglekar
+* window function -- the same shape used by widely-cited memristor SPICE
+* macromodels (e.g. Biolek et al. 2009's HP TiO2 model; the TEAM/VTEAM
+* family's threshold-gated linear regime), not a fit to any specific
+* device, consistent with this repository's generic/technology-agnostic
+* positioning. x (0=Roff, 1=Ron, matching gmem() below) ramps toward 1
+* at rate 1/Ton while V(TE,BE) exceeds Vset, ramps toward 0 at rate
+* 1/Toff while it is below Vreset, and holds -- nonvolatile -- between
+* the two thresholds. windowfn(x)=4x(1-x) forces the rate to zero at
+* x=0/1 so x can never overshoot its [0,1] bounds.
+*
+* Requires a transient (.tran ... UIC, with .ic V(xstate)=<InitialState>
+* or an IC= on the state capacitor below) to see real switching -- a
+* bare .op/.dc no longer reads back the InitialState parameter directly,
+* the same way no real dynamic memristor SPICE macromodel's resistance
+* is defined by a static operating point. See
+* examples/mem_layout_to_simulation/ for the real, verified transient
+* usage and its pinched-hysteresis result.
+.subckt MEM_MODEL_TE_BE TE BE PARAMS: Ron={Ron} Roff={Roff} Vset={Vset} Vreset={Vreset} Ton={Ton} Toff={Toff} InitialState=0.5 Temperature={Temperature} Area=1.0
+.param x0 = {InitialState}
+.func clampx(x) = {max(0.0, min(1.0, x))}
+.func windowfn(x) = {4*clampx(x)*(1-clampx(x))}
+.func dxdt(v,x) = {(v > Vset) ? (windowfn(x)/Ton) : ((v < Vreset) ? (-windowfn(x)/Toff) : 0)}
+.func gmem(x) = {1/(Ron*clampx(x) + Roff*(1-clampx(x)))}
+
+* State node: V(xstate) IS x, held on a real 1F integrating capacitor
+* and driven by dxdt(V(TE,BE), x) as its charging current -- the
+* standard SPICE trick for representing an ODE state variable. Node
+* order (0, xstate) on Gx is deliberate and verified: G<n+><n-> VALUE=
+* {I} in this ngspice build drives dV(n+)/dt = -I/C, so this order is
+* what makes dV(xstate)/dt = +dxdt(...), not its negation. Rleak is not
+* a physical leakage path -- every SPICE node needs a DC path to
+* ground, and at 1e12 ohms its RC time constant (1e12 s) is negligible
+* against any realistic Ton/Toff, so it does not meaningfully discharge
+* the (nonvolatile) state.
+Cx xstate 0 1 IC={x0}
+Rleak xstate 0 1T
+Gx 0 xstate VALUE = { dxdt(V(TE,BE), V(xstate)) }
+
+Gmem TE BE VALUE = { V(TE,BE) * gmem(V(xstate)) * Area }
+.ends MEM_MODEL_TE_BE

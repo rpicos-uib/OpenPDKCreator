@@ -1,0 +1,8 @@
+* GENERATED FILE - do not hand edit. Source of truth is cells/MEMXBAR/tests/test_memxbar.spice; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+* Smoke test for MEMXBAR primitive
+.include "../spice/memxbar.spice"
+
+X1 wl_bus bl_bus MEMXBAR Rows=4 Columns=4 PitchX=0.4u PitchY=0.4u LineWidth=0.1u SelectorPresent=0
+
+.op
+.end

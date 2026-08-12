@@ -1,0 +1,11 @@
+* GENERATED FILE - do not hand edit. Source of truth is cells/MEM1T1R/spice/mem1t1r.spice; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+* OpenMemPDK MEM1T1R primitive
+.include "openmempdk_pr__mem.spice"
+
+.model SWSEL SW(Ron=50 Roff=1e9 Vt=0.6 Vh=0.1)
+
+.subckt openmempdk_pr__mem1t1r WL BL SL PARAMS: Ron={Ron} Roff={Roff} Vset={Vset} Vreset={Vreset} Ton={Ton} Toff={Toff} InitialState=0.5 Temperature={Temperature} Area=1.0 Wsel=1u Lsel=90n
+* TODO: Replace the switch selector with an NMOS compact model and extraction-aware device.
+SSEL BL NINT WL 0 SWSEL
+XMEM NINT SL openmempdk_pr__mem Ron={Ron} Roff={Roff} Vset={Vset} Vreset={Vreset} Ton={Ton} Toff={Toff} InitialState={InitialState} Temperature={Temperature} Area={Area}
+.ends openmempdk_pr__mem1t1r

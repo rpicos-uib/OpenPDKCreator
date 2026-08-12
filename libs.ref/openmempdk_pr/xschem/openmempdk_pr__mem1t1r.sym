@@ -1,0 +1,16 @@
+v {xschem placeholder symbol}
+G {}
+K {type=subcircuit
+format="@name @pinlist @symname Ron=@Ron Roff=@Roff Wsel=@Wsel Lsel=@Lsel"
+template="name=X1T1R Ron=10k Roff=1Meg Wsel=1u Lsel=90n"}
+T {MEM1T1R} 20 -5 0 0 0.35 0.35 {}
+L 4 20 -30 80 -30 {}
+L 4 20 30 80 30 {}
+L 4 20 -30 20 30 {}
+L 4 80 -30 80 30 {}
+L 4 0 20 -20 20 {}
+B 5 -22.5 17.5 -17.5 22.5 {name=WL dir=input}
+L 4 100 0 120 0 {}
+B 5 117.5 -2.5 122.5 2.5 {name=BL dir=inout}
+L 4 0 -20 -20 -20 {}
+B 5 -22.5 -22.5 -17.5 -17.5 {name=SL dir=inout}

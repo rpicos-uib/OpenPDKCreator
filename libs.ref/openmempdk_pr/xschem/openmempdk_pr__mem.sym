@@ -1,0 +1,16 @@
+v {xschem placeholder symbol}
+G {}
+K {type=subcircuit
+format="@name @pinlist @symname Ron=@Ron Roff=@Roff Vset=@Vset Vreset=@Vreset Ton=@Ton Toff=@Toff InitialState=@InitialState Temperature=@Temperature Area=@Area"
+template="name=XMEM Ron=10k Roff=1Meg Vset=1.0 Vreset=-1.0 Ton=10n Toff=10n InitialState=0.5 Temperature=300 Area=1.0"}
+T {MEM} 35 -5 0 0 0.35 0.35 {}
+L 4 40 0 80 0 {}
+L 4 0 0 40 0 {}
+L 4 40 -20 80 -20 {}
+L 4 40 20 80 20 {}
+L 4 40 -20 40 20 {}
+L 4 80 -20 80 20 {}
+L 4 80 0 100 0 {}
+B 5 97.5 -2.5 102.5 2.5 {name=TE dir=inout}
+L 4 0 0 -20 0 {}
+B 5 -22.5 -2.5 -17.5 2.5 {name=BE dir=inout}

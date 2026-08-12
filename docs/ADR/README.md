@@ -28,6 +28,7 @@ sources conflict with an ADR, the ADR wins.
 | [0011](0011-hierarchical-device-extraction.md) | Hierarchical Device Extraction: `MEM1T1R`'s Layout Instantiates `MEM` as a Magic Sub-Cell, Verified by a Structurally-Scoped LVS Check | Accepted |
 | [0012](0012-by-element-as-device-lifecycle-and-file-linking-hub.md) | The By Element Tab Becomes the Device Lifecycle and File-Linking Hub: New/Remove Element, and a Generic Load-From-File Path for Every Freestanding View | Accepted |
 | [0013](0013-predefined-cells-and-lef-abstracts.md) | Predefined Cells: `lef/` Joins the View Set as a Real, Hand-Authored Black-Box Abstract, and the New Element Wizard Gains an Optional Bulk-Import Step | Accepted |
+| [0014](0014-open-pdks-format-packaging.md) | Packaging `libs.ref/`: Exporting the Wizard's Data as a Real, Installable open_pdks-Format PDK | Accepted |
 
 ## Process
 

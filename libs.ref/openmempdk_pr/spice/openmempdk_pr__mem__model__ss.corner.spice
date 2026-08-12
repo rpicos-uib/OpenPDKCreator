@@ -1,0 +1,15 @@
+* GENERATED FILE - do not hand edit. Source of truth is models/ss/mem.spice; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+* MEM ss parameter card -- values only, no equations.
+* TODO: Replace synthetic slow-corner values with fitted slow-corner data.
+* Combine with models/mem.spice (the model definition) at simulation
+* time. See docs/ADR/0004-compact-model-parameter-linkage.md.
+
+.param Ron = 12k
+.param Roff = 1.2Meg
+.param Vset = 1.1
+.param Vreset = -1.1
+.param Ton = 15n
+.param Toff = 20n
+.param InitialState = 0.5
+.param Temperature = 300
+.param Area = 1.0

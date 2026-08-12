@@ -7,11 +7,25 @@ error messages, and the reasoning behind each item live in
 [`docs/ADR/0011-hierarchical-device-extraction.md`](docs/ADR/0011-hierarchical-device-extraction.md)'s,
 [`docs/ADR/0012-by-element-as-device-lifecycle-and-file-linking-hub.md`](docs/ADR/0012-by-element-as-device-lifecycle-and-file-linking-hub.md)'s,
 and
-[`docs/ADR/0013-predefined-cells-and-lef-abstracts.md`](docs/ADR/0013-predefined-cells-and-lef-abstracts.md)'s
+[`docs/ADR/0013-predefined-cells-and-lef-abstracts.md`](docs/ADR/0013-predefined-cells-and-lef-abstracts.md)'s,
+and
+[`docs/ADR/0014-open-pdks-format-packaging.md`](docs/ADR/0014-open-pdks-format-packaging.md)'s
 Future Work sections and [`session.md`](session.md) — read those before
 starting any item below, they are not duplicated here.
 
 ## Next up
+
+- [ ] Wire a real "Package as open_pdks" action into the wizard (Toolchain
+      tab, wrapping `scripts/export_open_pdks.py` the same way that tab
+      already wraps `scripts/eda_tools.py`) -- the standalone script itself
+      is done and real-tool-verified (see ADR 0014), wizard GUI integration
+      was deliberately deferred to a fast-follow.
+- [ ] A real, full layout-to-simulation example purely from the packaged
+      `libs.ref/openmempdk_pr/` tree (Magic extraction from its `mag/`
+      feeding a real ngspice run against its `spice/`), matching
+      `examples/mem_layout_to_simulation/`'s rigor for the source tree --
+      ADR 0014 verified Magic extraction and ngspice simulation separately
+      against the packaged tree, not yet chained end to end.
 
 - [x] ~~Add a New/Remove Element sub-wizard and generic file-linking to
       the By Element tab~~ — done: `gui/new_element_wizard.py` asks

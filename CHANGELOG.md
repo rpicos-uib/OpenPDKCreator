@@ -8,6 +8,23 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
 
 ### Added
 
+- `libs.ref/openmempdk_pr/` is now a real, populated open_pdks-format
+  packaged PDK (`{mag,xschem,spice,veriloga,verilog,lib,lef,extracted,
+  tests}/`, real open_pdks library-exchange filenames), generated from
+  `cells/<device>/<view>/*` and `models/*` by the new
+  `scripts/export_open_pdks.py` -- the concrete missing "last step"
+  between authoring technology data in the wizard and a real EDA tool
+  being able to consume this PDK the way it would consume sky130. Real
+  Magic/xschem verification (during design, and via a new packaged-tree
+  tier in `scripts/check_cell_coherence.py`) found three real content
+  rewrites a plain copy-and-rename can't skip: a hierarchical device's
+  `.mag` `use <subcell>` reference, a packaged `.spice` file's
+  `.subckt`/hierarchical-instantiation names (to match what a renamed
+  `xschem/*.sym` will actually netlist), and cross-device `.include`
+  paths -- confirmed with a real end-to-end `ngspice` simulation running
+  purely against the packaged tree. See
+  [ADR 0014](docs/ADR/0014-open-pdks-format-packaging.md).
+
 - `rules_db/`: the authoritative, program-format source of truth for
   layers, design rules, and extraction (PEX) parameters (`layers.yaml`,
   `design_rules.yaml`, `extraction_parameters.yaml`).

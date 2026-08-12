@@ -1,0 +1,10 @@
+/* GENERATED FILE - do not hand edit. Source of truth is cells/MEM1T1R/liberty/mem1t1r.lib; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md). */
+library(openmempdk_mem1t1r_placeholder) {
+  delay_model : table_lookup;
+  cell(MEM1T1R) {
+    area : 4.0;
+    pin(WL) { direction : input; }
+    pin(BL) { direction : inout; }
+    pin(SL) { direction : inout; }
+  }
+}

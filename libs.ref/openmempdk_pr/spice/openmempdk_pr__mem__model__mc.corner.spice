@@ -1,0 +1,45 @@
+* GENERATED FILE - do not hand edit. Source of truth is models/mc/mem.spice; regenerate via scripts/export_open_pdks.py (see docs/ADR/0014-open-pdks-format-packaging.md).
+* MEM mc parameter card -- values only, no equations.
+* Monte-Carlo variability is expressed here as agauss() directly on the
+* parameter values themselves (a standard SPICE technique); the model
+* (models/mem.spice) is unchanged and has no Monte-Carlo-specific code
+* path -- it just uses Ron/Roff normally. Combine with models/mem.spice
+* at simulation time. See
+* docs/ADR/0004-compact-model-parameter-linkage.md.
+* TODO: Replace placeholder distributions with measured or
+* literature-backed variability models for Ron, Roff, threshold
+* voltages, and switching times.
+*
+* Verified against a real ngspice build (see docs/ADR/0008): its .param
+* -level agauss(mean, sigma, num) accepts only a bare numeric literal for
+* `sigma` -- an arithmetic expression (10k*SigmaRon) or a .param
+* reference there silently evaluates to inf/0 instead of erroring, which
+* is exactly the kind of "looks fine, simulates wrong" bug this ADR is
+* about. SigmaRon/SigmaRoff are kept below as the documented,
+* traceable *source* of the precomputed absolute deviation values
+* actually used.
+*
+* Second real, verified quirk (found while building
+* tutorial/sim/schematic/mem_mc_single.sch): agauss(mean, deviation,
+* num_sigma)'s real standard deviation is deviation/num_sigma, NOT
+* deviation itself -- confirmed by sampling a 300-point
+* agauss(10000, 1000, 3) population and measuring its real empirical
+* std (~333, matching 1000/3, not 1000). A genuine 10% relative sigma
+* therefore needs deviation = num_sigma * SigmaRon * nominal
+* (3 * 0.1 * 10k = 3k, 3 * 0.1 * 1Meg = 300k), not SigmaRon * nominal
+* directly -- the previous values here (1k, 100k) actually delivered
+* ~3.33% relative sigma, not the intended 10%. Re-verify this file's
+* real empirical CV after any further change to SigmaRon/SigmaRoff or
+* the num_sigma literal (3) below.
+
+.param SigmaRon = 0.1
+.param SigmaRoff = 0.1
+.param Ron = {agauss(10k, 3k, 3)}
+.param Roff = {agauss(1Meg, 300k, 3)}
+.param Vset = 1.0
+.param Vreset = -1.0
+.param Ton = 10n
+.param Toff = 10n
+.param InitialState = 0.5
+.param Temperature = 300
+.param Area = 1.0
