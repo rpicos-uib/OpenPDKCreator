@@ -54,7 +54,13 @@ in this document is of the real, unmodified wizard GUI
 (\texttt{scripts/pdk\_wizard/}) running against a real Tk display; every
 terminal log and plot is the real output of real EDA tools (Magic 8.3.678,
 KLayout, ngspice, Netgen) run against this repository's actual files --
-nothing here is a mockup.
+nothing here is a mockup. This revision additionally documents the
+Toolchain tab's \emph{Package as open\_pdks...} action
+(Section~\ref{sec:packaging}), the real open\_pdks on-disk format it
+produces (Section~\ref{sec:openpdksformat}), and, in
+Appendix~\ref{app:pythonref}, every public function in the wizard's core
+Python modules -- the ones a contributor or a future script would actually
+import and call, not the Tkinter view classes underneath each tab.
 \end{abstract}
 
 \tableofcontents
@@ -72,7 +78,14 @@ truth for layers, design rules, extraction/PEX parameters, device-recognition
 rules, and device-to-compact-model bindings. This walkthrough drives that
 real GUI, live, against a genuinely empty project (no layers, no devices,
 nothing in \texttt{rules\_db/} at all) and builds it up into two working
-device cells, capturing a real screenshot after every step.
+device cells, capturing a real screenshot after every step. Section~\ref{sec:packaging}
+onward extends the walkthrough past that point: how the wizard packages
+everything it just authored into the real open\_pdks format
+(Section~\ref{sec:openpdksformat}), and, in
+Appendix~\ref{app:pythonref}, a reference for every public function in
+the ten core Python modules underneath the GUI -- useful once a reader
+wants to script against this repository directly, e.g. from a CI job or
+an external generator, rather than through the Tk interface.
 
 \subsection{How this document was produced}
 
@@ -202,7 +215,11 @@ Design Rules tab and regenerated into a real KLayout DRC script
 rule \texttt{M1.W.1} and draws it live on the tab's own diagram
 (Figure~\ref{fig:drcrule}) -- exactly the same form/canvas pattern the
 Extraction Rules tab uses, per this wizard's "every domain gets a
-list+form+diagram tab" convention.
+list+form+diagram tab" convention. What \emph{Minimum width} actually
+means -- how many layers it takes, its default units, which diagram
+renderer draws it -- is not hard-coded into this tab at all: it comes
+from \texttt{schema.CHECK\_TYPES}, a declarative registry shared by
+every rule-domain tab (Appendix~\ref{app:api:schema}).
 
 \begin{figure}[htbp]
   \centering
@@ -314,6 +331,7 @@ over, in keeping with this whole document's real-tools-only discipline.
 \clearpage
 % ============================================================
 \section{Creating the MEM device (native extraction)}
+\label{sec:memcreate}
 % ============================================================
 
 Back on the By Element tab, clicking \emph{New} opens the New Element
@@ -344,7 +362,11 @@ scaffolds \texttt{cells/MEM/\{layout,lef,symbol,spice,veriloga,verilog,\allowbre
 liberty,tests,extracted\}/} (an \texttt{extracted} view too, since native
 devices get a real LVS extraction procedure of their own -- see
 \href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0006-extracted-view-per-cell.md}{ADR
-0006}). An optional Step 3 (Figure~\ref{fig:newelstep3}) offers to
+0006}), via \texttt{element\_scaffold.scaffold\_device\_directories}
+(Appendix~\ref{app:api:element_scaffold}) -- directories and a short
+per-view \texttt{README.md} only, deliberately no placeholder content
+files, so a view's real content is always either hand-authored or
+linked in, never fabricated. An optional Step 3 (Figure~\ref{fig:newelstep3}) offers to
 bulk-link already-existing files right away -- the ``predefined cell'' case
 (\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0013-predefined-cells-and-lef-abstracts.md}{ADR
 0013}) -- skipped here in favor of linking each view individually in
@@ -413,7 +435,11 @@ xschem build; see
 \href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0008-eda-toolchain-coherence-audit.md}{ADR
 0008} finding (a)). Figure~\ref{fig:sympins} shows the result.
 \emph{Save} writes \texttt{cells/MEM/symbol/mem.sym}
-(Figure~\ref{fig:symsaved}).
+(Figure~\ref{fig:symsaved}). The tab's canvas is a thin presentation
+layer over \texttt{symbol\_format.py}'s own parse/layout/render
+functions (Appendix~\ref{app:api:symbol_format}) -- the same module a
+script outside the GUI would use to read or write a \texttt{.sym} file
+directly.
 
 \begin{figure}[htbp]
   \centering
@@ -617,7 +643,10 @@ corner's real \texttt{Ron}/\texttt{Roff}/\texttt{Vset}/\texttt{Vreset}
 values), and the Device Models tab records the single fact assigning a
 device to a model by name (Figure~\ref{fig:devicemodel}). Swapping
 \texttt{MEM}'s model later would never require touching its layer stack, and
-vice versa.
+vice versa -- that binding is the \texttt{DeviceModel} record
+(Appendix~\ref{app:api:models}), looked up by
+\texttt{Project.model\_for\_device}, independent of \texttt{Device}'s own
+\texttt{stack\_layers}.
 
 \begin{figure}[htbp]
   \centering
@@ -1197,10 +1226,12 @@ bit-cells are built the way they are, not only for yield.
 % ============================================================
 
 \subsection{Toolchain tab: real, live tool detection}
+\label{sec:toolchain}
 
 The Toolchain tab is not a static compatibility table -- it calls a
 standalone, dependency-free checker
-(\texttt{scripts/eda\_tools.py}) that actually probes \texttt{PATH} for each
+(\texttt{scripts/eda\_tools.py}, Appendix~\ref{app:api:eda_tools}) that
+actually probes \texttt{PATH} for each
 tool. Figure~\ref{fig:toolchain} is what it reports \emph{inside the exact
 container this walkthrough was generated in}: every required tool found,
 including the ones this walkthrough exercised directly (Magic, ngspice,
@@ -1247,8 +1278,11 @@ action, regenerates every final-format file derived from it: the KLayout
 layer-properties XML and layer map, the foundry-handoff CSVs, the DRC deck,
 the PEX deck, and the LVS device-mapping files -- so the program-format
 source of truth and the tool-consumed artifacts can never silently drift
-apart. Figure~\ref{fig:saved} shows the resulting status bar after saving
-this walkthrough's own scratch project.
+apart. Every one of those regenerated files is rendered by its own
+function in \texttt{exporters.py} (Appendix~\ref{app:api:exporters}),
+called in sequence by \texttt{exporters.export\_all}. Figure~\ref{fig:saved}
+shows the resulting status bar after saving this walkthrough's own
+scratch project.
 
 \begin{figure}[htbp]
   \centering
@@ -1257,6 +1291,63 @@ this walkthrough's own scratch project.
   downstream file regenerated in one action.}
   \label{fig:saved}
 \end{figure}
+
+\subsection{Packaging as a real open\_pdks-format PDK}
+\label{sec:packaging}
+
+\emph{Save} regenerates files derived from \texttt{rules\_db/} -- but
+none of the device content this walkthrough authored directly (the
+symbol, the linked layout/LEF/SPICE views, the compact model) lives in
+\texttt{rules\_db/} at all; it lives under \texttt{cells/} or \texttt{models/}
+directly. A second, distinct toolbar action on this same tab,
+\emph{Package as open\_pdks...} (plus an \emph{Also remove stale files}
+checkbox for the same discipline \texttt{exporters.py} already applies),
+packages exactly that content into
+\texttt{libs.ref/openmempdk\_pr/} -- the real, open\_pdks on-disk format
+described in full in Section~\ref{sec:openpdksformat}.
+Figure~\ref{fig:openpdksbutton} shows it in the toolbar. Unlike
+\emph{Install}/\emph{Launch}, this involves no external tool or process
+at all: it calls \texttt{export\_open\_pdks.export\_all}
+(Appendix~\ref{app:api:export_open_pdks}) in-process, the same footing
+\emph{Save} already uses for \texttt{exporters.export\_all} -- after the
+same explicit confirmation dialog naming exactly what it will do.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/31_toolchain_open_pdks_button.png}
+  \caption{The Toolchain tab's toolbar: \emph{Package as open\_pdks...}
+  and \emph{Also remove stale files}, alongside the tools this tab
+  already checks and launches.}
+  \label{fig:openpdksbutton}
+\end{figure}
+
+Listing~\ref{lst:openpdkspackaging} is real, captured output of an
+equivalent \texttt{python3 scripts/export\_open\_pdks.py} run against
+this repository's own already-committed content, captured in this
+session rather than screenshotted directly: the app's own status bar
+(where the button's click handler reports the same count) sits below
+this window's captured region, the same reason
+Figure~\ref{fig:saved}'s own status text isn't visible in its
+screenshot either.
+\texttt{libs.ref/openmempdk\_pr/} is itself version-controlled, so this
+particular run is idempotent -- byte-identical to what is already
+committed (confirmed via \texttt{git status} during this feature's own
+live-driven verification,
+\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0014-open-pdks-format-packaging.md}{ADR
+0014}'s Future Work).
+
+\begin{lstlisting}[caption={Real, captured output of \texttt{python3 scripts/export\_open\_pdks.py} against this repository (58 files: one per device/view, plus each corner card, that has real content).},label={lst:openpdkspackaging}]
+Packaged 58 file(s) into libs.ref/openmempdk_pr/:
+  extracted/: 4
+  lef/: 1
+  lib/: 6
+  mag/: 6
+  spice/: 11
+  tests/: 7
+  verilog/: 6
+  veriloga/: 11
+  xschem/: 6
+\end{lstlisting}
 
 \subsection{Removing an element}
 
@@ -1268,6 +1359,199 @@ noting: it asks two \emph{independent} confirmations -- one to remove the
 also permanently delete that directory tree, since the second is
 destructive and not recoverable via \emph{File $>$ Reload from disk} while
 the first is not.
+
+\clearpage
+% ============================================================
+\section{The open\_pdks format}
+\label{sec:openpdksformat}
+% ============================================================
+
+Every device, symbol, and compact model this walkthrough created lives,
+by design, in two different real, on-disk shapes at once: the
+hand-authored \emph{source} under \texttt{cells/\textless
+Device\textgreater/\textless view\textgreater/} and \texttt{models/},
+edited directly or through this wizard; and a real, \emph{packaged}
+copy under \texttt{libs.ref/openmempdk\_pr/} and \texttt{libs.tech/},
+in the same on-disk convention real open-source PDKs (SkyWater
+\texttt{sky130}, GlobalFoundries \texttt{gf180mcu}, IHP \texttt{SG13G2})
+ship in -- so that a real EDA tool pointed at this repository finds
+every view exactly where it would expect to find \texttt{sky130A}'s
+own. This section explains that format directly: both halves confirmed
+against real, published \texttt{fossi-foundation/open-pdks} source, not
+assumed
+(\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0014-open-pdks-format-packaging.md}{ADR
+0014},
+\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0015-flatten-libs-tech.md}{ADR
+0015}).
+
+\subsection{\texttt{libs.tech/}: one flat directory per tool}
+
+A real, installed open\_pdks PDK variant's technology files live under
+a flat \texttt{libs.tech/\textless tool\textgreater/} -- confirmed
+directly against \texttt{fossi-foundation/open-pdks}'s real
+\texttt{sky130/Makefile.in}, which defines \texttt{MAGICTOP =
+libs.tech/magic} (no PDK-name nesting) and stages the real technology
+file as \texttt{libs.tech/magic/sky130A.tech}: the \emph{directory} is
+flat, but the staged \emph{file} keeps the PDK variant's own
+identifying name. This repository matches that shape exactly:
+\texttt{libs.tech/magic/openmempdk.tech},
+\texttt{libs.tech/klayout/openmempdk.lyp},
+\texttt{libs.tech/netgen/openmempdk\_setup.tcl},
+\texttt{libs.tech/lef/openmempdk\_tech.lef} -- one flat directory per
+tool, every filename keeping the PDK's own \texttt{openmempdk}
+identity, the same way \texttt{sky130A.tech} keeps \texttt{sky130A}'s.
+This is exactly what every \texttt{tech load
+\$REPO\_ROOT/libs.tech/magic/openmempdk.tech -override} invocation
+throughout this document has been loading all along.
+
+An earlier revision of this repository nested an extra
+\texttt{openmempdk/} directory inside \texttt{libs.tech/}
+(\texttt{libs.tech/openmempdk/magic/...}) -- redundant, since this
+repository's own root already plays the role a real installed
+\texttt{\$PDK\_ROOT/sky130A/} would. Flattening it out (ADR 0015) also
+caught two real, latent relative-path bugs invisible to a plain string
+search for the old path: \texttt{libs.tech/netgen/openmempdk\_setup.tcl}'s
+own repository-root traversal (\texttt{[file join \$setup\_dir .. ..
+..]}, one level too many once flattened), and a stale relative ADR link
+in \texttt{libs.tech/magic/README.md} -- both found only by checking
+what each file's relative-path arithmetic actually resolved to at the
+new nesting depth, not by search-and-replace alone.
+
+\subsection{\texttt{libs.ref/}: packaged device views, real open\_pdks naming}
+\label{sec:libsref}
+
+Real open\_pdks' own reference-library convention, confirmed against
+the published \texttt{fossi-foundation/skywater-pdk-libs-sky130\_fd\_pr}
+repository, is:
+
+\begin{lstlisting}
+<pdk-variant>/
+  libs.doc, libs.qa
+  libs.ref/<family>_<tag>/{cdl,gds,lef,lib,mag,maglef,spice,verilog,xschem}/
+        files named <family>_<tag>__<cell>[__<corner>].<ext>
+  libs.tech/<tool>/...
+\end{lstlisting}
+
+This repository's family/tag is \texttt{openmempdk\_pr}, so a device's
+packaged files live under \texttt{libs.ref/\allowbreak openmempdk\_pr/\allowbreak\textless
+view\textgreater/\allowbreak openmempdk\_pr\_\_\textless device
+lowercased\textgreater[\_\_\textless corner\textgreater.corner].\textless
+ext\textgreater} -- e.g.\ \texttt{libs.ref/\allowbreak openmempdk\_pr/\allowbreak mag/\allowbreak openmempdk\_pr\_\_mem.mag}
+or \texttt{libs.ref/\allowbreak openmempdk\_pr/\allowbreak spice/\allowbreak openmempdk\_pr\_\_mem\_\_model\_\_tt.corner.spice}.
+Table~\ref{tab:viewmap} is the real mapping every \texttt{cells/} view
+packages into, produced by
+\texttt{export\_open\_pdks.py} (Appendix~\ref{app:api:export_open_pdks}):
+
+\begin{table}[htbp]
+  \centering
+  \begin{tabular}{ll}
+    \toprule
+    \texttt{cells/\textless Device\textgreater/} view & packaged \texttt{libs.ref/openmempdk\_pr/} directory \\
+    \midrule
+    \texttt{layout/*.mag} & \texttt{mag/} \\
+    \texttt{symbol/*.sym} & \texttt{xschem/} \\
+    \texttt{spice/*.spice} & \texttt{spice/} \\
+    \texttt{veriloga/*.va} & \texttt{veriloga/} \\
+    \texttt{verilog/*.v} & \texttt{verilog/} \\
+    \texttt{liberty/*.lib} & \texttt{lib/} \\
+    \texttt{lef/*.lef} & \texttt{lef/} \\
+    \texttt{extracted/*.tcl} & \texttt{extracted/} \\
+    \texttt{tests/*} & \texttt{tests/} \\
+    \bottomrule
+  \end{tabular}
+  \caption{The real \texttt{cells/} view -> packaged directory mapping
+  (plus \texttt{models/mem.\{spice,va\}} and each
+  \texttt{models/\textless corner\textgreater/mem.\{spice,va\}}, packaged
+  into \texttt{spice/} or \texttt{veriloga/} under an \texttt{\_\_model}
+  middle token to avoid colliding with \texttt{cells/MEM/spice/mem.spice}'s
+  own packaged public wrapper).}
+  \label{tab:viewmap}
+\end{table}
+
+Every packaged file is a real, regenerated \emph{copy}, never
+hand-edited -- the same discipline \texttt{exporters.py} already
+applies to every one of its own outputs (real open\_pdks itself
+explicitly permits symlinks instead, but this repository chose copies:
+they survive a zipped, non-symlink-aware distribution, and fit the
+"derived, regenerate-don't-edit" convention every other generated
+artifact here already uses). \texttt{--clean} (the wizard's own
+\emph{Also remove stale files} checkbox, Section~\ref{sec:packaging})
+removes any packaged file whose real source no longer exists, so the
+packaged tree can never silently drift ahead of \texttt{cells/} or \texttt{models/}.
+
+\subsection{Content rewrites needed when packaging}
+
+A plain copy-and-rename is not always enough. Real Magic/xschem/ngspice
+verification during ADR 0014's design found three real, mechanical
+content rewrites needed to keep a packaged file internally simulatable
+once its filename changes:
+
+\begin{enumerate}
+  \item \textbf{A hierarchical device's \texttt{.mag} sub-cell
+  reference.} \texttt{cells/MEM1T1R/layout/mem1t1r.mag} really does
+  \texttt{use mem mem\_0} -- Magic resolves that by looking for a file
+  named \texttt{mem.mag}, which no longer exists under that name once
+  packaged. Rewritten to \texttt{use openmempdk\_pr\_\_mem mem\_0},
+  verified against a real Magic 8.3.678 build to still load and extract
+  correctly.
+  \item \textbf{A packaged \texttt{.spice} file's \texttt{.subckt}/
+  instantiation names.} Real xschem's own \texttt{@symname} derives an
+  instantiation name from the symbol \emph{file's} basename -- a
+  packaged \texttt{xschem/openmempdk\_pr\_\_mem.sym} netlists as
+  \texttt{X1 TE BE openmempdk\_pr\_\_mem}, not \texttt{X1 TE BE MEM} --
+  so \texttt{cells/MEM/spice/mem.spice}'s own \texttt{.subckt MEM} is
+  rewritten to \texttt{.subckt openmempdk\_pr\_\_mem} in the packaged
+  copy (and any bare \texttt{MEM} token on an \texttt{X...}
+  instantiation line, the same way).
+  \item \textbf{Cross-device \texttt{.include} paths.}
+  \texttt{cells/MEM1T1R/spice/mem1t1r.spice} really does
+  \texttt{.include "../../MEM/spice/mem.spice"} -- a real,
+  per-device-nested relative path with no meaning once packaged into a
+  flat \texttt{libs.ref/openmempdk\_pr/spice/} directory. First real
+  end-to-end simulation attempt against the packaged tree failed
+  exactly here (\texttt{Error: Could not find include file
+  ../../MEM/spice/mem.spice}); rewritten to the bare packaged filename,
+  \texttt{.include "openmempdk\_pr\_\_mem.spice"}.
+\end{enumerate}
+
+\texttt{extracted/*.tcl} files are pure hand-written commentary (every
+line a \texttt{\#} comment, no cell-name references), and
+\texttt{symbol/*.sym} files have no internal cross-symbol reference --
+neither needs a content rewrite, only the copy-and-rename step.
+
+\subsection{Verified electrical equivalence, not just structural similarity}
+
+None of this is asserted without running it: a real, full \texttt{ngspice}
+simulation against \emph{purely} the packaged tree (no
+\texttt{cells/} or \texttt{models/} reference anywhere in the simulated
+netlist) reproduces the exact same current this document's own
+Section~\ref{sec:memsim} obtained from the source tree,
+\texttt{i(vte)=-9.90099e-07}~A -- real, direct confirmation that
+\texttt{libs.ref/openmempdk\_pr/} is electrically \emph{equivalent} to
+the \texttt{cells/} or \texttt{models/} content it was generated from, not
+merely a structurally-similar copy.
+\texttt{examples/mem\_packaged\_layout\_to\_simulation/} is the real,
+reproducible example that chains this end to end (layout extraction
+\emph{and} simulation, both purely against the packaged tree) --
+building it surfaced one further real, narrower gap not fixed by
+packaging: \texttt{libs.tech/magic/openmempdk.tech}'s own extraction
+rule still hardcodes the bare device-class name \texttt{MEM}
+(deliberately kept out of ADR 0014's renaming scope, since that file is
+a \emph{technology} file, not a packaged device view), so the extracted
+\texttt{X0 TE BE MEM} netlist needs a small, documented bridge
+\texttt{.subckt} to simulate against \texttt{openmempdk\_pr\_\_mem}'s
+own SPICE wrapper -- a real, verified, and honestly-documented
+limitation, not papered over.
+\texttt{scripts/check\_cell\_coherence.py}'s packaged-tree tier
+(\texttt{check\_packaged\_magic\_load},
+\texttt{check\_packaged\_xschem\_netlist},
+\texttt{check\_packaged\_lef\_load} --
+Appendix~\ref{app:api:check_cell_coherence}) re-runs the same
+real-Magic/real-xschem checks against \texttt{libs.ref/openmempdk\_pr/}
+that already guard the source \texttt{cells/} tree, so a future
+regression in \texttt{export\_open\_pdks.py}'s own rewrites (an
+uncovered sub-cell reference, say) is caught the same way, not only
+assumed correct because it was correct once.
 
 \clearpage
 % ============================================================
@@ -1312,5 +1596,456 @@ verified simulation path for \texttt{MEM} is the SPICE one
 Both are already tracked in this repository's \texttt{TODO.md}; this
 document does not resolve them, only demonstrates honestly what does and
 does not work today.
+
+Beyond this walkthrough itself, Section~\ref{sec:openpdksformat}
+documents the real open\_pdks format everything above ends up packaged
+into, and Appendix~\ref{app:pythonref} is a reference for every public
+function in the ten Python modules this document has been driving all
+along -- useful once a reader wants to script against this repository
+directly rather than through the Tk GUI.
+
+\appendix
+
+\section{Python function reference}
+\label{app:pythonref}
+
+Every function documented here is real, public (no leading underscore),
+importable code -- not the GUI internals underneath each tab
+(\texttt{gui/*.py}), which are a thin presentation layer over exactly
+these modules, per this wizard's own "logic lives outside \texttt{gui/},
+the tab is just list/form/diagram machinery" convention (noted
+explicitly in several of these modules' own docstrings). Scoped to the
+ten modules a script or contributor would actually import: the rule
+database and its persistence (\texttt{models.py}, \texttt{schema.py},
+\texttt{project\_io.py}), final-format generation
+(\texttt{exporters.py}), open\_pdks packaging
+(\texttt{export\_open\_pdks.py}), the EDA toolchain checker
+(\texttt{eda\_tools.py}), the cross-view coherence checker
+(\texttt{check\_cell\_coherence.py}), the symbol file format
+(\texttt{symbol\_format.py}), the Overview tab's completeness scan
+(\texttt{completeness.py}), and new-device directory scaffolding
+(\texttt{element\_scaffold.py}). Signatures use Python's own type-hint
+syntax as written in each module's source.
+
+\begin{small}
+
+\subsection{\texttt{models.py}}
+\label{app:api:models}
+
+The in-memory data model for \texttt{rules\_db/}: six dataclasses
+(\texttt{Layer}, \texttt{DesignRule}, \texttt{ExtractionParameter},
+\texttt{Device}, \texttt{Project}, \texttt{DeviceModel}), deliberately
+carrying more fields than any single final-format file needs, since
+\texttt{rules\_db/} is the authoritative source and every final-format
+file is a lossy projection of it (ADR 0002). Two module-level constants
+worth knowing: \texttt{STATUSES = (\allowbreak"placeholder",
+"confirmed")} and \texttt{FILL\_MARKER = "FILL\_THE\_CORRECT\_VALUE"}
+(the literal token every exporter writes for an unset value).
+
+\begin{description}
+  \item[\texttt{Layer.is\_placeholder() -> bool}] True if the layer's
+  status is \texttt{"placeholder"}, or its GDS layer/datatype/streamout
+  flag is still unset.
+  \item[\texttt{DesignRule.is\_placeholder() -> bool}] True if the
+  rule's status is \texttt{"placeholder"}, or its \texttt{value} is
+  still \texttt{None}.
+  \item[\texttt{ExtractionParameter.is\_placeholder() -> bool}] Same
+  shape as \texttt{DesignRule}'s, for a PEX parameter's \texttt{value}.
+  \item[\texttt{Device.effective\_boolean\_prefix() -> str}] The
+  device's \texttt{boolean\_prefix} if set, else its own
+  \texttt{device\_id} -- the constant-name prefix used when generating
+  \texttt{lvs\_boolean\_rules.txt}.
+  \item[\texttt{Device.boolean\_suffixes() -> tuple[str, ...]}] The
+  fixed suffix set to append to that prefix: seven suffixes
+  (\texttt{ACTIVE}, \texttt{DEVICE}, \texttt{DEVICE\_TERMINAL\_TOP},
+  ...) for a native device, one (\texttt{COMPOSITE}) for a
+  hierarchical device.
+  \item[\texttt{Device.is\_placeholder() -> bool}] For a native device,
+  true if \texttt{stack\_layers} or \texttt{terminals} is empty; for a
+  hierarchical one, true if \texttt{composed\_of} is empty; either way,
+  also true if \texttt{status} is \texttt{"placeholder"}.
+  \item[\texttt{Project.layer\_by\_name(name: str) -> Layer | None}]
+  Linear lookup by \texttt{Layer.name}.
+  \item[\texttt{Project.sorted\_layers() -> list[Layer]}] Every layer,
+  ordered by \texttt{stack\_order} -- the order used both for the
+  Layers tab's cross-section preview and for every generated file's own
+  layer ordering.
+  \item[\texttt{Project.rules\_for\_layer(layer\_name: str) ->
+  list[DesignRule]}] Every design rule whose \texttt{layers} field
+  mentions \texttt{layer\_name}.
+  \item[\texttt{Project.device\_by\_id(device\_id: str) -> Device |
+  None}] Linear lookup by \texttt{Device.device\_id}.
+  \item[\texttt{Project.device\_model\_for(device\_id: str) ->
+  DeviceModel | None}] The \texttt{DeviceModel} binding record for a
+  device, if one exists.
+  \item[\texttt{Project.model\_for\_device(device\_id: str) -> str |
+  None}] Convenience wrapper over the above: just the bound model's
+  name, or \texttt{None} if the device has no binding.
+  \item[\texttt{DeviceModel.is\_placeholder() -> bool}] True if status
+  is \texttt{"placeholder"} or \texttt{model} is empty.
+\end{description}
+
+\subsection{\texttt{schema.py}}
+\label{app:api:schema}
+
+Three declarative registries -- \texttt{CHECK\_TYPES} (design rules),
+\texttt{PARAMETER\_TYPES} (extraction/PEX parameters),
+\texttt{DEVICE\_EXTRACTION\_TYPES} (LVS device recognition) -- each a
+\texttt{dict[str, ...Spec]} keyed by the domain's own \texttt{key}
+field. Every place in the wizard that needs to know "what does a
+\texttt{min\_enclosure} rule mean" reads it from here rather than
+hard-coding it, so a new rule domain can be added the same way: new
+entries here, a new \texttt{rules\_db/*.yaml} file, and a matching
+dataclass in \texttt{models.py}, with no change to any tab's own
+list/form/save-load code. \texttt{CORNER\_LABELS} is a fourth,
+purely-cosmetic registry (display labels for \texttt{models.CORNERS}).
+Compact models deliberately have \emph{no} registry here at all -- see
+Section~\ref{sec:memsim}'s own discussion of ADR 0004.
+
+\begin{description}
+  \item[\texttt{CheckTypeSpec.applies\_to\_text(layers: list[str],
+  override: str | None) -> str}] The human-readable "applies to" string
+  a generated file shows for one design rule -- \texttt{override}
+  verbatim if set (for a rule targeting something that isn't a layer at
+  all, e.g.\ "MEM array"), else \texttt{"\textless inner\textgreater\ by
+  \textless outer\textgreater"} for a two-layer \texttt{min\_enclosure}
+  rule, else every layer name joined with \texttt{"+"}.
+\end{description}
+
+\subsection{\texttt{project\_io.py}}
+\label{app:api:project_io}
+
+Program-format persistence only -- load/save
+\texttt{rules\_db/*.yaml} as plain YAML, dataclass-to-dict and back.
+Regenerating the final-format files downstream tools actually consume
+is a separate concern, \texttt{exporters.py}'s (below) -- kept apart so
+the wizard's core save/load round trip has no dependency on the
+exporters, and can be tested or scripted on its own.
+
+\begin{description}
+  \item[\texttt{discover\_model\_names(models\_dir: Path = MODELS\_DIR)
+  -> list[str]}] The basenames of every \texttt{.spice}/\texttt{.va}
+  file directly under \texttt{models/} -- the set of "defined" compact
+  models (an equations file, independent of whether any parameter cards
+  exist for it yet).
+  \item[\texttt{load\_project(rules\_db\_dir: Path = RULES\_DB\_DIR) ->
+  Project}] Reads all five \texttt{rules\_db/*.yaml} files into a
+  single \texttt{Project}; a missing file is treated as an empty list,
+  not an error.
+  \item[\texttt{save\_program\_format(project: Project, rules\_db\_dir:
+  Path = RULES\_DB\_DIR) -> None}] Writes all five
+  \texttt{rules\_db/*.yaml} files from a \texttt{Project}. Callers that
+  also want the final-format artifacts regenerated (the normal case for
+  \emph{File $>$ Save}, Section~\ref{sec:save}) call
+  \texttt{exporters.export\_all} as well -- this function alone never
+  touches anything outside \texttt{rules\_db/}.
+\end{description}
+
+\subsection{\texttt{exporters.py}}
+\label{app:api:exporters}
+
+One function per downstream file, each rendering that file's exact
+real syntax from a \texttt{Project} -- the only place in the wizard
+that needs to know KLayout DRC scripting, LEF-adjacent CSV columns, or
+KLayout's layer-properties XML.
+
+\begin{description}
+  \item[\texttt{layer\_properties\_xml(project: Project) -> str}] The
+  real KLayout \texttt{.lyp} XML (\texttt{libs.tech/klayout/openmempdk.lyp}).
+  \item[\texttt{layer\_map\_txt(project: Project) -> str}] A plain-text
+  layer map (\texttt{libs.tech/klayout/\allowbreak openmempdk\_layers.map}).
+  \item[\texttt{layer\_map\_csv(project: Project) -> str}] The
+  foundry-handoff layer-map CSV.
+  \item[\texttt{design\_rules\_csv(project: Project) -> str}] The
+  foundry-handoff design-rules CSV, one row per rule, its
+  \texttt{applies\_to} column from \texttt{CheckTypeSpec.applies\_to\_text}.
+  \item[\texttt{drc\_deck(project: Project) -> str}] The real KLayout
+  DRC script, \texttt{drc/rules.drc} -- Listing~\ref{lst:drcdeck} in
+  Section~\ref{sec:drc} is real output of this exact function.
+  \item[\texttt{extraction\_parameters\_csv(project: Project) -> str}]
+  The foundry-handoff PEX-parameters CSV.
+  \item[\texttt{pex\_deck(project: Project) -> str}] A Tcl namespace of
+  PEX parameter arrays, \texttt{pex/rules.tcl}.
+  \item[\texttt{device\_map\_txt(project: Project) -> str}] A
+  human-readable, comment-only summary of every device's recognition
+  rule, \texttt{lvs/device\_map.txt}.
+  \item[\texttt{lvs\_setup\_tcl(project: Project) -> str}] Generated
+  metadata only (a \texttt{device\_ports} array and descriptive
+  \texttt{describe\_*} procs) -- a native device's real extraction
+  procedure is its own hand-authored \texttt{extracted} view, never
+  generated here (ADR 0005, ADR 0006).
+  \item[\texttt{lvs\_boolean\_rules\_txt(project: Project) -> str}] The
+  foundry-handoff boolean/extraction-rule placeholders, one line per
+  \texttt{Device.boolean\_suffixes()} entry.
+  \item[\texttt{export\_all(project: Project) -> list[Path]}]
+  Regenerates every one of the above and returns the paths written --
+  what \emph{File $>$ Save} (Section~\ref{sec:save}) calls. Deliberately
+  does \emph{not} touch \texttt{models/} -- compact models are real,
+  hand-authored text, not generated from \texttt{rules\_db/} (ADR 0004).
+\end{description}
+
+\subsection{\texttt{export\_open\_pdks.py}}
+\label{app:api:export_open_pdks}
+
+Packages the real, hand-authored content under \texttt{cells/} and
+\texttt{models/} into the real open\_pdks-format \texttt{libs.ref/openmempdk\_pr/} tree
+(Section~\ref{sec:openpdksformat}). Reads nothing from
+\texttt{rules\_db/} at all -- the source of truth for this module is
+the real content already sitting under \texttt{cells/} or \texttt{models/}.
+
+\begin{description}
+  \item[\texttt{all\_device\_ids() -> list[str]}] Every real device:
+  any \texttt{cells/\textless Device\textgreater/} with a
+  \texttt{spice/} subdirectory. No hardcoded device list -- a future
+  seventh primitive is picked up automatically.
+  \item[\texttt{package\_device\_views(device: str, device\_tags:
+  set[str]) -> list[Path]}] Packages every real view one device has
+  (Table~\ref{tab:viewmap}), applying the \texttt{.mag}/\texttt{.spice}
+  content rewrites where needed; returns the paths written.
+  \item[\texttt{package\_models() -> list[Path]}] Packages
+  \texttt{models/mem.\{spice,va\}} and each
+  \texttt{models/\textless corner\textgreater/mem.\{spice,va\}} under
+  the \texttt{\_\_model} middle token.
+  \item[\texttt{export\_all() -> list[Path]}] Calls the two functions
+  above for every device, then raises \texttt{RuntimeError} immediately
+  if any two packaged files would land on the same destination path --
+  guards against the exact silent-overwrite collision found and fixed
+  while building this module (\texttt{models/mem.spice} once silently
+  clobbered \texttt{cells/MEM/spice/mem.spice}'s own packaged output).
+  \item[\texttt{clean\_stale() -> list[Path]}] Removes any packaged
+  file under \texttt{libs.ref/openmempdk\_pr/} whose real source no
+  longer exists; never touches the two hand-written
+  \texttt{README.md} files.
+  \item[\texttt{build\_parser() -> argparse.ArgumentParser}] The
+  \texttt{--clean} CLI flag.
+  \item[\texttt{main(argv: list[str] | None = None) -> int}] CLI entry
+  point: \texttt{python3 scripts/export\_open\_pdks.py [--clean]} --
+  Listing~\ref{lst:openpdkspackaging} in Section~\ref{sec:packaging} is
+  real output of this exact function.
+\end{description}
+
+\subsection{\texttt{eda\_tools.py}}
+\label{app:api:eda_tools}
+
+A standalone, dependency-free checker/installer/launcher for the FOSS
+EDA toolchain this PDK targets -- usable as a CLI with no project
+dependency at all, or as a library (what the Toolchain tab,
+Section~\ref{sec:toolchain}, imports). Three frozen dataclasses carry
+its own registry: \texttt{InstallGuidance}, \texttt{LaunchGuidance}, and
+\texttt{Tool} (one entry per tool in \texttt{TOOL\_REGISTRY}).
+
+\begin{description}
+  \item[\texttt{check\_tool(tool: Tool) -> ToolStatus}] Probes
+  \texttt{PATH} for one tool's \texttt{check\_commands}, then tries
+  each \texttt{version\_flags} entry until one produces output.
+  \item[\texttt{check\_all() -> list[ToolStatus]}] \texttt{check\_tool}
+  over the whole registry -- what populates
+  Figure~\ref{fig:toolchain}'s table.
+  \item[\texttt{detect\_package\_manager() -> str}] Probes for
+  \texttt{apt-get}/\texttt{dnf}/\texttt{pacman}/\texttt{brew} on
+  \texttt{PATH}; returns \texttt{"unknown"} if none found.
+  \item[\texttt{install\_command\_for(tool: Tool, package\_manager: str
+  | None = None) -> str | None}] The privileged package-manager command
+  for a tool on the given (or auto-detected) package manager, or
+  \texttt{None} if none is recorded -- callers fall back to
+  \texttt{tool.install.notes}.
+  \item[\texttt{resolve\_launch}] \texttt{(tool: Tool, binary\_path: str,
+  repo\_root: Path = REPO\_ROOT) -> tuple[list[str], Path]}. The real
+  \texttt{argv}/working-directory to \texttt{subprocess.Popen} to open
+  \emph{tool} pre-configured for this PDK, per its
+  \texttt{LaunchGuidance} -- writes \texttt{startup\_script} to a fresh
+  temp file when present (Magic's own \texttt{tech load ...
+  -override} script). What \emph{Launch...}
+  (Figure~\ref{fig:launchmagic}) calls.
+  \item[\texttt{cmd\_list() -> int}] CLI \texttt{list}: every tool,
+  category, required/optional, purpose.
+  \item[\texttt{cmd\_check(required\_only: bool = False) -> int}] CLI
+  \texttt{check}: exit code 1 if any required tool is missing.
+  \item[\texttt{cmd\_install(tool\_id: str, run: bool = False) ->
+  int}] CLI \texttt{install}: shows guidance always; \texttt{--run}
+  only actually executes a tool's non-privileged \texttt{user\_local}
+  command, never a privileged one.
+  \item[\texttt{cmd\_launch(tool\_id: str) -> int}] CLI \texttt{launch}:
+  starts an already-found tool as a real, detached process.
+  \item[\texttt{build\_parser() -> argparse.ArgumentParser}] The four
+  subcommands above (\texttt{list}/\texttt{check}/\texttt{install}/\texttt{launch}).
+  \item[\texttt{main(argv: list[str] | None = None) -> int}] CLI entry
+  point: \texttt{python3 scripts/eda\_tools.py \textless
+  command\textgreater}.
+\end{description}
+
+\subsection{\texttt{check\_cell\_coherence.py}}
+\label{app:api:check_cell_coherence}
+
+Cross-view interface consistency: confirms every existing view of a
+device (\texttt{layout}, \texttt{lef}, \texttt{symbol}, \texttt{spice},
+\texttt{veriloga}, \texttt{verilog}) agrees on port \emph{names}, and,
+wherever a format makes it meaningful, port \emph{order} too -- the
+automated, repeatable version of the audit ADR 0008 first did by hand.
+Two tiers: static parsing (always runs) and real-tool verification
+(skipped, not failed, if \texttt{magic}/\texttt{xschem} aren't on
+\texttt{PATH}), each re-run a third time against the \emph{packaged}
+\texttt{libs.ref/openmempdk\_pr/} tree.
+
+\begin{description}
+  \item[\texttt{parse\_mag\_pins(path: Path) -> tuple[set[str],
+  set[str]]}] Electrical pin labels (on \texttt{M1}/\texttt{M2}/\texttt{MEMVIA})
+  vs.\ non-electrical annotations (e.g.\ a \texttt{TEXT}-layer polarity
+  marker), from a \texttt{.mag} file's \texttt{rlabel} lines.
+  \item[\texttt{parse\_sym\_pins(path: Path) -> list[str]}] Pin names
+  in file order -- the order real xschem assigns them in a netlist.
+  \item[\texttt{parse\_sym\_pin\_centers(path: Path) ->
+  list[tuple[str, float, float]]}] Pin name plus its \texttt{B}-box
+  center coordinates, in file order.
+  \item[\texttt{parse\_spice\_subckt\_ports(path: Path) -> tuple[str |
+  None, list[str]]}] The first \texttt{.subckt}'s name and port list,
+  in declared order.
+  \item[\texttt{parse\_module\_ports(path: Path) -> tuple[str | None,
+  list[str]]}] A Verilog/Verilog-A module's name and port list, in
+  declared order -- handles both ANSI- and non-ANSI-style port
+  declarations.
+  \item[\texttt{parse\_lef\_pins(path: Path) -> list[str]}] Pin names
+  from a LEF \texttt{MACRO}'s \texttt{PIN} blocks; an empty,
+  not-yet-populated abstract legitimately returns an empty list.
+  \item[\texttt{gather\_views(device: str) -> dict[str, ViewPorts]}]
+  Parses every existing static view for one device; missing views are
+  simply omitted.
+  \item[\texttt{check\_static(device: str) -> list[Finding]}] Compares
+  port names across every view (Pass 1), then port order across only
+  the views where order is meaningful -- deliberately never using an
+  unordered view (\texttt{layout}) as the order reference (Pass 2).
+  \item[\texttt{check\_xschem\_netlist(device: str) -> list[Finding]}]
+  Actually netlists \texttt{symbol/*.sym} with a real
+  \texttt{xschem -q -n -s -x} run and confirms the real pin count
+  matches static parsing -- what caught ADR 0008 finding 4 (the
+  \texttt{P}-line symbols that looked internally consistent but
+  netlisted with zero real pins).
+  \item[\texttt{check\_magic\_load(device: str) -> list[Finding]}]
+  Confirms \texttt{layout/*.mag} loads and extracts cleanly under a
+  real Magic build.
+  \item[\texttt{check\_lef\_load(device: str) -> list[Finding]}]
+  Confirms \texttt{lef/*.lef} \texttt{lef read}s cleanly into a real
+  Magic build -- deliberately never \texttt{lef write} (ADR 0013).
+  \item[\texttt{check\_packaged\_magic\_load(device: str) ->
+  list[Finding]}] The same as \texttt{check\_magic\_load}, against
+  \texttt{libs.ref/openmempdk\_pr/mag/} instead.
+  \item[\texttt{check\_packaged\_xschem\_netlist(device: str) ->
+  list[Finding]}] The same as \texttt{check\_xschem\_netlist}, against
+  \texttt{libs.ref/openmempdk\_pr/xschem/} instead.
+  \item[\texttt{check\_packaged\_lef\_load(device: str) ->
+  list[Finding]}] The same as \texttt{check\_lef\_load}, against
+  \texttt{libs.ref/openmempdk\_pr/lef/} instead.
+  \item[\texttt{check\_device(device: str, real\_tools: bool = True) ->
+  list[Finding]}] Runs every check above for one device; set
+  \texttt{real\_tools=False} to skip every real-tool tier.
+  \item[\texttt{all\_device\_ids() -> list[str]}] Same definition as
+  \texttt{export\_open\_pdks.py}'s own (Appendix~\ref{app:api:export_open_pdks}) --
+  both scripts agree on what a "real device" is without either reading
+  \texttt{rules\_db/devices.yaml}.
+  \item[\texttt{build\_parser() -> argparse.ArgumentParser}] The
+  optional device-ID positional arguments and \texttt{--static-only} flag.
+  \item[\texttt{main(argv: list[str] | None = None) -> int}] CLI entry
+  point: \texttt{python3 scripts/check\_cell\_coherence.py [DEVICE ...]
+  [--static-only]}.
+\end{description}
+
+\subsection{\texttt{symbol\_format.py}}
+\label{app:api:symbol_format}
+
+Parsing and rendering for \texttt{cells/\textless
+Device\textgreater/symbol/*.sym} -- a real, honest subset of the
+xschem symbol format: exactly what this repository's own symbols use
+(a version comment, a \texttt{K \{\}} attribute block, a four-\texttt{L}-line
+body outline, and real xschem \texttt{B}-box pins), matching what real
+xschem's own \texttt{make\_sym\_from\_spice.awk} reference generator
+emits. Not a general xschem parser -- anything unrecognized is kept
+verbatim in \texttt{extra\_lines} rather than discarded.
+
+\begin{description}
+  \item[\texttt{format\_number(value: float) -> str}] An integer-valued
+  float prints without a trailing \texttt{.0}; anything else uses
+  \texttt{repr()}.
+  \item[\texttt{parse(text: str) -> Symbol}] Parses a \texttt{.sym}
+  file's real text into a \texttt{Symbol} -- what the Symbol tab
+  (Section~\ref{sec:linking}) loads an existing file into.
+  \item[\texttt{layout\_pins(body: tuple[float, float, float, float],
+  pins: list[SymbolPin]) -> None}] Recomputes every pin's edge/stub
+  coordinates from its \texttt{side}, evenly spacing pins that share a
+  side -- what lets a contributor place a pin by just naming its side,
+  not raw coordinates.
+  \item[\texttt{render(symbol: Symbol) -> str}] The inverse of
+  \texttt{parse}: real xschem-syntax text from a \texttt{Symbol} --
+  what \emph{Save} (Figure~\ref{fig:symsaved}) writes to disk.
+\end{description}
+
+\subsection{\texttt{completeness.py}}
+\label{app:api:completeness}
+
+The Overview tab's "what's still a placeholder" scan
+(Figure~\ref{fig:blank2}). Two kinds of section: \texttt{rules\_db/}-backed
+domains report their own \texttt{is\_placeholder()} counts directly;
+every other top-level directory is scanned for
+\texttt{TODO}/\texttt{@TODO}/\texttt{FILL\_THE\_CORRECT\_VALUE} markers,
+reusing \texttt{scripts/check\_placeholders.py}'s own file-walking logic.
+
+\begin{description}
+  \item[\texttt{layer\_summary(project: Project) -> SectionSummary}]
+  Total layers vs.\ how many are still placeholders.
+  \item[\texttt{design\_rule\_summary(project: Project) ->
+  SectionSummary}] Same shape, for design rules.
+  \item[\texttt{extraction\_parameter\_summary(project: Project) ->
+  SectionSummary}] Same shape, for extraction/PEX parameters.
+  \item[\texttt{device\_summary(project: Project) -> SectionSummary}]
+  Same shape, for devices.
+  \item[\texttt{device\_model\_summary(project: Project) ->
+  SectionSummary}] Same shape, for device-model bindings.
+  \item[\texttt{repo\_scan\_summaries(root: Path = REPO\_ROOT) ->
+  list[SectionSummary]}] One \texttt{SectionSummary} per top-level
+  directory (excluding \texttt{rules\_db/}, \texttt{scripts/}) that
+  contains at least one file with an open marker.
+  \item[\texttt{overview(project: Project) -> list[SectionSummary]}]
+  All of the above, concatenated -- exactly what the Overview tab
+  displays.
+\end{description}
+
+\texttt{SectionSummary} itself carries two computed properties worth
+knowing: \texttt{.complete} (true only if \texttt{total > 0} and
+\texttt{placeholder == 0}) and \texttt{.fraction\_done} (the "\% done"
+column, \texttt{1.0} for an empty section by convention).
+
+\subsection{\texttt{element\_scaffold.py}}
+\label{app:api:element_scaffold}
+
+Pure, GUI-free logic for scaffolding a brand-new device's directory
+tree -- kept separate from \texttt{gui/new\_element\_wizard.py} the
+same "logic lives outside \texttt{gui/}" way \texttt{schema.py}/
+\texttt{symbol\_format.py} do. Deliberately creates \emph{no}
+placeholder content files, only directory structure and a short
+per-view \texttt{README.md} -- a view's real content is always meant to
+be hand-authored or linked in, never fabricated by this step.
+
+\begin{description}
+  \item[\texttt{views\_for(extraction\_type: str) -> tuple[str, ...]}]
+  The view set a device of this type gets: the shared eight views, plus
+  \texttt{extracted} only for a \texttt{"native"} device (a
+  hierarchical device's composition is expressed by its layout
+  instantiating other devices directly, not a per-device extraction
+  procedure).
+  \item[\texttt{scaffold\_device\_directories}] \texttt{(cells\_dir: Path,
+  device\_id: str, extraction\_type: str) -> list[Path]}. Creates
+  \texttt{cells/\textless device\_id\textgreater/\textless
+  view\textgreater/} for every view this device should have, each with
+  a short \texttt{README.md}. Never overwrites or removes an existing
+  directory -- safe to re-run on a device that already has some views.
+  Returns only the directories actually created. What \emph{Create}
+  (Section~\ref{sec:memcreate}) calls.
+  \item[\texttt{remove\_device\_directory(cells\_dir: Path, device\_id:
+  str) -> bool}] Deletes \texttt{cells/\textless device\_id\textgreater/}
+  entirely, if it exists -- unconditionally, once called; callers (the
+  By Element tab's \emph{Remove} button) must confirm with the user
+  first.
+\end{description}
+
+\end{small}
 
 \end{document}

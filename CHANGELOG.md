@@ -8,6 +8,27 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
 
 ### Added
 
+- `tutorial/walkthrough.tex` extended to cover the Toolchain tab's
+  `Package as open_pdks...` action (a real, freshly captured screenshot
+  plus real, captured `export_open_pdks.py` output), a new "The
+  open_pdks format" section (`libs.tech/`'s flat per-tool layout,
+  `libs.ref/`'s real open_pdks naming convention, the three content
+  rewrites packaging needs, verified electrical equivalence between
+  source and packaged trees), and a new Python function reference
+  appendix -- every real, public function across the ten core modules
+  underneath the wizard GUI (`models.py`, `schema.py`, `project_io.py`,
+  `exporters.py`, `export_open_pdks.py`, `eda_tools.py`,
+  `check_cell_coherence.py`, `symbol_format.py`, `completeness.py`,
+  `element_scaffold.py`), cross-referenced from every relevant existing
+  section. Regenerating the screenshots for the new content also
+  refreshed three pre-existing figures to reflect this repository's
+  real current state (the new Toolchain button, current placeholder
+  counts); `slides.pdf` recompiled to match. Found and fixed two real
+  LaTeX bugs along the way: Unicode box-drawing characters inside an
+  `lstlisting` (fatal under the `listings` package's default encoding)
+  and two function signatures overflowing their `description`-list
+  label (which doesn't wrap regardless of manual break hints).
+
 - `libs.tech/` flattened from `libs.tech/openmempdk/<tool>/` to a literal
   `libs.tech/<tool>/` (`magic/`, `klayout/`, `netgen/`, `lef/`),
   matching real open_pdks exactly -- confirmed against real, fetched

@@ -9,7 +9,10 @@ Introduction for why the hierarchical example is `MEMPAR` (parallel union)
 rather than the originally-requested `MEMANTI` (antiparallel union) --
 `MEMANTI`'s layout is a real, currently unresolved blocker in this
 repository (ADR 0011's Future Work), not something this document fabricates
-a working example of.
+a working example of. It then documents the Toolchain tab's
+`Package as open_pdks...` action, explains the real open_pdks on-disk
+format that produces (ADR 0014/0015), and closes with a full public-function
+reference (Appendix A) for the ten core Python modules underneath the GUI.
 
 Compile with any TeX distribution (e.g. paste into Overleaf) --
 `pdflatex walkthrough.tex` twice for the cross-references. Only standard
@@ -34,11 +37,18 @@ already depends on (see `docs/eda-toolchain.md`; a display -- real or Xvnc
 
 - `generate_screenshots.py` drives the real, unmodified wizard GUI against a
   scratch, empty project (never touches the real `rules_db/`/`cells/`/
-  `models/`) and writes `figures/01_*.png` through `figures/23_*.png` plus
-  `figures_manifest.json`, and also writes the real generated DRC deck for
-  the demo rule it adds to `drc/rules.drc` (see below). Run from the
-  repository root: `DISPLAY=:1 python3 tutorial/generate_screenshots.py`
-  (adjust `DISPLAY` to wherever a real X11/Xvnc display is reachable).
+  `models/`) and writes `figures/01_*.png` through `figures/24_*.png`, plus
+  a real, live `_confirm_and_package()` run and `figures/31_*.png` (Part 9 --
+  numbered past 30 deliberately, to not collide with `sim/`'s own
+  `figures/25-30` below), plus `figures_manifest.json`, and also writes the
+  real generated DRC deck for the demo rule it adds to `drc/rules.drc` (see
+  below). Run from the repository root:
+  `DISPLAY=:1 python3 tutorial/generate_screenshots.py` (adjust `DISPLAY` to
+  wherever a real X11/Xvnc display is reachable). Part 9's own packaging run
+  is real but idempotent: `libs.ref/openmempdk_pr/` is itself
+  version-controlled, so it just regenerates already-committed content
+  byte-identically (see ADR 0014's Future Work) rather than writing anything
+  new.
 - `sim/mem_iv.spice` + `sim/plot_mem_iv.py` reproduce `figures/25_mem_iv_sweep.png`
   (real `ngspice` transient of `MEM`'s pinched hysteresis loop, `tt` corner).
 - `sim/mempar_iv.spice` + `sim/plot_mempar_iv.py` reproduce

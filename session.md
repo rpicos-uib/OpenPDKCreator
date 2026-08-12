@@ -1,6 +1,7 @@
 # Session notes — resume point
 
-Last updated: 2026-08-12 (libs.tech flattening, ADR 0015).
+Last updated: 2026-08-12 (libs.tech flattening ADR 0015; walkthrough
+extended with open_pdks packaging, format explainer, Python API appendix).
 
 This file exists so work on OpenMemPDK can pick up cleanly from a
 different computer. It is a snapshot, not part of the PDK specification
@@ -1453,6 +1454,95 @@ still applies -- it exists because of the extraction rule's
 still-hardcoded bare `MEM` name (a filename/subckt-name mismatch, not a
 path-depth one), a separate, narrower gap this ADR didn't touch; see ADR
 0015's own Future Work.
+
+## Extending the walkthrough: open_pdks packaging, the format itself, and a Python API reference
+
+Asked to bring `tutorial/walkthrough.tex` (the closest thing this
+repository has to a "manual") up to date and add a Python function
+reference plus an open_pdks format explainer. Checked first: the
+walkthrough's existing path references were already correct (they'd
+picked up the ADR 0015 flattening via that ADR's own batch sed), but
+its *content* predated ADR 0014 entirely -- no mention anywhere of
+`libs.ref/openmempdk_pr/`, the "Package as open_pdks..." button, or
+either ADR. Confirmed stale, not just possibly stale.
+
+Added, keeping the document's own "nothing here is fabricated" discipline:
+a new Toolchain subsection (`Package as open_pdks...`) with a real,
+freshly captured screenshot (`figures/31_toolchain_open_pdks_button.png`)
+and a real, captured `python3 scripts/export_open_pdks.py` output listing;
+a new top-level "The open_pdks format" section (`libs.tech/`'s flat
+per-tool layout, `libs.ref/`'s real open_pdks naming convention, the
+three content rewrites packaging needs, and the verified electrical
+equivalence between source and packaged trees); and a ~90-entry Python
+function reference appendix covering every public function in the ten
+core modules (`models.py`, `schema.py`, `project_io.py`, `exporters.py`,
+`export_open_pdks.py`, `eda_tools.py`, `check_cell_coherence.py`,
+`symbol_format.py`, `completeness.py`, `element_scaffold.py`) --
+deliberately scoped to real, importable, public (no leading underscore)
+code, not the Tkinter `gui/*.py` internals underneath each tab.
+Cross-referenced from every relevant existing section (Design Rules ->
+`schema.py`, symbol drawing -> `symbol_format.py`, Save -> `exporters.py`,
+etc.), not just bolted on at the end.
+
+Extending `generate_screenshots.py` for the new screenshot required real
+care about a numbering collision: the script's own `_counter` would have
+silently overwritten `figures/25_mem_iv_sweep.png` (a real simulation
+plot, unrelated to this script, already claiming filenames 25-30) had
+the new step's shot not been deliberately numbered from 30 onward. Caught
+by running the script twice: the first run below actually did produce a
+"25_toolchain_open_pdks_button.png" alongside the *pre-existing*
+"25_mem_iv_sweep.png" (different filenames, not literally clobbered --
+verified with `git status`/`file` -- but confusingly duplicate-prefixed),
+which sharpened the fix instead of leaving the surprise unexplained.
+A second real finding, also caught by inspection rather than assumed
+fine: the two screenshots first captured for the packaging step were
+pixel-identical, because the app's own status bar (where the click
+handler's confirmation message renders) sits below this window's
+captured region -- the same reason `figures/24_saved_status_bar.png`'s
+own status text was never visible either, an already-existing, not
+newly-introduced limitation. Dropped the redundant second screenshot;
+paired the one real screenshot with real captured terminal output
+instead, matching how the DRC/LVS sections already pair a screenshot
+with an `\lstlisting` of real tool output.
+
+Regenerating the screenshots (needed either way, to capture the new
+button) also refreshed three pre-existing figures for free, correctly:
+`figures/22_toolchain_real_detection.png`/`23_toolchain_launch_magic.png`
+now show the real current toolbar (with the button that didn't exist
+when they were first captured), and `figures/02_blank_overview.png` now
+reports this repository's real, current, larger placeholder-marker counts
+(the Overview tab's repo-wide scan reads live from disk, not a fixture) --
+all real, live-driven regenerations, not manual edits. `slides.pdf` was
+also recompiled (unchanged `slides.tex`), since it references two of
+those regenerated figures by filename and would otherwise have gone
+stale relative to the committed PNGs.
+
+Two real LaTeX bugs found and fixed while compiling, both confirmed by
+actually running `pdflatex` rather than assuming the source was fine:
+(1) a directory-tree diagram used Unicode box-drawing characters
+(`├──`, `│`, `└──`) inside an `lstlisting`, which the `listings`
+package's default OT1-encoded typewriter font can't render at all --
+a fatal "Invalid UTF-8 byte sequence" error, fixed by using plain-ASCII
+indentation instead; (2) several `\item[\texttt{...}]` description-list
+labels (full function signatures) overflowed the page margin --
+`\allowbreak` had no effect on the two worst offenders, since a
+`description` list's own label is typeset as a single unbreakable
+horizontal box regardless of spaces or discretionary breaks inside it;
+fixed for the two genuinely too-long signatures
+(`resolve_launch`, `scaffold_device_directories`) by moving their
+parenthesized signature out of the label and into the (correctly
+paragraph-wrapping) body text, and wrapped the whole appendix in
+`\small` for the rest. A third, smaller bug (own mistake, not
+pre-existing): several `\texttt{cells/}/\texttt{models/}`-style
+references rendered as `cells//models/` (a literal double slash) --
+the bare `/` between two adjacent `\texttt{}` blocks was never meant to
+be there; fixed to `\texttt{cells/} or \texttt{models/}` everywhere it
+occurred. `pdflatex walkthrough.tex` (run twice) now compiles clean:
+zero undefined references, zero `Overfull \hbox` warnings (the real
+defect class actually fixed above); the remaining ~50 `Underfull`
+warnings are ordinary loose-spacing notices (`\sloppy` was already set
+before this session touched the file) and pre-date this change, not a
+new regression. 53 pages, up from the original 40.
 
 ## How to resume
 

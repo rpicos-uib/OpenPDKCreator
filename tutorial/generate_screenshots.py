@@ -426,6 +426,31 @@ shot("OpenMemPDK Wizard", "saved_status_bar",
      "CSVs, \\texttt{drc/rules.drc}, \\texttt{pex/rules.tcl}, "
      "\\texttt{lvs/} device maps) regenerated in one action.")
 
+print("== Part 9: packaging as a real open_pdks-format PDK ==")
+app.show_tab("Toolchain")
+tools_tab.refresh()
+
+# Numbered past 30 deliberately, before the first shot() of this part:
+# tutorial/sim/'s own plotting scripts independently own figures/25-30
+# (see tutorial/README.md) -- colliding with those filenames here would
+# silently overwrite real simulation plots with this step's own
+# screenshots.
+_counter[0] = 30
+shot("OpenMemPDK Wizard", "toolchain_open_pdks_button",
+     "The Toolchain tab's toolbar: \\textit{Package as open\\_pdks...} "
+     "(plus \\textit{Also remove stale files}), calling "
+     "\\texttt{export\\_open\\_pdks.export\\_all()}/\\texttt{clean\\_stale()} "
+     "in-process -- no external tool involved, the same footing as "
+     "\\textit{File \\textgreater\\ Save} (ADR 0014).")
+
+with mock.patch("tkinter.messagebox.askyesno", return_value=True):
+    tools_tab._confirm_and_package()
+# Not screenshotted separately: the app's status bar sits below this
+# window's captured region (the same reason figures/24_saved_status_bar
+# .png's own status text isn't visible either) -- walkthrough.tex instead
+# pairs this step's screenshot with the real, captured terminal output of
+# an equivalent `python3 scripts/export_open_pdks.py` run.
+
 MANIFEST_PATH.write_text(json.dumps(_manifest, indent=2), encoding="utf-8")
 print(f"\nDone: {_counter[0]} screenshots written to {FIGURES_DIR}")
 print(f"Manifest: {MANIFEST_PATH}")

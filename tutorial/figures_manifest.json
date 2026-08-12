@@ -94,5 +94,9 @@
   {
     "file": "24_saved_status_bar.png",
     "caption": "File \\textgreater\\ Save: \\texttt{rules\\_db/*.yaml} written and every downstream file (KLayout \\texttt{.lyp}, foundry-handoff CSVs, \\texttt{drc/rules.drc}, \\texttt{pex/rules.tcl}, \\texttt{lvs/} device maps) regenerated in one action."
+  },
+  {
+    "file": "31_toolchain_open_pdks_button.png",
+    "caption": "The Toolchain tab's toolbar: \\textit{Package as open\\_pdks...} (plus \\textit{Also remove stale files}), calling \\texttt{export\\_open\\_pdks.export\\_all()}/\\texttt{clean\\_stale()} in-process -- no external tool involved, the same footing as \\textit{File \\textgreater\\ Save} (ADR 0014)."
   }
 ]
