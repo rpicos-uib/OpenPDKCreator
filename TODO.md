@@ -20,12 +20,25 @@ starting any item below, they are not duplicated here.
       an "Also remove stale files" checkbox, calling
       `export_open_pdks.export_all()`/`clean_stale()` in-process (see
       ADR 0014's Future Work for the real, live-driven verification).
-- [ ] A real, full layout-to-simulation example purely from the packaged
-      `libs.ref/openmempdk_pr/` tree (Magic extraction from its `mag/`
-      feeding a real ngspice run against its `spice/`), matching
-      `examples/mem_layout_to_simulation/`'s rigor for the source tree --
-      ADR 0014 verified Magic extraction and ngspice simulation separately
-      against the packaged tree, not yet chained end to end.
+- [x] ~~A real, full layout-to-simulation example purely from the packaged
+      `libs.ref/openmempdk_pr/` tree~~ -- done:
+      `examples/mem_packaged_layout_to_simulation/`. Found and worked
+      around a real gap along the way: `libs.tech/`'s extraction rule
+      still hardcodes the bare `MEM` name (out of ADR 0014's renaming
+      scope), which doesn't match the packaged, renamed
+      `openmempdk_pr__mem` subckt -- `run.sh` bridges it with a small,
+      documented adapter subckt. Reproduces
+      `examples/mem_layout_to_simulation/`'s own value exactly
+      (`i(vte)=-9.90099e-07`), confirming the packaged tree is
+      electrically equivalent, not just structurally similar. See ADR
+      0014's Future Work.
+- [ ] `libs.tech/openmempdk/`'s own flattening to a literal
+      `libs.tech/<tool>/` (matching real open_pdks exactly, instead of
+      today's `libs.tech/openmempdk/<tool>/`) would remove the need for
+      `examples/mem_packaged_layout_to_simulation/run.sh`'s bridge
+      subckt -- a separate, larger, breaking-path change (every
+      `examples/*/run.sh` absolute path would need updating), already
+      noted as out of scope in ADR 0014.
 
 - [x] ~~Add a New/Remove Element sub-wizard and generic file-linking to
       the By Element tab~~ — done: `gui/new_element_wizard.py` asks

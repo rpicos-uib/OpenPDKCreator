@@ -29,6 +29,15 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
   `export_open_pdks.export_all()`/`clean_stale()` in-process -- the
   same footing as `exporters.export_all()` in `File > Save`, since
   packaging involves no external tool, unlike Install/Launch.
+  `examples/mem_packaged_layout_to_simulation/` chains a real Magic
+  extraction and ngspice simulation purely against the packaged tree
+  (closing ADR 0014's last Future Work item), reproducing
+  `examples/mem_layout_to_simulation/`'s own value exactly
+  (`i(vte)=-9.90099e-07`) -- and found one more real gap doing so:
+  `libs.tech/`'s extraction rule still hardcodes the bare `MEM` name
+  (deliberately out of ADR 0014's renaming scope), which doesn't match
+  the packaged `openmempdk_pr__mem` subckt; bridged with a small,
+  documented adapter subckt in that example's own `run.sh`.
 
 - `rules_db/`: the authoritative, program-format source of truth for
   layers, design rules, and extraction (PEX) parameters (`layers.yaml`,

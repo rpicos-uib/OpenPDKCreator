@@ -540,6 +540,14 @@ remove stale files" checkbox) wired to it, calling
 `export_open_pdks.export_all()`/`clean_stale()` in-process -- the same
 footing as `exporters.export_all()` in `File > Save`, since packaging
 involves no external tool, unlike Install/Launch.
+`examples/mem_packaged_layout_to_simulation/` chains a real Magic
+extraction and ngspice simulation purely against the packaged tree
+(ADR 0014 had verified each half separately) -- found one more real
+gap doing so: `libs.tech/`'s extraction rule still hardcodes the bare
+`MEM` name (deliberately out of ADR 0014's renaming scope), which
+doesn't match the packaged `openmempdk_pr__mem` subckt; the example's
+`run.sh` bridges this with a small, documented adapter subckt, and
+reproduces `examples/mem_layout_to_simulation/`'s own value exactly.
 
 `scripts/pdk_wizard/tests/` is a real, isolated, stdlib-only automated
 test suite (196 tests as of this writing, verified passing under a real

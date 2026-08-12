@@ -1315,6 +1315,52 @@ was clean afterward (the regenerated packaged content is byte-identical
 to what ADR 0014 already committed) -- a real idempotence check, not
 just "it ran without crashing."
 
+## Chaining a real layout-to-simulation example purely from the packaged tree (ADR 0014's last Future Work item)
+
+Asked to build the last real gap ADR 0014 left open: a full
+layout-to-simulation example purely from `libs.ref/openmempdk_pr/`
+(that ADR had verified Magic extraction and an ngspice simulation
+*separately* against the packaged tree, never chained). Mirrored
+`examples/mem_layout_to_simulation/`'s exact shape
+(`run.sh`/`README.md`/`expected_result.md`) as the established
+precedent, extracting `libs.ref/openmempdk_pr/mag/openmempdk_pr__mem.mag`
+instead of `cells/MEM/layout/mem.mag`.
+
+**A real gap surfaced immediately, verified before designing around
+it, not assumed**: extracting the packaged `.mag` file with the real,
+unchanged `libs.tech/openmempdk/magic/openmempdk.tech` still emits
+`X0 TE BE MEM` (confirmed: the `device csubcircuit MEM M2 M1` rule
+hardcodes the bare class name "MEM" regardless of which cell is
+extracted -- a real, already-known finding from ADR 0014's own design
+phase, re-confirmed here). But the packaged
+`spice/openmempdk_pr__mem.spice` defines `.subckt openmempdk_pr__mem`,
+not `.subckt MEM` (ADR 0014's own rewrite, needed so a packaged
+`xschem/*.sym` netlists correctly). Combining the two directly and
+simulating failed for real: `Error: unknown subckt: x0 te be mem`.
+`libs.tech/openmempdk/`'s own flattening/renaming was explicitly
+out-of-scope Future Work in ADR 0014 (a separate, breaking-path
+change), so the fix here is a small, real, documented bridge subckt in
+`run.sh` itself (`.subckt MEM ... X0 TE BE openmempdk_pr__mem ... .ends
+MEM`), not a repository-wide rename. Verified working: with the
+bridge, the packaged-tree simulation reproduces
+`examples/mem_layout_to_simulation/expected_result.md`'s own value
+exactly (`i(vte)=-9.90099e-07`) -- real, direct confirmation that the
+packaged tree is electrically *equivalent* to its source, not just
+structurally similar.
+
+Built `examples/mem_packaged_layout_to_simulation/{run.sh,README.md,
+expected_result.md}`, both the failure mode (`unknown subckt`) and the
+working, bridged result captured as real, verbatim tool output in
+`expected_result.md` -- the same "show the real mistake, then the real
+fix" discipline this whole project has used throughout (DRC section,
+`gnd.sym` pitfall, etc.), not just a clean final answer with the
+detour omitted. Updated `examples/README.md`'s index (which also
+hadn't mentioned `mem1t1r_layout_to_lvs/`, `mempar_layout_to_lvs/`, or
+`memxbar_layout_to_lvs/` -- fixed that real staleness along the way).
+ADR 0014's Future Work, `TODO.md`, and `CLAUDE.md` all updated to mark
+this closed, with the new `libs.tech/` flattening item now the only
+concrete blocker left for removing the bridge subckt.
+
 ## How to resume
 
 See `TODO.md` for the actionable checklist of what's not done yet.

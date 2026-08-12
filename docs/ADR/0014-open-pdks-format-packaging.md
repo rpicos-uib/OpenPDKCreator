@@ -299,13 +299,22 @@ was needed.
   open_pdks exactly -- a separate, larger, breaking-path change (it would
   require updating every `examples/*/run.sh` script's absolute paths)
   intentionally out of scope here.
-- A real, full **layout-to-simulation** consumption example purely from the
-  packaged tree (Magic extraction from `libs.ref/openmempdk_pr/mag/*.mag`
-  feeding into a real ngspice run against `libs.ref/openmempdk_pr/spice/*`,
-  the same rigor `examples/mem_layout_to_simulation/` already applies to
-  the source tree) -- this ADR verified real Magic extraction and a real
-  pure-SPICE simulation *separately* against the packaged tree, not yet
-  chained together end to end the way that example does for `cells/`.
+- ~~A real, full layout-to-simulation consumption example purely from the
+  packaged tree~~ -- done:
+  `examples/mem_packaged_layout_to_simulation/`. Building it surfaced one
+  more real, verified gap this ADR's own Context didn't anticipate:
+  `libs.tech/openmempdk/magic/openmempdk.tech`'s extraction rule
+  hardcodes the bare device-class name `MEM` (that file was correctly
+  kept out of this ADR's renaming scope), but the packaged
+  `spice/openmempdk_pr__mem.spice` defines `.subckt openmempdk_pr__mem`
+  -- combining the two directly fails
+  (`Error: unknown subckt: x0 te be mem`, confirmed for real). The
+  example's `run.sh` adds a small, documented bridge subckt mapping the
+  extraction rule's hardcoded target onto the packaged, renamed public
+  wrapper. With that bridge, the packaged tree reproduces
+  `examples/mem_layout_to_simulation/`'s own value exactly
+  (`i(vte)=-9.90099e-07`), real confirmation of electrical equivalence,
+  not just structural similarity.
 - Real `PDK_ROOT`/`PDK`-style environment-variable resolution (rather than
   hardcoded absolute paths) -- the packaged `spice/` includes are already
   relocatable (bare filenames within the flat packaged directory, fixed
