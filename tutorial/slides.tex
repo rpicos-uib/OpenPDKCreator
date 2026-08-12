@@ -259,6 +259,47 @@ $ grep -c '<item>' fixed_clean.lyrdb
 \end{frame}
 
 % ================================================================
+\section{Corner and Monte Carlo simulation}
+% ================================================================
+
+\begin{frame}{Corners and Monte Carlo, run from real xschem schematics}
+  \begin{itemize}
+    \item \texttt{tt}/\texttt{ff}/\texttt{ss}: fixed, deterministic process corners (already in \texttt{rules\_db/}).
+    \item \texttt{mc}: statistical device-to-device mismatch, via ngspice's real \texttt{agauss()}.
+    \item Both built as real \texttt{xschem} schematics, netlisted/simulated from the Toolchain tab's own \emph{Launch...} button -- not hand-typed decks.
+    \item Every instance uses \texttt{Ron=\{Ron\}} etc.: real PDK parameter-card values, never restated literals.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Three real schematics, overlaid}
+  \centering
+  \includegraphics[width=0.62\textwidth]{figures/30_mem_corners_overlay.png}\\[0.3em]
+  \small \texttt{ff} switches earliest and fastest; \texttt{ss} latest and slowest.
+\end{frame}
+
+\begin{frame}{Monte Carlo: a real 5\% example}
+  \begin{itemize}
+    \item \texttt{models/mc/mem.spice} already exists at 10\% -- this is a separate, explicitly-labeled 5\% demonstration.
+    \item Real idiom (from \texttt{StefanSchippers/xschem\_sky130}'s own examples): \texttt{setseed}, \texttt{dowhile}/\texttt{tran uic}/\texttt{reset} inside the schematic's own \texttt{code\_shown} block.
+    \item Found \& fixed: \texttt{agauss(mean,dev,n)}'s true std is \texttt{dev/n}, not \texttt{dev} -- needed \texttt{3*0.05*Ron} for a real 5\%.
+    \item 300 single \texttt{MEM} trials vs.\ 150 real \texttt{MEMPAR}-shaped pairs (two independently-mismatched instances each).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Parallel redundancy averages down mismatch}
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/29_mem_montecarlo_hist.png}
+\end{frame}
+
+\begin{frame}{Real numbers}
+  \begin{itemize}
+    \item Single \texttt{MEM}: CV $= 5.170\%$.
+    \item \texttt{MEMPAR} ($N=2$) pairs: CV $= 3.994\%$.
+    \item Predicted for 2 i.i.d.\ devices: $5.170\%/\sqrt{2} = 3.656\%$ -- close match, gap is finite-sample noise.
+  \end{itemize}
+\end{frame}
+
+% ================================================================
 \section{Other wizard capabilities}
 % ================================================================
 

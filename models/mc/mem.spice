@@ -15,14 +15,26 @@
 * reference there silently evaluates to inf/0 instead of erroring, which
 * is exactly the kind of "looks fine, simulates wrong" bug this ADR is
 * about. SigmaRon/SigmaRoff are kept below as the documented,
-* traceable *source* of the precomputed absolute sigma values actually
-* used (1k = 10k*0.1, 100k = 1Meg*0.1); update both together if either
-* nominal value or Sigma changes.
+* traceable *source* of the precomputed absolute deviation values
+* actually used.
+*
+* Second real, verified quirk (found while building
+* tutorial/sim/schematic/mem_mc_single.sch): agauss(mean, deviation,
+* num_sigma)'s real standard deviation is deviation/num_sigma, NOT
+* deviation itself -- confirmed by sampling a 300-point
+* agauss(10000, 1000, 3) population and measuring its real empirical
+* std (~333, matching 1000/3, not 1000). A genuine 10% relative sigma
+* therefore needs deviation = num_sigma * SigmaRon * nominal
+* (3 * 0.1 * 10k = 3k, 3 * 0.1 * 1Meg = 300k), not SigmaRon * nominal
+* directly -- the previous values here (1k, 100k) actually delivered
+* ~3.33% relative sigma, not the intended 10%. Re-verify this file's
+* real empirical CV after any further change to SigmaRon/SigmaRoff or
+* the num_sigma literal (3) below.
 
 .param SigmaRon = 0.1
 .param SigmaRoff = 0.1
-.param Ron = {agauss(10k, 1k, 3)}
-.param Roff = {agauss(1Meg, 100k, 3)}
+.param Ron = {agauss(10k, 3k, 3)}
+.param Roff = {agauss(1Meg, 300k, 3)}
 .param Vset = 1.0
 .param Vreset = -1.0
 .param Ton = 10n

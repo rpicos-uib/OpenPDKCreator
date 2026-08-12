@@ -434,6 +434,86 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
   `lef`/`layout`/`symbol`/`spice`/`veriloga` at once for a predefined
   cell, alongside (not instead of) the existing per-view linking.
 
+- The Toolchain tab gained a "Launch..." button (`eda_tools.LaunchGuidance`/
+  `resolve_launch`, `python3 scripts/eda_tools.py launch <tool_id>`):
+  starts an already-found tool as a real, detached process, with the
+  same explicit per-click confirmation "Install now" already used.
+  Magic launches with a real startup script doing `tech load
+  <repo>/libs.tech/openmempdk/magic/openmempdk.tech -override`;
+  KLayout launches with `-l <repo>/libs.tech/openmempdk/klayout/
+  openmempdk.lyp`; xschem launches from the repository root; every
+  other tool falls back to a bare-binary launch. Found and fixed a
+  real bug in `exporters.drc_deck()` while documenting this: its
+  generated `report(...)` call only ever took one argument, which a
+  real KLayout 0.30 batch run silently turns into "no `.lyrdb`
+  written, no error, exit 0" for every genuine violation -- now always
+  passes a real output path.
+- `tutorial/walkthrough.tex` gained a DRC section: a real M1-minimum-
+  width rule added through the Design Rules tab, a deliberately
+  too-narrow test layout built to violate it
+  (`tutorial/drc/build_test_layouts.py`, a real KLayout `pya` script),
+  a real captured `.lyrdb` violation, a fix, and a clean re-run --
+  catch-a-real-mistake-live, not a narrated one.
+- `tutorial/slides.tex`: a Beamer slide-deck version of the walkthrough
+  (`aspectratio=169`, Madrid theme, ~33 frames), reusing every real
+  figure the walkthrough already has, no new fabricated content.
+- `models/mem.spice` and `cells/MEM/veriloga/mem.va` gained real
+  `dx/dt` state-evolution dynamics -- a linear threshold-switching
+  model with a Joglekar window function (the shape used by Biolek et
+  al. 2009's HP TiO2 model and the TEAM/VTEAM family), replacing the
+  previous static, `InitialState`-selected linear resistor. SPICE view
+  uses a capacitor-integrator trick; Verilog-A view uses `idt()`.
+  Verified end to end with a real ngspice transient producing a
+  genuine pinched hysteresis loop through the public `MEM` interface.
+  This changes what simulating `MEM` means: a bare `.op`/`.dc` no
+  longer reads `InitialState` back (the state settles to a fixed point
+  implied by the model's numerical-only leak resistor, not the
+  declared initial condition) -- `.tran ... UIC` does. Updated and
+  re-verified: `examples/mem_layout_to_simulation/`,
+  `examples/mem_layout_schematic_lvs/`, and
+  `tutorial/sim/{mem_iv,mempar_iv}.spice`. OSDI runtime instantiation
+  syntax for the Verilog-A view was not pinned down (compile- and
+  registration-verified only) -- documented as an open gap rather than
+  guessed at.
+
+- `tutorial/walkthrough.tex` gained a "Corner and Monte Carlo
+  simulation" section (and `tutorial/slides.tex` a matching slide
+  set), built from five real `xschem` schematics
+  (`tutorial/sim/schematic/mem_corner_{tt,ff,ss}.sch`,
+  `mem_mc_{single,pair}.sch` -- every `MEM` instance parameterized as
+  `Ron={Ron}`/`Roff={Roff}`/etc., real expressions against the real
+  parameter card's own `.param`s, not restated literals), each
+  netlisted with real `xschem` batch netlisting and simulated with
+  real `ngspice`, matching this repository's existing
+  `examples/mem_layout_schematic_lvs/`-style workflow rather than a
+  hand-typed deck. Corner overlay: `tt`/`ff`/`ss` hysteresis loops from
+  three separate real schematics (a dynamic, sky130-style
+  `corner.sym`, modeled on `StefanSchippers/xschem_sky130`'s own, hit a
+  real, reproducible xschem `@attr`-substitution limitation and was
+  dropped in favor of three literal per-corner schematics). Monte
+  Carlo: a real, separate 5% demonstration (distinct from
+  `models/mc/mem.spice`'s own 10% corner card -- see below for a real
+  bug found and fixed in that card's own deviation values)
+  using the real native `setseed`/`dowhile`/`reset` loop idiom from
+  `StefanSchippers/xschem_sky130`'s own bundled Monte Carlo examples,
+  comparing 300 single `MEM` trials against 150 real `MEMPAR`-shaped
+  parallel-pair trials -- a genuine, quantitative variance-reduction
+  result (5.170% vs. 3.994% coefficient of variation, matching the
+  $1/\sqrt2$ i.i.d. prediction), extending the earlier noiseless
+  N=2-doubles-conductance check into the statistical domain. Found and
+  fixed along the way: a real, previously-undocumented `agauss()`
+  formula (`agauss(mean,deviation,num_sigma)`'s true standard
+  deviation is `deviation/num_sigma`, not `deviation` -- also affected
+  `models/mc/mem.spice`'s existing 10% card, which actually delivered
+  ~3.33%; fixed and re-verified there too, empirical CV ~9.23% against
+  a real 200-instance ngspice population); a real xschem `gnd.sym`
+  pitfall (tying a
+  net to ground via `gnd.sym` while it also carries an unrelated
+  `lab=` name emits `.GLOBAL <name>` instead of aliasing to net `"0"`,
+  silently leaving the node undriven). Both workflows are documented
+  step by step, driven from the Toolchain tab's own Launch button into
+  a real `xschem` session.
+
 ## [0.1.0] - 2026-07-06
 
 ### Added

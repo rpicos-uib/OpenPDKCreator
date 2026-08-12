@@ -212,6 +212,33 @@ starting any item below, they are not duplicated here.
 
 ## Housekeeping
 
+- [x] ~~`models/mc/mem.spice`'s 10% sigma was actually ~3.33%~~ -- fixed:
+      found while building `tutorial/sim/schematic/mem_mc_single.sch`
+      that this ngspice build's real `agauss(mean, deviation,
+      num_sigma)` has true standard deviation `deviation/num_sigma`, not
+      `deviation` itself (confirmed directly: a 300-sample
+      `agauss(10000, 1000, 3)` population's real measured std is
+      $\approx$ 333, matching `1000/3`). The card's old
+      `agauss(10k, 1k, 3)`/`agauss(1Meg, 100k, 3)` (comment:
+      "SigmaRon=0.1", i.e. intended 10%) therefore delivered
+      $\approx$3.33%, not 10%. Fixed to `agauss(10k, 3k, 3)`/
+      `agauss(1Meg, 300k, 3)` (deviation = num\_sigma * SigmaRon *
+      nominal) and re-verified with a real 200-instance ngspice
+      population: empirical CV $\approx$9.23%, matching the intended
+      10% within finite-sample noise.
+
+- [ ] **Overleaf-GitHub sync risk, hit twice this session**: pushing to
+      the standalone repo collided with Overleaf's own git bridge sync
+      twice — once merely stale (stripped executable bits, recovered
+      via `chmod +x`), once genuinely destructive (Overleaf's sync
+      deleted `tutorial/slides.tex`/`slides.pdf` outright, because that
+      Overleaf project apparently doesn't track those files). Both
+      recovered without data loss (fetch, inspect, merge/rsync — never
+      force-push), but if `tutorial/*.tex` is still being edited from
+      Overleaf, pull its latest history before pushing repo-side
+      changes, and verify `slides.tex`/`slides.pdf` survive afterward.
+      See session.md's "Overleaf-GitHub sync" section for the exact
+      recovery steps if it happens again.
 - [ ] Implement the Verilog-A/OSDI corner-forwarding design recorded in
       ADR-0008 for `MEM`/`MEMANTI`/`MEM1T1R` — needs an OSDI-enabled
       ngspice `>= 39` to verify against (this session's ngspice-36

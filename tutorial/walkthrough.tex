@@ -879,6 +879,318 @@ $1.980\,\mu\mathrm{A}$, matching $N=2$ exactly.
   \label{fig:memparIV}
 \end{figure}
 
+Section~\ref{sec:corners-mc} extends this comparison into the statistical
+domain: the check above only ever asked whether \emph{two identical,
+noiseless} devices in parallel behave as $N=2$ predicts. Real devices are
+never identical -- Section~\ref{sec:corners-mc}'s Monte Carlo example reuses
+this exact single-\texttt{MEM}-vs.-\texttt{MEMPAR} comparison, this time
+with real per-device mismatch, and shows why parallel redundancy is a real
+variability-mitigation technique, not just a conductance multiplier.
+
+\clearpage
+% ============================================================
+\section{Corner and Monte Carlo simulation}
+\label{sec:corners-mc}
+% ============================================================
+
+Every simulation so far used the \texttt{tt} (typical) corner card
+(\texttt{models/tt/mem.spice}) implicitly. \texttt{rules\_db/} -- via the
+Parameter Cards tab, Section~\ref{sec:memsim}'s Figure~\ref{fig:paramcard}
+-- already carries three more: \texttt{ff}/\texttt{ss} (systematic process
+corners: fixed, deterministic parameter shifts meant to bound a whole chip's
+behavior) and \texttt{mc} (statistical variability: \texttt{agauss()} applied
+directly to \texttt{Ron}/\texttt{Roff}, for independent, device-to-device
+mismatch within one chip). Table~\ref{tab:corners} is what each corner
+card actually contains -- real, committed values, not illustrative
+placeholders.
+
+\begin{table}[htbp]
+  \centering
+  \begin{tabular}{lrrrrrr}
+    \toprule
+    Corner & $R_{on}$ & $R_{off}$ & $V_{set}$ & $V_{reset}$ & $T_{on}$ & $T_{off}$ \\
+    \midrule
+    \texttt{tt} & 10\,k$\Omega$ & 1\,M$\Omega$ & 1.0\,V & $-1.0$\,V & 10\,ns & 10\,ns \\
+    \texttt{ff} & 8\,k$\Omega$  & 800\,k$\Omega$ & 0.9\,V & $-0.9$\,V & 5\,ns & 5\,ns \\
+    \texttt{ss} & 12\,k$\Omega$ & 1.2\,M$\Omega$ & 1.1\,V & $-1.1$\,V & 15\,ns & 20\,ns \\
+    \bottomrule
+  \end{tabular}
+  \caption{The three deterministic corner cards
+  (\texttt{models/\{tt,ff,ss\}/mem.spice}) used by
+  Section~\ref{sec:corners-tt-ff-ss}'s comparison. \texttt{mc}
+  (Section~\ref{sec:corners-mc-demo}) is statistical, not a fixed row.}
+  \label{tab:corners}
+\end{table}
+
+Neither of the two examples below was exercised anywhere earlier in this
+walkthrough. Both are built as real \texttt{xschem} schematics
+(\texttt{tutorial/sim/schematic/}) and run for the first time here, step by
+step from the Toolchain tab's own \emph{Launch...} button
+(Section~\ref{sec:save}'s sibling subsection, ``Launching a tool, already
+pointed at this PDK''), rather than as bare hand-typed \texttt{ngspice}
+decks -- \texttt{MEM}'s instance in each schematic is drawn with
+\texttt{Ron=\{Ron\}}, \texttt{Roff=\{Roff\}}, etc.\ (Figure~\ref{fig:mcschem}
+shows the real symbol properties), so every simulated value still traces
+back to the real PDK parameter card the schematic \texttt{.include}s, never
+a number restated by hand.
+
+\begin{figure}[htbp]
+  \centering
+  \fbox{\parbox{0.9\textwidth}{\ttfamily\footnotesize
+  C \{../../../cells/MEM/symbol/mem.sym\} 240 260 0 0 \\
+  \phantom{xx}\{name=x1 Ron=\textbackslash\{Ron\textbackslash\}
+  Roff=\textbackslash\{Roff\textbackslash\} Vset=\textbackslash\{Vset\textbackslash\}
+  Vreset=\textbackslash\{Vreset\textbackslash\} \\
+  \phantom{xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}
+  Ton=\textbackslash\{Ton\textbackslash\} Toff=\textbackslash\{Toff\textbackslash\}
+  InitialState=0.5 Temperature=\textbackslash\{Temperature\textbackslash\} Area=1.0\}
+  }}
+  \caption{The real \texttt{MEM} instance line inside
+  \texttt{tutorial/sim/schematic/mem\_corner\_tt.sch} (and the two other
+  corner variants) -- every electrical parameter is an expression
+  referencing the real parameter card's own \texttt{.param} names, not a
+  restated literal. The backslash-escaped braces are xschem's own real
+  convention for a literal \texttt{\{\}} inside a property value (its file
+  format uses unescaped \texttt{\{...\}} as the property-block delimiter
+  itself -- confirmed against real IIC-OSIC-TOOLS-bundled reference
+  schematics, e.g.\ \texttt{value=CACE\textbackslash\{vdd\textbackslash\}}).}
+  \label{fig:mcschem}
+\end{figure}
+
+\subsection{Process corners: tt/ff/ss, overlaid}
+\label{sec:corners-tt-ff-ss}
+
+Each corner card defines the same global parameter names
+(\texttt{Ron}, \texttt{Roff}, \ldots), so a single \texttt{ngspice} session
+can only ever have one corner's values loaded at a time. A dynamic,
+sky130-style \texttt{corner.sym} (the real mechanism
+\texttt{StefanSchippers/xschem\_sky130}'s own
+\texttt{sky130\_fd\_pr/corner.sym} uses: a \texttt{netlist\_commands} symbol
+whose \texttt{format} string substitutes a \texttt{corner=} property into a
+single \texttt{.lib} directive) was tried first, adapted to this
+repository's own per-corner-\emph{file} convention
+(\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0004-compact-model-parameter-linkage.md}{ADR
+0004} -- separate \texttt{models/\textless corner\textgreater/mem.spice}
+cards, not sky130's single multi-section \texttt{.lib} file) as
+\texttt{.include .../models/@corner/mem.spice}. This hit a real,
+reproducible xschem limitation instead: \texttt{@corner} substitution
+silently truncates the rest of the format string whenever the token directly
+abuts non-whitespace text (confirmed with several escaping variants -- bare
+\texttt{@corner}, braced \texttt{@\{corner\}}, and a \texttt{tcleval(...)}
+wrapper all reproduced the exact same truncation); the real reference symbol
+only ever uses \texttt{@corner} immediately before a space. Rather than
+force a fragile workaround, this repository's three corners are three
+separate, real schematics
+(\texttt{mem\_corner\_tt.sch}/\texttt{ff.sch}/\texttt{ss.sch}), differing
+only in which real corner card their embedded \texttt{.include} line names
+-- the corner choice is still visible and real in each schematic, just not
+switchable from one shared file the way sky130's is.
+
+\begin{enumerate}
+  \item Toolchain tab $\to$ select \texttt{xschem} (already confirmed found,
+  Figure~\ref{fig:toolchain}) $\to$ \emph{Launch...} $\to$ confirm. This
+  opens a real, detached \texttt{xschem} session from the repository root
+  (Section~\ref{sec:save}'s sibling subsection).
+  \item \emph{File $>$ Open} $\to$
+  \texttt{tutorial/sim/schematic/mem\_corner\_tt.sch}. The real schematic
+  loads: \texttt{MEM} driven by a $1\,\mathrm{MHz}$ sinusoidal
+  \texttt{VTE} (the same drive Section~\ref{sec:memsim}'s
+  Figure~\ref{fig:memiv} used), an explicit $0\,\mathrm{V}$ \texttt{VBE},
+  and a \texttt{code\_shown} block carrying the real \texttt{tt} corner
+  \texttt{.include} plus a \texttt{.tran~2n~2000n~UIC} / \texttt{wrdata}
+  \texttt{.control} block.
+  \item \emph{Simulation $>$ Netlist} then \emph{Simulation $>$ Simulate} --
+  real xschem menu actions that (confirmed from this container's own
+  \texttt{xschem.tcl}) run exactly
+  \texttt{ngspice~-b~-r~"\$n.raw"~"\$N"} on the netlist xschem just wrote,
+  the same real invocation this repository's own
+  \texttt{examples/mem\_layout\_schematic\_lvs/run.sh} already uses xschem's
+  batch netlister for. \texttt{tutorial/sim/mem\_corner\_tt\_xschem.txt} is
+  written by the schematic's own \texttt{wrdata} line.
+  \item Repeat steps 2--3 for \texttt{mem\_corner\_ff.sch} and
+  \texttt{mem\_corner\_ss.sch}.
+  \item From a shell in the repository root:
+  \texttt{python3 tutorial/sim/plot\_mem\_corners.py} reads all three real
+  \texttt{.txt} outputs and overlays them -- Figure~\ref{fig:corners}.
+\end{enumerate}
+
+\textbf{A real bug found and fixed while building this}: an earlier version
+of \texttt{mem\_corner\_tt.sch} tied \texttt{BE} to ground with a
+\texttt{devices/gnd.sym} instance sharing the same physical net as a
+\texttt{lab\_generic} label already named \texttt{BE}. xschem's real,
+confirmed behavior for that combination is not the expected
+\texttt{.alias}-into-net-``0'' -- it emits \texttt{.GLOBAL~BE} instead,
+leaving \texttt{BE} an isolated global net never actually tied to
+$0\,\mathrm{V}$. The symptom was real and confusing: the simulation
+completed with no error, but every current came out at the
+$10^{-16}\,\mathrm{A}$ scale (pure solver noise around an undriven node),
+not the expected $\sim\!100\,\mu\mathrm{A}$. Fixed by giving \texttt{BE} its
+own explicit $0\,\mathrm{V}$ \texttt{VBE} source, mirroring \texttt{VTE}'s
+already-correct pattern, instead of a shared \texttt{gnd.sym}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{figures/30_mem_corners_overlay.png}
+  \caption{Three real, independent \texttt{ngspice} transients (one per
+  corner launch), overlaid. \texttt{ff} switches earliest ($V_{set}=0.9$\,V)
+  and fastest ($T_{on}=5$\,ns, the steepest rise); \texttt{ss} switches
+  latest ($V_{set}=1.1$\,V) and slowest; the three ON-branch slopes differ
+  because $R_{on}$ differs (8\,k/10\,k/12\,k$\Omega$).}
+  \label{fig:corners}
+\end{figure}
+
+This is a real, useful design-verification pattern even at this
+generic/placeholder-value stage of the PDK: a circuit that only meets
+timing at \texttt{tt} but not \texttt{ss} would show up as a visibly
+different switching point in exactly this kind of overlay.
+
+\subsection{Monte Carlo: a real 5\% variability example}
+\label{sec:corners-mc-demo}
+
+\texttt{models/mc/mem.spice} already exists in this repository, at a
+nominal 10\% relative sigma on \texttt{Ron}/\texttt{Roff} via ngspice's real
+\texttt{agauss()} (its real deviation values were corrected while building
+this section -- see the \texttt{agauss()} formula finding below;
+\texttt{models/mc/mem.spice} itself was fixed, its own header now documents
+why). This section builds a separate, explicitly-labeled \textbf{5\%}
+demonstration, not a duplicate of that 10\% repository default, and applies
+the variation to exactly the
+single-\texttt{MEM}-vs.-\texttt{MEMPAR} comparison Section~\ref{sec:memsim}
+and Section~\ref{sec:mempar-lvs} already made with noiseless devices, this
+time run from two more real \texttt{xschem} schematics
+(\texttt{mem\_mc\_single.sch}, \texttt{mem\_mc\_pair.sch}).
+
+The real, idiomatic way to run a many-trial Monte Carlo campaign in
+\texttt{xschem}/\texttt{ngspice} -- confirmed against
+\texttt{StefanSchippers/xschem\_sky130}'s own bundled
+\texttt{sky130\_tests/sky130\_mismatch.sch} and
+\texttt{montecarlo\_mismatch\_sim.sch} examples, not guessed at -- is a
+\texttt{setseed}/\texttt{dowhile}/\texttt{reset} loop inside a
+\texttt{code\_shown} block:
+\texttt{setseed~\textless n\textgreater} once, an initial \texttt{reset} (so
+the very first trial is already drawn from the seeded stream, not the
+default one), then \texttt{dowhile run < ntrials:
+tran~1n~5n~uic}, append the reading, \texttt{reset}. Two real quirks were
+found and verified while adapting this to \texttt{MEM}, neither obvious
+from the reference alone:
+
+\begin{itemize}
+  \item \textbf{\texttt{agauss()}'s real formula}: this ngspice build's
+  \texttt{agauss(mean, deviation, num\_sigma)} has true standard deviation
+  $\mathrm{deviation}/\mathrm{num\_sigma}$, \emph{not} \texttt{deviation}
+  itself -- verified directly, by running a 300-sample \texttt{agauss(10000,
+  1000, 3)} population and measuring its real empirical standard deviation
+  ($\approx 333$, matching $1000/3$, not $1000$). A genuine 5\% relative
+  sigma therefore needs \texttt{SigmaRonAbs = \{3*0.05*Ron\}}, not
+  \texttt{\{0.05*Ron\}} -- confirmed afterward by re-measuring the real
+  simulated population's own coefficient of variation. This finding also
+  applied to \texttt{models/mc/mem.spice}'s own, previously-committed
+  \texttt{agauss(10k, 1k, 3)}/\texttt{agauss(1Meg, 100k, 3)}: by this same
+  formula those delivered $\approx 3.33\%$, not the intended 10\% its own
+  header claimed -- fixed there too, to \texttt{agauss(10k, 3k, 3)}/
+  \texttt{agauss(1Meg, 300k, 3)}, re-verified with a real 200-instance
+  \texttt{ngspice} population (empirical CV $\approx 9.23\%$).
+  \item \textbf{\texttt{.options seed=} vs.\ \texttt{setseed}}: an
+  \texttt{.options seed=\textless n\textgreater} netlist directive, tested
+  first, reseeds the RNG to the identical starting state on \emph{every}
+  \texttt{reset} -- real, verified, and useless for a multi-trial loop (all
+  300 trials came back numerically identical). \texttt{setseed} (a
+  \texttt{.control} runtime command, called once before the loop, matching
+  the real reference) does not have this problem: confirmed both that
+  successive trials within one run differ, and that two full, independent
+  \texttt{ngspice} invocations of the same schematic's netlist reproduce the
+  exact same 300-trial sequence.
+\end{itemize}
+
+\begin{lstlisting}[caption={The real Monte Carlo loop inside \texttt{tutorial/sim/schematic/mem\_mc\_single.sch}'s own \texttt{code\_shown} block (unedited).},label={lst:mc-loop}]
+.param SigmaRonAbs = {3*0.05*Ron}
+.param SigmaRoffAbs = {3*0.05*Roff}
+.param RonMC = {agauss(Ron,SigmaRonAbs,3)}
+.param RoffMC = {agauss(Roff,SigmaRoffAbs,3)}
+.control
+setseed 20260812
+reset
+let ntrials = 300
+let run = 0
+dowhile run < ntrials
+  tran 1n 5n uic
+  echo $&@vte[i] >> mem_mc_single.txt
+  let run = run + 1
+  reset
+end
+.endc
+\end{lstlisting}
+
+\texttt{mem\_mc\_pair.sch} mirrors this with two \texttt{MEM} instances
+sharing both nodes (\texttt{TP}, \texttt{BP}), matching
+\texttt{cells/MEMPAR/layout/mempar.mag}'s own \texttt{TE}-\texttt{TE}/
+\texttt{BE}-\texttt{BE} tie -- a real \texttt{MEMPAR}-shaped topology built
+directly in SPICE, not \texttt{cells/MEMPAR/spice/mempar.spice}'s lumped-$N$
+formula, so the parallel conductance genuinely emerges from two
+independently-mismatched devices. Each instance needs its \emph{own}
+\texttt{RonMC1}/\texttt{RonMC2} parameter pair, each with its own
+\texttt{agauss()} call -- a single shared pair, tried first, gave both
+instances the exact same draw every trial (a real \texttt{.param} is
+evaluated once per elaboration, not once per instance referencing it).
+
+\begin{enumerate}
+  \item Toolchain tab $\to$ \texttt{xschem} $\to$ \emph{Launch...} $\to$
+  confirm (same real launch as Section~\ref{sec:corners-tt-ff-ss}).
+  \item \emph{File $>$ Open} $\to$
+  \texttt{tutorial/sim/schematic/mem\_mc\_single.sch}, then
+  \emph{Simulation $>$ Netlist} $\to$ \emph{Simulation $>$ Simulate}. The
+  real \texttt{ngspice -b} run this triggers executes Listing~\ref{lst:mc-loop}'s
+  loop -- 300 real transients, one \texttt{MEM} instance re-elaborated with
+  a fresh seeded draw each time, measured at well under a second wall-clock
+  in this session -- and writes \texttt{tutorial/sim/mem\_mc\_single.txt}
+  (one real reading per line).
+  \item Repeat with \texttt{mem\_mc\_pair.sch} (150 trials, two instances
+  each) $\to$ \texttt{tutorial/sim/mem\_mc\_pair.txt}.
+  \item From a shell in the repository root:
+  \texttt{python3 tutorial/sim/plot\_mem\_montecarlo.py} reduces both real
+  outputs to conductance, prints Listing~\ref{lst:mc-stats}, and writes
+  Figure~\ref{fig:montecarlo}.
+\end{enumerate}
+
+\begin{lstlisting}[caption={Real, captured output of \texttt{plot\_mem\_montecarlo.py} -- every number here comes from the two real ngspice Monte Carlo runs above, not a hand-computed approximation.},label={lst:mc-stats}]
+Single MEM (N=300):
+  mean(G)  = 1.9855 uS
+  std(G)   = 0.1027 uS
+  CV       = 5.170 %  (relative std)
+
+MEMPAR pair, N=2 (N=150 pairs):
+  mean(G)  = 3.9676 uS  (~= 2x single mean, as expected)
+  std(G)   = 0.1585 uS
+  CV       = 3.994 %  (relative std)
+
+Predicted CV for 2 i.i.d. devices in parallel: 5.170 / sqrt(2)
+  = 3.656 %  (observed: 3.994 %)
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/29_mem_montecarlo_hist.png}
+  \caption{Real ngspice Monte Carlo, run from the two real xschem schematics
+  above, 5\% relative sigma on \texttt{Ron}/\texttt{Roff}: single
+  \texttt{MEM} (blue, $N=300$) vs.\ \texttt{MEMPAR} $N=2$ pairs (orange,
+  $150$ pairs). Left: absolute conductance -- the pair population's mean is
+  exactly double, as Section~\ref{sec:mempar-lvs} already established for
+  noiseless devices. Right: the same two populations normalized by their
+  own mean -- the pair population is visibly narrower in \emph{relative}
+  terms.}
+  \label{fig:montecarlo}
+\end{figure}
+
+The observed pair coefficient of variation ($3.994\%$) lands close to the
+$1/\sqrt{2}$ reduction two independent, identically-distributed random
+variables predict for their sum ($5.170\%/\sqrt{2}=3.656\%$) -- the small
+remaining gap is ordinary finite-sample noise at $150$ pairs, not a model
+error. This is the real, quantitative version of a standard analog/mixed-
+signal design argument: connecting devices in parallel does not just scale
+the nominal signal, it also averages down independent device-to-device
+mismatch -- part of why real memristive crossbar arrays and redundant
+bit-cells are built the way they are, not only for yield.
+
 \clearpage
 % ============================================================
 \section{Other wizard capabilities}

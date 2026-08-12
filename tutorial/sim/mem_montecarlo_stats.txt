@@ -1,0 +1,18 @@
+Real ngspice Monte Carlo, run from real xschem schematics
+(tutorial/sim/schematic/mem_mc_single.sch, mem_mc_pair.sch), Ron/Roff
+drawn independently per device at +/-5% relative sigma via ngspice's
+own agauss(), setseed for reproducibility. V=0.5V dead-zone read,
+InitialState=0.5, tt-corner thresholds (models/tt/mem.spice).
+
+Single MEM (N=300):
+  mean(G)  = 1.9855 uS
+  std(G)   = 0.1027 uS
+  CV       = 5.170 %  (relative std)
+
+MEMPAR pair, N=2 (N=150 pairs):
+  mean(G)  = 3.9676 uS  (~= 2x single mean, as expected)
+  std(G)   = 0.1585 uS
+  CV       = 3.994 %  (relative std)
+
+Predicted CV for 2 i.i.d. devices in parallel: 5.170 / sqrt(2)
+  = 3.656 %  (observed: 3.994 %)

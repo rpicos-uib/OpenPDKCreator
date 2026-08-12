@@ -1,6 +1,6 @@
 # Session notes — resume point
 
-Last updated: 2026-08-11.
+Last updated: 2026-08-12.
 
 This file exists so work on OpenMemPDK can pick up cleanly from a
 different computer. It is a snapshot, not part of the PDK specification
@@ -907,6 +907,279 @@ IIC-OSIC-TOOLS container's own Xvnc (`DISPLAY=:1`, already running for
 VNC/GUI access) is a reliable fallback display for exactly this case; the
 141 (now 185, see `CLAUDE.md`) headless GUI tests construct `tk.Tk()`
 directly and need a real display from *somewhere*, container or host.
+
+## Toolchain "Launch..." button
+
+Added a real, tool-specific "Launch..." button to the Toolchain tab, on
+top of the existing check/install machinery. New
+`eda_tools.LaunchGuidance` dataclass + `resolve_launch()` builds the
+real argv/cwd/startup-script for a found tool: Magic gets a temp `.tcl`
+startup script doing a real `tech load <repo>/libs.tech/openmempdk/
+magic/openmempdk.tech -override`; KLayout gets `-l <repo>/libs.tech/
+openmempdk/klayout/openmempdk.lyp`; xschem just gets `cwd=<repo root>`
+(no repo-wide symbol library path exists to preconfigure); every other
+tool falls back to a bare-binary launch. `tools_view.py`'s button shows
+the exact resolved command in a confirmation dialog before
+`subprocess.Popen`-ing it — same explicit-confirmation discipline as
+"Install now." Also a CLI form: `python3 scripts/eda_tools.py launch
+<tool_id>`. Found and fixed a real bug in `exporters.drc_deck()` while
+documenting DRC (below): its generated `report(...)` call only ever
+took one argument, which a real KLayout 0.30 batch run silently turns
+into "no `.lyrdb` written, no error, exit 0" for every genuine
+violation — now always passes a real output path. See
+`docs/eda-toolchain.md`'s "Launching" section and
+`scripts/pdk_wizard/tests/test_eda_tools.py`'s `LaunchResolutionTests`.
+
+## Tutorial DRC section, with a real caught-and-fixed violation
+
+Added `tutorial/walkthrough.tex`'s Section 4 ("Adding a design rule,
+and catching a real DRC violation"): drives the Design Rules tab to add
+a real M1-minimum-width rule (0.5um), then deliberately builds a test
+layout that violates it (`tutorial/drc/build_test_layouts.py`, a real
+KLayout `pya` script — Magic GDS export doesn't work in this tech, so
+the test shapes are built directly in KLayout instead) at 0.2um,
+captures the real `.lyrdb` violation KLayout's batch DRC engine emits,
+fixes the shape to 0.6um, and re-runs clean. Everything in this section
+is a real, captured tool output, including the `exporters.py` bug found
+along the way (previous section) — the intentional "mistake" is the
+too-narrow test shape, not a fabricated tool result.
+
+## Beamer slide deck (tutorial/slides.tex)
+
+Same content as `walkthrough.tex`, reusing every real figure, no new
+fabricated content — a straight Beamer (`aspectratio=169`, Madrid theme)
+restructuring into ~33 frames. One real LaTeX gotcha: a
+`\slidefig{X}{Y}` convenience macro wrapping `\includegraphics` broke on
+underscored filenames, because `\includegraphics`'s special
+underscore-catcode handling only works the first time the token is
+read under adjusted catcodes — routing it through a macro parameter
+tokenizes it first under normal (error-causing) catcode. Fixed by
+expanding every `\slidefig` call into a plain, direct
+`\includegraphics{figures/X.png}` frame instead of macro-izing it.
+
+## Real dx/dt dynamics for MEM's compact model
+
+`models/mem.spice` and `cells/MEM/veriloga/mem.va` previously
+implemented `InitialState` as a static, no-dynamics linear resistor
+selected once at instantiation. Replaced with real state-evolution
+dynamics — a linear threshold-switching model with a Joglekar window
+function `w(x)=4x(1-x)` (the same shape used by widely-cited memristor
+SPICE macromodels: Biolek et al. 2009's HP TiO2 model, the TEAM/VTEAM
+family; not a fit to any specific device, chosen because it matches the
+model's pre-existing, previously-unused `Ton`/`Toff` parameters as
+literal switching-time constants):
+
+```
+dx/dt = +w(x)/Ton   if V(TE,BE) > Vset
+      = -w(x)/Toff  if V(TE,BE) < Vreset
+      = 0           otherwise (nonvolatile hold)
+```
+
+SPICE view: a real capacitor-integrator trick (`Cx xstate 0 1
+IC={x0}`, `Gx 0 xstate VALUE={dxdt(...)}` — node order `0, xstate`
+matters, verified empirically that the reverse order integrates with
+the wrong sign in this ngspice build) plus a large leak resistor for
+numerical stability. Verilog-A view: `x = idt(dxdt, InitialState)`,
+Verilog-A's real, standard time-integration operator — cleaner, no leak
+resistor needed. Verified end-to-end: a sinusoidal transient through
+the real, public `MEM` subcircuit produces a genuine pinched hysteresis
+loop (real ngspice, not a synthetic curve); `mem.va` compiles clean
+with real OpenVAF, and `osdi <file>` genuinely loads and registers it
+in a real ngspice 46 build (`devhelp MEM` lists every real parameter) —
+but the actual runtime *instantiation* syntax (tried `X`-, `Y`-, and
+`A`-prefix forms, each a distinct real ngspice error) was not found
+despite real effort; documented as an honest open gap rather than
+guessed at, in `mem.va`'s header, `TODO.md`, `CLAUDE.md`, and the
+tutorial's Conclusion.
+
+**Real ripple effect, found by actually re-running things, not by
+inspection**: once `MEM` has real dynamics, a bare `.op`/`.dc` no
+longer reads `InitialState` back — verified the state collapses to
+`x=0` at every swept/operating point, because a static solve treats
+the state capacitor as open/settled, and in the dead zone `dxdt=0`
+regardless of `x`, so the only self-consistent DC solution is through
+the leak resistor alone. Fixed everywhere this was hit, each
+re-verified against real ngspice:
+`examples/mem_layout_to_simulation/run.sh` and
+`examples/mem_layout_schematic_lvs/run.sh` (both switched from
+`VTE=1.0V` + `.op` to `VTE=0.5V` (inside the dead zone) + `.tran 1n 10n
+UIC`; new value `i(vte)=-9.90099e-07`, was `-1.98020e-06`);
+`tutorial/sim/mempar_iv.spice` (switched its single-MEM `.dc` sweep to
+a `PWL` ramp confined to the dead zone via `.tran ... UIC`, which
+genuinely holds state frozen at `InitialState` throughout, reproducing
+the exact original `0.990uA`/`1.980uA` numbers); `tutorial/sim/
+mem_iv.spice` (rewritten from a two-point `.dc` sweep to a real
+`.tran` sinusoidal drive, the actual hysteresis-loop proof). Also
+caught and fixed a real plotting bug in `tutorial/sim/
+plot_mempar_iv.py`: after switching to `.tran`, it still read column
+`[:,0]` (now time) as the x-axis instead of `[:,1]` (the real swept
+voltage) — caught by eye (the regenerated figure's x-axis read `1e-7`
+instead of `-0.5` to `0.5`), fixed. `tutorial/walkthrough.tex`'s
+Simulating MEM/MEMPAR sections and `slides.tex` rewritten to match; all
+"no dynamics yet" language removed.
+
+`CLAUDE.md` and `TODO.md` already carry the condensed version of all
+four sections above (Launch/DRC/slides/dx-dt) — this section is the
+fuller narrative. Full test suite (196 tests) reconfirmed passing after
+all of it.
+
+## Overleaf-GitHub sync: two real collisions this session, know the risk
+
+Pushing this session's work to the standalone repo
+(`https://github.com/rpicos-uib/OpenMemPDK`) collided with Overleaf's
+own git bridge sync **twice** — worth knowing if you edit `tutorial/*.tex`
+in Overleaf and this repo from two places:
+
+1. First: a rejected push revealed an Overleaf-sync merge commit on
+   `origin/main`, byte-identical to an earlier local commit except with
+   executable bits stripped off several `.sh`/`.py` files. Resolved
+   with a clean `git merge` + `chmod +x` to restore them.
+2. Second, more serious: another rejected push revealed the Overleaf
+   sync had **deleted `tutorial/slides.tex` and `slides.pdf` outright**
+   (306 lines) — the user's Overleaf project apparently doesn't track
+   those files at all, so pushing from Overleaf treats their absence as
+   an intentional deletion. Resolved by fast-forwarding the merge (it
+   happened to be clean) then rsync-ing the real source tree back over
+   the sync clone, which restored the deleted files and stripped
+   executable bits, confirmed via `diff`/`ls -la` before committing and
+   pushing again.
+
+**Takeaway for next time**: if Overleaf's GitHub sync is still in use
+for `tutorial/*.tex`, pull its latest history before pushing repo-side
+changes, and double check `slides.tex`/`slides.pdf` survive any
+Overleaf-originated sync — they are exactly the kind of file an
+Overleaf project that doesn't reference them will silently drop.
+
+## Corner and Monte Carlo simulation added to the tutorial (real xschem-driven, after two direct corrections)
+
+Asked to update the MEMPAR section with new simulations and add a real
+corner/Monte-Carlo section to `tutorial/walkthrough.tex` (and
+`slides.tex`), with a 5% variation example, run step by step from the
+Toolchain tab's own Launch button. New Section 13 ("Corner and Monte
+Carlo simulation"), placed right after "Simulating MEMPAR". Built once,
+then rebuilt from scratch twice more on direct feedback -- worth
+recording the sequence since each correction changed the real
+mechanism, not just wording:
+
+**First pass** (superseded): hand-typed `.spice` decks for the corner
+sweep, and a Python (`numpy`)-sampled, literal-valued generated netlist
+for Monte Carlo. Flagged directly: *"you are using the parameters
+directly into the subcircuit, not using the parameter cards defined by
+the PDK"* -- true, Ron/Roff/etc. were restated as literals rather than
+referencing `models/<corner>/mem.spice`'s own `.param`s.
+
+**Second correction, sharper**: *"I expect spice to be run from
+xschem, not directly"* -- i.e. no bare `ngspice -b` on a hand-typed
+deck at all; the netlist must come from a real xschem schematic, the
+way `examples/mem_layout_schematic_lvs/run.sh` already does for `MEM`
+itself. Rebuilt both demos as real `tutorial/sim/schematic/*.sch` files
+(hand-authored `.sch` text, a completely normal, real way xschem files
+are version-controlled), each `MEM` instance carrying
+`Ron=\{Ron\}`/`Roff=\{Roff\}`/etc. -- real expressions against the
+real corner card's own `.param`s, satisfying the first correction too.
+User then linked two real references mid-build:
+`github.com/StefanSchippers/xschem_sky130` (the real upstream author's
+own bundled sky130 examples, including real Monte Carlo schematics)
+and `opencircuitdesign.com/open_pdks` / `fossi-foundation/open-pdks`
+(how a real OpenPDK-format PDK is packaged -- background context, not
+something this specific fix needed to restructure the repo for).
+
+**Real findings from building it against real xschem/ngspice, several
+non-obvious:**
+1. xschem's own file format uses unescaped `{...}` as its property-
+   block delimiter -- any literal `{`/`}` inside a property's *value*
+   (including inside a `code_shown` block's embedded `.param` lines,
+   not just the `Ron={Ron}`-style instance overrides) must be
+   backslash-escaped (`\{`/`\}`), confirmed against real
+   IIC-OSIC-TOOLS-bundled reference schematics using exactly this
+   (`value=CACE\{vdd\}`). Missed on the `.param SigmaRonAbs = {...}`
+   lines specifically -- the whole `code_shown` value silently fell
+   back to its template default (`blabla`) instead of erroring.
+2. A dynamic, sky130-style `corner.sym` (a `netlist_commands` symbol
+   substituting `@corner` into `.include .../models/@corner/mem.spice`,
+   directly modeled on the real
+   `StefanSchippers/xschem_sky130/sky130_fd_pr/corner.sym`) was tried
+   and hit a real, reproducible xschem limitation: `@corner`
+   substitution silently truncates the rest of the format string
+   whenever the token directly abuts non-whitespace text -- confirmed
+   with three escaping variants (bare `@corner`, braced `@{corner}`,
+   `tcleval(...)`-wrapped), all truncating identically. The real
+   reference symbol only ever uses `@corner` immediately before a
+   space (`... @corner )`). Not chased further -- three separate,
+   literal per-corner schematics (`mem_corner_tt/ff/ss.sch`) is the
+   real fallback, still using the real parameter cards, just not
+   switchable from one shared file.
+3. **A real, silent-failure bug found and fixed**: tying `BE` to
+   ground via a `devices/gnd.sym` instance sharing the same physical
+   net as a `lab_generic(lab=BE)` label does *not* alias into net
+   `"0"` the way expected -- xschem emits `.GLOBAL BE` instead,
+   leaving `BE` an isolated global net never actually driven. Real
+   symptom: the simulation completed with zero errors, but every
+   current came out at the $10^{-16}$A scale (pure solver noise around
+   an undriven node) instead of the expected ~100uA. Fixed by giving
+   `BE` (and `TE`, already this way) its own explicit real vsource
+   (0V), never a shared `gnd.sym`.
+4. **The real Monte Carlo idiom**, sourced directly from
+   `StefanSchippers/xschem_sky130`'s own bundled
+   `sky130_tests/sky130_mismatch.sch` /
+   `montecarlo_mismatch_sim.sch` (not guessed at): `setseed <n>` once,
+   an initial `reset` (so trial 0 already uses the seeded stream, not
+   the default one -- confirmed: without this extra `reset`, trial 0
+   differs run-to-run while trials 1+ don't), then
+   `dowhile run<ntrials: tran ... uic; <collect>; reset`. Two
+   alternative native mechanisms were tried and rejected first, for
+   real, verified reasons: `.control`-level `let x = agauss(...)`
+   fails outright in this build ("no function as agauss with that
+   arity"); `alter`-based looping fails too (`alter` only resolves
+   real device/model specs, and Ron/Roff here are subcircuit `PARAMS:`
+   substituted into a behavioral G-source at parse time, not a live-
+   alterable parameter -- confirmed, both `alter ronval=...` and
+   `alter @xmem[ron]=...` errored). Also confirmed
+   `.options seed=<n>` (netlist-level, tried before `setseed`) is
+   *not* equivalent -- it reseeds to the identical state on every
+   `reset`, giving 300 numerically identical "trials"; `setseed` (a
+   `.control` runtime command) doesn't have this problem.
+5. **A real, previously-undocumented `agauss()` formula finding**:
+   `agauss(mean, deviation, num_sigma)`'s true standard deviation is
+   `deviation/num_sigma`, not `deviation` itself -- verified directly
+   by sampling a 300-point `agauss(10000, 1000, 3)` population and
+   measuring its real empirical std ($\approx$ 333, matching 1000/3,
+   not 1000). This means a genuine 5% relative sigma needs
+   `SigmaRonAbs = {3*0.05*Ron}`, not `{0.05*Ron}` -- confirmed
+   afterward against the real simulated population's own measured CV
+   (5.17%, vs. 1.6% before the fix). **Also affected the existing,
+   previously-committed `models/mc/mem.spice`**: its
+   `agauss(10k, 1k, 3)` (comment: "SigmaRon=0.1", i.e. intended 10%)
+   by this same formula actually delivered `std=1000/3` $\approx$
+   3.33% relative, not 10%. Fixed too (small, isolated, same-day fix,
+   not a separate future decision): deviations corrected to
+   `agauss(10k, 3k, 3)`/`agauss(1Meg, 300k, 3)`
+   (`num_sigma * SigmaRon * nominal`), re-verified with a real
+   200-instance ngspice population giving empirical CV $\approx$9.23%,
+   matching the intended 10% within finite-sample noise.
+
+**Final, real, verified numbers** (five real xschem schematics:
+`mem_corner_tt/ff/ss.sch`, `mem_mc_single.sch`, `mem_mc_pair.sch`, each
+netlisted with real `xschem -q -n -s -x` and simulated with real
+`ngspice -b` on the *unedited* generated netlist -- no manual
+stripping needed once the `gnd.sym` bug above was fixed): corner
+overlay unchanged in shape from the first pass (ff earliest/fastest,
+ss latest/slowest); Monte Carlo, single MEM CV=5.170%, MEMPAR N=2
+pairs CV=3.994%, matching the $1/\sqrt2$ i.i.d.-sum prediction (3.656%)
+to within finite-sample noise at 150 pairs -- the real, quantitative
+argument for why parallel/redundant devices reduce variability, not
+just double conductance.
+
+Both `walkthrough.tex` and `slides.tex` recompiled clean (no errors,
+no undefined references) after the rebuild; `slides.tex`'s Agenda is
+`\tableofcontents`, so it picked up the section automatically.
+`tutorial/README.md`'s regeneration instructions were rewritten for
+the real schematic-driven flow, and two pre-existing figure-number
+mismatches in it (left over from an earlier renumbering pass, `24`/`25`
+and `26`/`27` swapped against the real `figures/` directory) were
+fixed along the way. The superseded Python-sampling generator
+(`gen_mem_montecarlo.py`) and its hand-typed corner decks were deleted,
+not left alongside the real replacement.
 
 ## How to resume
 

@@ -39,16 +39,49 @@ already depends on (see `docs/eda-toolchain.md`; a display -- real or Xvnc
   the demo rule it adds to `drc/rules.drc` (see below). Run from the
   repository root: `DISPLAY=:1 python3 tutorial/generate_screenshots.py`
   (adjust `DISPLAY` to wherever a real X11/Xvnc display is reachable).
-- `sim/mem_iv.spice` + `sim/plot_mem_iv.py` reproduce `figures/24_mem_iv_sweep.png`
-  (real `ngspice` DC sweep of `MEM` at two `InitialState` values).
+- `sim/mem_iv.spice` + `sim/plot_mem_iv.py` reproduce `figures/25_mem_iv_sweep.png`
+  (real `ngspice` transient of `MEM`'s pinched hysteresis loop, `tt` corner).
 - `sim/mempar_iv.spice` + `sim/plot_mempar_iv.py` reproduce
-  `figures/25_mempar_iv_sweep.png` (single `MEM` vs. `MEMPAR` at `N=2`).
+  `figures/26_mempar_iv_sweep.png` (single `MEM` vs. `MEMPAR` at `N=2`).
+- `sim/schematic/mem_corner_{tt,ff,ss}.sch` are real `xschem` schematics
+  (each: `MEM` driven with `Ron={Ron}`/`Roff={Roff}`/etc., real expressions
+  referencing that corner's own real `models/<corner>/mem.spice` card, never
+  restated literals) + `sim/plot_mem_corners.py` reproduce
+  `figures/30_mem_corners_overlay.png`. Each corner needs its own real
+  `ngspice` invocation on its own schematic (confirmed: sourcing a second
+  corner's netlist into an already-running session redefines already-bound
+  parameter names and fails) -- open each in `xschem` (e.g. via the wizard's
+  Toolchain-tab Launch button) and use *Simulation > Netlist* then
+  *Simulation > Simulate* (a real `ngspice -b -r ...` call under the hood),
+  or equivalently in batch:
+  `xschem -q -n -s -x -o <dir> -N <dir>/out.spice sim/schematic/mem_corner_tt.sch`
+  then `ngspice -b <dir>/out.spice`. Then `python3 tutorial/sim/plot_mem_corners.py`.
+  A dynamic, sky130-style `corner.sym` (switching corners from one shared
+  schematic) was tried first and hit a real, reproducible xschem
+  `@attr`-substitution limitation -- see `walkthrough.tex`'s
+  "Process corners" subsection for the full, verified story.
+- `sim/schematic/mem_mc_single.sch` and `mem_mc_pair.sch` are real `xschem`
+  schematics whose own `code_shown` blocks implement a real, native ngspice
+  Monte Carlo loop (`setseed`/`dowhile`/`tran ... uic`/`reset`, the same
+  idiom `StefanSchippers/xschem_sky130`'s own bundled
+  `sky130_tests/sky130_mismatch.sch` uses) -- 300 single-`MEM` trials and
+  150 real `MEMPAR`-shaped parallel-pair trials, Ron/Roff drawn
+  independently per device at +/-5% relative sigma via ngspice's own
+  `agauss()` (a separate, explicitly-5% demonstration on top of
+  `models/mc/mem.spice`'s own 10% corner card, not a change to it -- and
+  note the real, verified `agauss(mean,deviation,num_sigma)` formula is
+  `std = deviation/num_sigma`, not `deviation` itself). Open each in
+  `xschem` and *Simulate* the same way as the corner schematics above (each
+  writes its own `sim/mem_mc_{single,pair}.txt`, one real reading per Monte
+  Carlo trial), then `python3 tutorial/sim/plot_mem_montecarlo.py` to
+  reproduce `figures/29_mem_montecarlo_hist.png` and
+  `sim/mem_montecarlo_stats.txt`.
 - `sim/mempar_lvs_log.txt` is a real, captured run of
   `examples/mempar_layout_to_lvs/run.sh` (banner/tech-load warnings
   trimmed) -- re-run that script directly to reproduce it.
 - `sim/magic_view/view_mem.tcl` and `view_mempar.tcl` are the real Magic
-  scripts used to produce `figures/27_magic_mem_layout.png` and
-  `figures/26_magic_mempar_layout.png`: `cd cells/MEM/layout && magic
+  scripts used to produce `figures/28_magic_mem_layout.png` and
+  `figures/27_magic_mempar_layout.png`: `cd cells/MEM/layout && magic
   -noconsole /path/to/view_mem.tcl` (or `MEMPAR`) against a real X11
   display, then `xwd`/`xwdtopnm`/`pnmtopng` the resulting window -- see
   `generate_screenshots.py`'s `shot()` helper for the exact pattern.
