@@ -877,6 +877,37 @@ bulk-import design.
   real content phase (roadmap Phase 2/3), separate from the tooling
   built this session.
 
+## Tutorial walkthrough (added this session)
+
+`tutorial/walkthrough.tex` is a full, real, step-by-step PDK Wizard
+walkthrough: blank project -> six real layers -> a native `MEM` element
+(symbol drawn through the Symbol tab, real layout/LEF/SPICE/Verilog-A
+linked in from this repository's own files, a real compact-model binding,
+a real `ngspice` simulation) -> a hierarchical `MEMPAR` element (real
+Magic-verified layout, real Netgen LVS -- "Circuits match uniquely" --
+and a real simulation showing its N=2 parallel conductance doubling).
+Every screenshot is a real `xwd` capture of the real, unmodified wizard
+GUI driven programmatically (same technique `test_gui.py` already uses);
+every log and plot is real tool output. The original ask was an
+*antiparallel* hierarchical example (`MEMANTI`), but that's still
+genuinely blocked (see CURRENT STATE's `MEMSER`/`MEMANTI` paragraph
+above) -- the walkthrough uses `MEMPAR` instead and says so explicitly in
+its own Introduction, rather than fabricating a working `MEMANTI` example.
+See `tutorial/README.md` for how to regenerate every figure. One real,
+permanent addition to the repository came out of building it:
+`cells/MEM/lef/mem.lef` didn't exist before (only its scaffolded,
+contentless directory did) -- it's now a real, hand-authored LEF abstract,
+`lef read`-verified the same way ADR 0013 verifies every LEF here.
+
+Also found this session: the earlier "Tkinter ships with CPython; no
+display forwarding tricks needed" note below does not hold on every
+machine -- a remote/headless session with no `$DISPLAY` at all fails
+`tk.Tk()` outright (`_tkinter.TclError: no display name`). The
+IIC-OSIC-TOOLS container's own Xvnc (`DISPLAY=:1`, already running for
+VNC/GUI access) is a reliable fallback display for exactly this case; the
+141 (now 185, see `CLAUDE.md`) headless GUI tests construct `tk.Tk()`
+directly and need a real display from *somewhere*, container or host.
+
 ## How to resume
 
 See `TODO.md` for the actionable checklist of what's not done yet.

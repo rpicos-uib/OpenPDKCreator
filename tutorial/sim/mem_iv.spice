@@ -1,0 +1,24 @@
+* MEM I-V at two different InitialState values (tt corner).
+* Current compact model (models/mem.spice) is a static, state-selected
+* linear resistor -- no switching dynamics yet (see the model file's
+* own TODO) -- so this demonstrates R(state) selection, not hysteresis.
+.include "/foss/designs/openmempdk/models/tt/mem.spice"
+.include "/foss/designs/openmempdk/models/mem.spice"
+.include "/foss/designs/openmempdk/cells/MEM/spice/mem.spice"
+
+XLOW  TE_LOW  0 MEM PARAMS: Ron=10k Roff=1Meg Vset=1.0 Vreset=-1.0 Ton=10n Toff=10n InitialState=0.1 Temperature=300 Area=1.0
+XHIGH TE_HIGH 0 MEM PARAMS: Ron=10k Roff=1Meg Vset=1.0 Vreset=-1.0 Ton=10n Toff=10n InitialState=0.9 Temperature=300 Area=1.0
+
+VLOW  TE_LOW  0 0
+VHIGH TE_HIGH 0 0
+
+.control
+dc VLOW -0.5 0.5 0.01
+let i_low = -i(vlow)
+wrdata /foss/designs/openmempdk/tutorial/_sim_scratch/mem_low.txt v(te_low) i_low
+
+dc VHIGH -0.5 0.5 0.01
+let i_high = -i(vhigh)
+wrdata /foss/designs/openmempdk/tutorial/_sim_scratch/mem_high.txt v(te_high) i_high
+.endc
+.end

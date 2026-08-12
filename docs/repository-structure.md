@@ -18,6 +18,7 @@ OpenMemPDK follows an OpenPDK-style split between technology, reference views, p
 | `lvs/` | Layout-versus-schematic generated cross-device metadata only (`setup.tcl`, `device_map.txt`) -- a device's own extraction procedure is its `extracted` view under `cells/`, not here |
 | `pex/` | Parasitic extraction placeholders |
 | `rules_db/` | Authoritative, program-format source of truth for layers, design rules, extraction parameters, device-recognition rules, and device-to-compact-model bindings (see [ADR 0002](ADR/0002-rule-database-and-pdk-wizard.md), [ADR 0003](ADR/0003-device-recognition-rules.md), [ADR 0004](ADR/0004-compact-model-parameter-linkage.md), [ADR 0005](ADR/0005-lvs-extraction-procedures-are-hand-authored.md), and [ADR 0006](ADR/0006-extracted-view-per-cell.md)) |
+| `tutorial/` | `walkthrough.tex`: a step-by-step PDK Wizard walkthrough (blank project through a native and a hierarchical element, real screenshots/logs/plots throughout, none fabricated) plus the scripts that generated it |
 
 `libs.tech/openmempdk/klayout/openmempdk.lyp`, the layer-map and
 LVS-boolean-rules files under `docs/foundry_handoff_template/`,

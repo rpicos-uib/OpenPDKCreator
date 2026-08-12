@@ -1,0 +1,25 @@
+* Single MEM vs. MEMPAR (N=2, parallel union) at the same state -- the
+* real, lumped MEMPAR SPICE view (cells/MEMPAR/spice/mempar.spice)
+* halves the equivalent resistance at N=2, as expected for a parallel
+* combination.
+.include "/foss/designs/openmempdk/models/tt/mem.spice"
+.include "/foss/designs/openmempdk/models/mem.spice"
+.include "/foss/designs/openmempdk/cells/MEM/spice/mem.spice"
+.include "/foss/designs/openmempdk/cells/MEMPAR/spice/mempar.spice"
+
+XSINGLE TE_S 0 MEM PARAMS: Ron=10k Roff=1Meg Vset=1.0 Vreset=-1.0 Ton=10n Toff=10n InitialState=0.5 Temperature=300 Area=1.0
+XPAR    TE_P 0 MEMPAR PARAMS: N=2 Ron=10k Roff=1Meg InitialState=0.5
+
+VS TE_S 0 0
+VP TE_P 0 0
+
+.control
+dc VS -0.5 0.5 0.01
+let i_single = -i(vs)
+wrdata /foss/designs/openmempdk/tutorial/_sim_scratch/mempar_single.txt v(te_s) i_single
+
+dc VP -0.5 0.5 0.01
+let i_par = -i(vp)
+wrdata /foss/designs/openmempdk/tutorial/_sim_scratch/mempar_par.txt v(te_p) i_par
+.endc
+.end

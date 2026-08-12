@@ -1,0 +1,71 @@
+== 1. Extracting cells/MEMPAR/layout/mempar.mag (which instantiates cells/MEM/layout/mem.mag twice) with Magic ==
+
+Magic 8.3 revision 678 - Compiled on Mon Jul 27 03:07:22 PM CEST 2026.
+Starting magic under Tcl interpreter
+Using the terminal as the console.
+WARNING: RLIMIT_NOFILE is above 1024 and Tcl_Version<9 this may cause runtime issues [rlim_cur=524288]
+Using NULL graphics device.
+Processing system .magicrc file
+Switching to WIRING tool.
+Switching to NETLIST tool.
+Switching to PICK tool.
+Switching to BOX tool.
+Sourcing design .magicrc for technology ihp-sg13g2 ...
+2 Magic internal units = 1 Lambda
+Input style sg13g2(): scaleFactor=2, multiplier=2
+The following types are not handled by extraction and will be treated as non-electrical types:
+    pblock sealcont difffill nemitter hvnemitter hvisodiffres sealvia1 sealvia2 sealvia3 sealvia4 sealvia5 sealvia6 pillar solder seal glass thruvia inductor 
+Scaled tech values by 2 / 1 to match internal grid scaling
+Loading ihp-sg13g2 Device Generator Menu ...
+Loading "extract.tcl" from command line.
+
+Warning: Extraction Style openmempdk
+  Missing planeorder for plane(s):
+    m1plane, memoxplane, m2plane, memviaplane, annotation,
+  Magic will use the default planeorder for this style:
+    m1plane=0, memoxplane=1, m2plane=2, memviaplane=3, annotation=4,
+The following types are not handled by extraction and will be treated as non-electrical types:
+    MEMOX MEMVIA PIN TEXT MEMVIA_CONTACT 
+Scaled tech values by 2 / 1 to match internal grid scaling
+Cell mempar read from current working directory
+Scaled magic input cell mempar geometry by factor of 2
+Processing timestamp mismatches.
+Cell mem read from current working directory
+Scaled magic input cell mem geometry by factor of 2
+"mempar" has a zero timestamp; it should be written out
+    to establish a correct timestamp.
+"mem" has a zero timestamp; it should be written out
+    to establish a correct timestamp.
+Timestamp mismatches found in these cells: mem.
+Extracting mem into mem.ext:
+Processing mem
+Extracting mempar into mempar.ext:
+Processing mempar
+mempar: 1 warning
+Total of 1 warning.
+exttospice finished.
+Extracted: X0 TE BE MEM
+Xinst_a TE inst_b/BE mem
+Xinst_b TE inst_b/BE mem
+
+== 2. Comparing with Netgen LVS (both instances' TE tied together, both BE tied together) ==
+
+
+Contents of circuit 1:  Circuit: 'lvs_top'
+Circuit lvs_top contains 1 device instances.
+  Class: mempar                instances:   1
+Circuit contains 2 nets.
+Contents of circuit 2:  Circuit: 'lvs_top'
+Circuit lvs_top contains 1 device instances.
+  Class: mempar                instances:   1
+Circuit contains 2 nets.
+
+Circuit 1 contains 1 devices, Circuit 2 contains 1 devices.
+Circuit 1 contains 2 nets,    Circuit 2 contains 2 nets.
+
+
+Final result: 
+Circuits match uniquely.
+.
+Logging to file "comp.out" disabled
+LVS Done.

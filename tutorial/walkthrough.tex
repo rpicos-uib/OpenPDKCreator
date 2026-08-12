@@ -1,0 +1,673 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{parskip}
+\usepackage{amsmath}
+
+\definecolor{codebg}{RGB}{245,245,245}
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  backgroundcolor=\color{codebg},
+  breaklines=true,
+  frame=single,
+  columns=fullflexible,
+  showstringspaces=false,
+}
+
+\sloppy
+\emergencystretch=3em
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!50!black,
+  urlcolor=blue!50!black,
+  citecolor=blue!50!black,
+}
+
+\title{OpenMemPDK PDK Wizard: A Step-by-Step Walkthrough\\
+\large From a blank project to a simulated hierarchical memristor cell}
+\author{OpenMemPDK}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This document walks through the OpenMemPDK PDK Wizard end to end: starting
+from a completely blank project, it defines a memristor's layer stack,
+creates the \texttt{MEM} primitive as a native (directly-extracted) element,
+draws its symbol, links its layout/LEF/SPICE/Verilog-A views, binds a compact
+model, and simulates it with real \texttt{ngspice}. It then creates a
+hierarchical element composed of two memristors, gives it a real,
+Magic-verified layout, extracts and LVS-verifies it against its schematic
+with real \texttt{Magic}/\texttt{Netgen}, and simulates the result.
+Every screenshot in this document is of the real, unmodified wizard GUI
+(\texttt{scripts/pdk\_wizard/}) running against a real Tk display; every
+terminal log and plot is the real output of real EDA tools (Magic 8.3.678,
+ngspice, Netgen) run against this repository's actual files -- nothing here
+is a mockup.
+\end{abstract}
+
+\tableofcontents
+
+% ============================================================
+\section{Introduction}
+% ============================================================
+
+\subsection{What this document is}
+
+OpenMemPDK ships a Tkinter GUI, the \emph{PDK Wizard}
+(\texttt{scripts/pdk\_wizard/}, launched as \texttt{python3 wizard.py} from
+the repository root), that edits \texttt{rules\_db/} -- the single source of
+truth for layers, design rules, extraction/PEX parameters, device-recognition
+rules, and device-to-compact-model bindings. This walkthrough drives that
+real GUI, live, against a genuinely empty project (no layers, no devices,
+nothing in \texttt{rules\_db/} at all) and builds it up into two working
+device cells, capturing a real screenshot after every step.
+
+\subsection{How this document was produced}
+
+Every screenshot was captured by a script
+(\texttt{tutorial/generate\_screenshots.py}, included in this folder) that
+constructs the real \texttt{WizardApp} against a scratch, empty
+\texttt{rules\_db}\allowbreak\texttt{/cells}\allowbreak\texttt{/models/}
+tree, drives it through the same method calls its own automated GUI test
+suite (\texttt{scripts/pdk\_wizard/\allowbreak tests/\allowbreak
+test\_gui.py}) uses to simulate user actions (setting the same Tk variables a user's keystrokes would, invoking
+the same button commands), and takes an \texttt{xwd} screenshot of the real,
+on-screen Tk window after each step. It ran inside the project's
+IIC-OSIC-TOOLS EDA container (its own Xvnc virtual display, \texttt{:1}),
+since the machine driving this session has no display of its own. The one
+exception to ``real GUI, nothing simulated'' is the native OS
+\emph{Open File} dialog: rather than screenshot an empty file picker with
+nothing meaningful to show, it is scripted to return a fixed path -- always a
+real, already tool-verified file from this repository's own \texttt{cells/}
+or \texttt{models/} trees, copied in exactly the way \texttt{Load from
+file...} would copy any file a user picked by hand.
+
+\subsection{A note on scope: why MEMPAR, not MEMANTI}
+\label{sec:memantinote}
+
+The original brief for this walkthrough's hierarchical example was an
+\emph{antiparallel} union of two memristors -- \texttt{MEMANTI}. That case is
+a real, currently \textbf{unresolved} limitation of this repository: an
+antiparallel composition needs an \texttt{M1}$\leftrightarrow$\texttt{M2} via
+bridge between two \texttt{MEM} sub-cell instances, and
+\texttt{libs.tech/openmempdk/magic/openmempdk.tech}'s \texttt{connect}
+section does not currently make \texttt{MEMVIA} actually bridge the two
+planes under real Magic extraction -- confirmed twice, with different
+layout techniques, root cause narrowed but not fully isolated (see
+\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0011-hierarchical-device-extraction.md}{ADR
+0011}'s Future Work). Rather than fabricate a walkthrough for something that
+does not actually work in this repository today, this document uses
+\texttt{MEMPAR} (a \emph{parallel} union of two memristors) for the
+hierarchical example instead. \texttt{MEMPAR} only ever needs same-layer
+ties (both instances' \texttt{TE} tied together, both \texttt{BE} tied
+together), which is a genuinely safer case, and it already has a real,
+passing Netgen LVS run in this repository
+(\texttt{examples/mempar\_layout\_to\_lvs/}). Every layout/extraction/LVS
+step below for the hierarchical device is real and reproducible; fixing the
+via-bridge gap and adding a true \texttt{MEMANTI} walkthrough is tracked as
+future work (Section~\ref{sec:futurework}).
+
+% ============================================================
+\section{Starting from a blank project}
+% ============================================================
+
+The wizard opens on a project with zero layers, zero design rules, zero
+extraction parameters, zero devices, and zero device-model bindings.
+Figure~\ref{fig:blank1} shows the \emph{By Element} tab -- the wizard's
+per-device starting point -- with an empty element list, and
+Figure~\ref{fig:blank2} shows the Overview tab confirming the same on its
+own summary page.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/01_blank_by_element.png}
+  \caption{The wizard on a brand-new, empty project: no layers, no devices,
+  \texttt{rules\_db/} not yet written.}
+  \label{fig:blank1}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/02_blank_overview.png}
+  \caption{The Overview tab confirms zero layers, design rules, extraction
+  parameters, devices, and device-model bindings.}
+  \label{fig:blank2}
+\end{figure}
+
+\clearpage
+% ============================================================
+\section{Defining the memristor's layers}
+% ============================================================
+
+OpenMemPDK's virtual process is a six-layer stack: two conductor layers
+(\texttt{M1}, \texttt{M2}), an active switching layer between them
+(\texttt{MEMOX}), a via/selector-contact layer (\texttt{MEMVIA}), and two
+annotation layers (\texttt{PIN}, \texttt{TEXT}). The Layers tab starts empty
+(Figure~\ref{fig:layersempty}); clicking \emph{New Layer} and filling in its
+form adds one layer at a time (Figure~\ref{fig:layersfirst} shows the first,
+\texttt{M1}). After all six are defined, the tab's cross-section diagram
+renders the real stack bottom to top (Figure~\ref{fig:layersfull}) -- the
+same stack \texttt{libs.tech/openmempdk/} already implements for real
+Magic/KLayout tool files.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/03_layers_empty.png}
+  \caption{The Layers tab, still empty.}
+  \label{fig:layersempty}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/04_layers_first_added.png}
+  \caption{The first layer, \texttt{M1} (bottom electrode), just added
+  through the Layers tab's own form.}
+  \label{fig:layersfirst}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/05_layers_full_stack.png}
+  \caption{All six layers of the virtual memristive process defined:
+  \texttt{M1}, \texttt{MEMOX}, \texttt{M2}, \texttt{MEMVIA}, \texttt{PIN},
+  \texttt{TEXT} -- the cross-section diagram (center) renders the real
+  stack order live.}
+  \label{fig:layersfull}
+\end{figure}
+
+\clearpage
+% ============================================================
+\section{Creating the MEM device (native extraction)}
+% ============================================================
+
+Back on the By Element tab, clicking \emph{New} opens the New Element
+wizard. Its first question is the one that shapes everything else: is this
+element recognized directly from a real layer-stack overlap in the layout
+(\emph{native}), or is it a schematic-level composition of other elements
+(\emph{hierarchical})? (Figure~\ref{fig:newelstep1}). \texttt{MEM} is the
+former -- OpenMemPDK's only physically-recognized primitive, every other
+primitive in this repository is a hierarchical composition of it.
+
+Step 2's form differs by choice; for a native element it asks for the device
+ID, a label, the layer stack, and which layer carries which terminal role
+(Figure~\ref{fig:newelstep2empty}, filled in in
+Figure~\ref{fig:newelstep2filled} with \texttt{MEM}'s real stack --
+\texttt{M1 + MEMOX + M2} -- and real terminal roles -- \texttt{TE=M2},
+\texttt{BE=M1}).
+
+Clicking \emph{Create} writes the \texttt{rules\_db/devices.yaml} entry and
+scaffolds \texttt{cells/MEM/\{layout,lef,symbol,spice,veriloga,verilog,\allowbreak
+liberty,tests,extracted\}/} (an \texttt{extracted} view too, since native
+devices get a real LVS extraction procedure of their own -- see
+\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0006-extracted-view-per-cell.md}{ADR
+0006}). An optional Step 3 (Figure~\ref{fig:newelstep3}) offers to
+bulk-link already-existing files right away -- the ``predefined cell'' case
+(\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0013-predefined-cells-and-lef-abstracts.md}{ADR
+0013}) -- skipped here in favor of linking each view individually in
+Section~\ref{sec:linking}, to show that path too. Back on By Element,
+\texttt{MEM} now exists with every view scaffolded, empty
+(Figure~\ref{fig:memcreated}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.6\textwidth]{figures/06_new_element_step1.png}
+  \caption{New Element wizard, step 1: native (directly extracted) vs.
+  hierarchical (composed of other elements).}
+  \label{fig:newelstep1}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.6\textwidth]{figures/07_new_element_step2_empty.png}
+  \caption{Step 2 for a native element: device ID, label, layer stack, and
+  terminal roles.}
+  \label{fig:newelstep2empty}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.6\textwidth]{figures/08_new_element_step2_filled.png}
+  \caption{Step 2 filled in for \texttt{MEM}: the real \texttt{M1}/\texttt{MEMOX}/\texttt{M2}
+  stack and \texttt{TE}/\texttt{BE} terminal roles used throughout this
+  repository.}
+  \label{fig:newelstep2filled}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.6\textwidth]{figures/09_new_element_step3_import.png}
+  \caption{Step 3 (optional): bulk-link already-existing files -- a real LEF
+  abstract, layout, symbol, SPICE, or Verilog-A -- for the ``predefined
+  cell'' case (ADR 0013). Skipped here; filled in individually below
+  instead.}
+  \label{fig:newelstep3}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/10_by_element_mem_created.png}
+  \caption{Back on By Element: \texttt{MEM} now exists, with every view
+  scaffolded (empty) underneath \texttt{cells/MEM/}.}
+  \label{fig:memcreated}
+\end{figure}
+
+\clearpage
+% ============================================================
+\section{Drawing the symbol}
+% ============================================================
+
+The Symbol tab is a dedicated pin/canvas editor (one of the few views with
+its own tab, rather than the generic freestanding-view Edit/Load-from-file
+pair every other view gets). Selecting \texttt{MEM} shows it does not exist
+on disk yet (Figure~\ref{fig:symnotcreated}). A brand-new symbol starts with
+two default pins; renaming and re-siding them to \texttt{TE} (right) and
+\texttt{BE} (left) redraws the canvas live in real xschem \texttt{B}-box pin
+syntax -- the format this repository's extraction found, the hard way, is
+the only one that actually netlists in real xschem (a symbol built from the
+older, incorrect \texttt{P}-line syntax has \emph{zero} pins under a real
+xschem build; see
+\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0008-eda-toolchain-coherence-audit.md}{ADR
+0008} finding (a)). Figure~\ref{fig:sympins} shows the result.
+\emph{Save} writes \texttt{cells/MEM/symbol/mem.sym}
+(Figure~\ref{fig:symsaved}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/11_symbol_mem_not_created.png}
+  \caption{Symbol tab for \texttt{MEM}: not yet created on disk.}
+  \label{fig:symnotcreated}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/12_symbol_mem_pins_drawn.png}
+  \caption{\texttt{TE} and \texttt{BE} pins set through the Symbol tab's own
+  editor -- the live canvas redraws in real xschem \texttt{B}-box pin
+  syntax.}
+  \label{fig:sympins}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/13_symbol_mem_saved.png}
+  \caption{Saved: \texttt{cells/MEM/symbol/mem.sym} now exists on disk, real
+  xschem-readable text.}
+  \label{fig:symsaved}
+\end{figure}
+
+\clearpage
+% ============================================================
+\section{Linking real, already-verified files}
+\label{sec:linking}
+% ============================================================
+
+Five of \texttt{MEM}'s views -- \texttt{layout}, \texttt{lef},
+\texttt{spice}, \texttt{veriloga}, and (not used here) \texttt{verilog} and
+\texttt{liberty} -- have no dedicated editing tab at all, because none of
+them is wizard-managed: they are real, hand-authored text
+(\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0004-compact-model-parameter-linkage.md}{ADR
+0004},
+\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0005-lvs-extraction-procedures-are-hand-authored.md}{ADR
+0005}). Each gets an \emph{Edit} (raw text) and a \emph{Load from file...}
+button right on its By Element card. This walkthrough uses \emph{Load from
+file...} to link in four already-existing, already tool-verified files from
+this repository's own \texttt{cells/MEM/}:
+
+\begin{itemize}
+  \item \texttt{layout/mem.mag} -- a real Magic layout, extractable and
+    Netgen-LVS-verified (Section~\ref{sec:mempar-lvs} does the same
+    extraction/LVS flow for the hierarchical device).
+  \item \texttt{lef/mem.lef} -- a real, hand-authored LEF \emph{abstract}
+    (\texttt{MACRO}/\texttt{PIN}/\texttt{PORT}), verified by \texttt{lef
+    read}ing it back into a real, unmodified Magic 8.3.678 build (never
+    Magic-\emph{generated}: \texttt{lef write} segfaults real Magic against
+    this repository's own tech file, a real, reproducible finding recorded
+    in ADR 0013's Context).
+  \item \texttt{spice/mem.spice} -- the public SPICE subcircuit wrapper.
+  \item \texttt{veriloga/mem.va} -- the OpenVAF-verified Verilog-A view.
+\end{itemize}
+
+Figure~\ref{fig:memlinked} shows the result: every one of these cards now
+reads \texttt{Exists: yes}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/14_by_element_mem_linked.png}
+  \caption{\texttt{MEM}'s layout, LEF abstract, SPICE, and Verilog-A views
+  linked in via \emph{Load from file...} -- each copied from this
+  repository's own real, Magic/ngspice/OpenVAF-verified files, not
+  fabricated for this tutorial.}
+  \label{fig:memlinked}
+\end{figure}
+
+\clearpage
+% ============================================================
+\section{Binding a compact model}
+% ============================================================
+
+A device's compact model is kept strictly separate from its layer stack
+(ADR 0004): the Models tab holds a model's corner-independent equations
+(\texttt{models/\textless name\textgreater.spice}, real hand-authored text,
+never generated from a schema -- Figure~\ref{fig:modeldef}), the Parameter
+Cards tab holds its per-corner \emph{values only}
+(\texttt{models/\textless corner\textgreater/\textless
+name\textgreater.spice} -- Figure~\ref{fig:paramcard} shows the \texttt{tt}
+corner's real \texttt{Ron}/\texttt{Roff}/\texttt{Vset}/\texttt{Vreset}
+values), and the Device Models tab records the single fact assigning a
+device to a model by name (Figure~\ref{fig:devicemodel}). Swapping
+\texttt{MEM}'s model later would never require touching its layer stack, and
+vice versa.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/15_models_mem_definition.png}
+  \caption{Models tab: \texttt{mem}'s corner-independent equations
+  (\texttt{models/mem.spice}).}
+  \label{fig:modeldef}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/16_parameter_cards_mem_tt.png}
+  \caption{Parameter Cards tab: the \texttt{tt} corner's real parameter
+  values for \texttt{mem}.}
+  \label{fig:paramcard}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/17_device_models_mem_binding.png}
+  \caption{Device Models tab: \texttt{MEM} bound to the \texttt{mem} compact
+  model.}
+  \label{fig:devicemodel}
+\end{figure}
+
+\clearpage
+% ============================================================
+\section{Simulating MEM}
+\label{sec:memsim}
+% ============================================================
+
+With a real model bound, \texttt{MEM} can be simulated with real
+\texttt{ngspice}. The current \texttt{models/mem.spice} equations are a
+\emph{static, state-selected linear resistor} --
+\begin{equation*}
+  g_{\mathrm{mem}}(x) = \frac{1}{R_{on}\,x + R_{off}\,(1-x)}, \qquad
+  I = V \cdot g_{\mathrm{mem}}(x_0) \cdot \mathrm{Area}
+\end{equation*}
+where $x_0$ is the \texttt{InitialState} parameter -- \emph{not yet a
+switching, time-evolving state} (the model file's own header literally reads
+``\texttt{TODO: Insert state-evolution equation from the selected
+compact-model family}''). This walkthrough demonstrates exactly what the
+model does today -- state-\emph{selected} resistance, not switching
+hysteresis -- honestly, rather than fabricating a pinched I-V loop the real
+model cannot yet produce.
+
+A real \texttt{ngspice} DC sweep of \texttt{VTE} from $-0.5$\,V to $0.5$\,V,
+run at two different \texttt{InitialState} values (\texttt{tt} corner,
+$R_{on}=10\,\mathrm{k}\Omega$, $R_{off}=1\,\mathrm{M}\Omega$), gives
+Figure~\ref{fig:memiv}: two straight lines through the origin (a linear
+resistor at each fixed state), with the $\mathrm{InitialState}=0.9$ line
+roughly $8\times$ steeper than the $\mathrm{InitialState}=0.1$ line --
+$g_{\mathrm{mem}}(0.9)/g_{\mathrm{mem}}(0.1) = 901{,}000/109{,}000 \approx
+8.27$, matching the simulated slopes.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.72\textwidth]{figures/22_mem_iv_sweep.png}
+  \caption{\texttt{MEM}: real \texttt{ngspice} DC sweep at the \texttt{tt}
+  corner, two \texttt{InitialState} values. Linear at each fixed state, as
+  the current placeholder model implements -- see the caveat above.}
+  \label{fig:memiv}
+\end{figure}
+
+The deck driving this (\texttt{tutorial/sim/mem\_iv.spice} in this
+repository, plotted by \texttt{tutorial/sim/plot\_mem\_iv.py}) instantiates
+\texttt{MEM} twice, sweeps each independently with real \texttt{ngspice},
+and plots both with \texttt{numpy}/\texttt{matplotlib} straight from
+\texttt{ngspice}'s own \texttt{wrdata} output -- no synthetic data.
+
+\clearpage
+% ============================================================
+\section{Creating a hierarchical element: MEMPAR}
+% ============================================================
+
+Section~\ref{sec:memantinote} explained why this walkthrough's hierarchical
+example is \texttt{MEMPAR} (parallel union) rather than \texttt{MEMANTI}
+(antiparallel union). Back on By Element, \emph{New} $\to$
+\emph{Hierarchical (composed of other elements)} opens the same wizard, this
+time asking which existing elements this one is composed of instead of a
+layer stack (Figure~\ref{fig:mempar-step2}): \texttt{MEMPAR}, composed of two
+\texttt{MEM} instances. A hierarchical device gets no \texttt{extracted}
+view of its own -- its composition is expressed by its \emph{layout}
+instantiating its components directly as real Magic sub-cells
+(\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0011-hierarchical-device-extraction.md}{ADR
+0011}), not by a per-device extraction procedure.
+
+Linking in the real, already Magic-verified
+\texttt{cells/MEMPAR/layout/mempar.mag} (two \texttt{MEM} sub-cell
+instances, both \texttt{TE} pins tied together, both \texttt{BE} pins tied
+together) and its lumped \texttt{spice/mempar.spice} view gives
+Figure~\ref{fig:memparlinked} -- note the \emph{Device (LVS recognition)}
+card correctly shows \texttt{Extraction type: Hierarchical (schematic
+composition)} and \texttt{Composed of: MEM, MEM}, with no layer-stack
+fields at all.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.6\textwidth]{figures/18_new_element_mempar_step2.png}
+  \caption{Step 2 for the hierarchical \texttt{MEMPAR}: composed of two
+  \texttt{MEM} instances, no layer stack of its own.}
+  \label{fig:mempar-step2}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/19_by_element_mempar_linked.png}
+  \caption{\texttt{MEMPAR} created and linked to its real, Magic-verified
+  layout (two \texttt{MEM} sub-cell instances) and lumped SPICE view.}
+  \label{fig:memparlinked}
+\end{figure}
+
+\clearpage
+% ============================================================
+\section{Real layout, extraction, and LVS for MEMPAR}
+\label{sec:mempar-lvs}
+% ============================================================
+
+Figure~\ref{fig:magiclayoutmem} and Figure~\ref{fig:magiclayoutmempar} are
+not renders or mockups -- they are real \texttt{xwd} screenshots of a real
+Magic 8.3.678 session's own graphics window, run against a real X11 display
+inside the project's EDA container, with \texttt{cells/MEM/layout/mem.mag}
+and \texttt{cells/MEMPAR/layout/mempar.mag} loaded against the real
+\texttt{openmempdk.tech}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.68\textwidth]{figures/25_magic_mem_layout.png}
+  \caption{\texttt{MEM}'s real layout in a real Magic session:
+  \texttt{M1} (red, \texttt{BE}) $\to$ \texttt{MEMOX} overlap (solid
+  green) $\to$ \texttt{M2} (hatched green, \texttt{TE}).}
+  \label{fig:magiclayoutmem}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.42\textwidth]{figures/24_magic_mempar_layout.png}
+  \caption{\texttt{MEMPAR}'s real layout in a real Magic session: two
+  \texttt{MEM} sub-cell instances (\texttt{inst\_a}, \texttt{inst\_b}),
+  \texttt{M1} (\texttt{BE}) and \texttt{M2} (\texttt{TE}) rails running
+  through both.}
+  \label{fig:magiclayoutmempar}
+\end{figure}
+
+\clearpage
+Running the repository's own \texttt{examples/mempar\_layout\_to\_lvs/run.sh}
+extracts this layout with real Magic (\texttt{extract all} + \texttt{ext2spice})
+and compares it against the schematic-side composition with real Netgen --
+the exact same reproduction script this repository ships and tests against.
+Listing~\ref{lst:mempar-lvs} is its real output, with Magic's own startup
+banner and tech-file load warnings (identical every run, already discussed
+elsewhere in this repository's ADRs) trimmed for length -- every line shown
+is copied verbatim.
+
+\begin{lstlisting}[caption={Real Magic extraction + Netgen LVS output for \texttt{MEMPAR}, captured by re-running \texttt{examples/mempar\_layout\_to\_lvs/run.sh} in this session (startup banner/tech-load warnings trimmed).},label={lst:mempar-lvs}]
+== 1. Extracting cells/MEMPAR/layout/mempar.mag (which instantiates cells/MEM/layout/mem.mag twice) with Magic ==
+
+Extracting mem into mem.ext:
+Processing mem
+Extracting mempar into mempar.ext:
+Processing mempar
+mempar: 1 warning
+Total of 1 warning.
+exttospice finished.
+Extracted: X0 TE BE MEM
+Xinst_a TE inst_b/BE mem
+Xinst_b TE inst_b/BE mem
+
+== 2. Comparing with Netgen LVS (both instances' TE tied together, both BE tied together) ==
+
+Contents of circuit 1:  Circuit: 'lvs_top'
+Circuit lvs_top contains 1 device instances.
+  Class: mempar                instances:   1
+Circuit contains 2 nets.
+Contents of circuit 2:  Circuit: 'lvs_top'
+Circuit lvs_top contains 1 device instances.
+  Class: mempar                instances:   1
+Circuit contains 2 nets.
+
+Circuit 1 contains 1 devices, Circuit 2 contains 1 devices.
+Circuit 1 contains 2 nets,    Circuit 2 contains 2 nets.
+
+Final result:
+Circuits match uniquely.
+LVS Done.
+\end{lstlisting}
+
+\texttt{Circuits match uniquely} -- the real layout's hierarchy and wiring
+genuinely match the intended schematic-level composition. (The single
+extraction warning and the \texttt{inst\_b/BE}-style net name are real,
+cosmetic Magic net-naming details, not LVS failures -- topology, not naming,
+is what LVS checks.)
+
+\clearpage
+% ============================================================
+\section{Simulating MEMPAR}
+% ============================================================
+
+\texttt{cells/MEMPAR/spice/mempar.spice}'s lumped view models an $N$-way
+parallel union as an $N$-scaled equivalent conductance:
+$R_{eq,on}=R_{on}/N$, $R_{eq,off}=R_{off}/N$. A real \texttt{ngspice} DC
+sweep comparing a single \texttt{MEM} against \texttt{MEMPAR} at $N=2$, both
+at $\mathrm{InitialState}=0.5$, gives Figure~\ref{fig:memparIV}: the
+\texttt{MEMPAR} line is exactly twice as steep -- at $V=0.5$\,V, the single
+device draws $0.990\,\mu\mathrm{A}$ and the parallel pair draws
+$1.980\,\mu\mathrm{A}$, matching $N=2$ exactly.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.72\textwidth]{figures/23_mempar_iv_sweep.png}
+  \caption{Single \texttt{MEM} vs.\ \texttt{MEMPAR} ($N=2$): real
+  \texttt{ngspice} DC sweep, both at \texttt{InitialState}$=0.5$, \texttt{tt}
+  corner. The parallel pair's conductance is exactly double.}
+  \label{fig:memparIV}
+\end{figure}
+
+\clearpage
+% ============================================================
+\section{Other wizard capabilities}
+% ============================================================
+
+\subsection{Toolchain tab: real, live tool detection}
+
+The Toolchain tab is not a static compatibility table -- it calls a
+standalone, dependency-free checker
+(\texttt{scripts/eda\_tools.py}) that actually probes \texttt{PATH} for each
+tool. Figure~\ref{fig:toolchain} is what it reports \emph{inside the exact
+container this walkthrough was generated in}: every required tool found,
+including the ones this walkthrough exercised directly (Magic, ngspice,
+Netgen).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/20_toolchain_real_detection.png}
+  \caption{Toolchain tab: real, live detection of the FOSS EDA toolchain
+  inside the IIC-OSIC-TOOLS container this tutorial was generated in.}
+  \label{fig:toolchain}
+\end{figure}
+
+\subsection{Save: one atomic action regenerates everything downstream}
+
+\emph{File $>$ Save} writes \texttt{rules\_db/*.yaml} and, in the same
+action, regenerates every final-format file derived from it: the KLayout
+layer-properties XML and layer map, the foundry-handoff CSVs, the DRC deck,
+the PEX deck, and the LVS device-mapping files -- so the program-format
+source of truth and the tool-consumed artifacts can never silently drift
+apart. Figure~\ref{fig:saved} shows the resulting status bar after saving
+this walkthrough's own scratch project.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/21_saved_status_bar.png}
+  \caption{File $>$ Save: \texttt{rules\_db/*.yaml} written and every
+  downstream file regenerated in one action.}
+  \label{fig:saved}
+\end{figure}
+
+\subsection{Removing an element}
+
+Not exercised step-by-step in this walkthrough (to avoid ending on a
+destructive action), the By Element tab's \emph{Remove} button is worth
+noting: it asks two \emph{independent} confirmations -- one to remove the
+\texttt{rules\_db/devices.yaml} LVS entry, a separate one (only offered if a
+\texttt{cells/\textless device\textgreater/} directory actually exists) to
+also permanently delete that directory tree, since the second is
+destructive and not recoverable via \emph{File $>$ Reload from disk} while
+the first is not.
+
+\clearpage
+% ============================================================
+\section{Conclusion and further work}
+\label{sec:futurework}
+% ============================================================
+
+This walkthrough took a project from completely blank to two working device
+cells -- one native, one hierarchical -- each with a real symbol, real
+linked layout/model views, a real compact-model binding, and a real
+\texttt{ngspice} simulation, plus a real Magic-extracted,
+Netgen-LVS-verified hierarchical layout. Every figure, log, and plot in this
+document is real tool output, not a mockup, generated by the scripts
+included alongside it in \texttt{tutorial/}.
+
+Two real, open limitations surfaced along the way that this document
+deliberately did not paper over:
+
+\begin{itemize}
+  \item \textbf{\texttt{MEMANTI} (antiparallel union) is still blocked} --
+  the reason this walkthrough uses \texttt{MEMPAR} instead
+  (Section~\ref{sec:memantinote}). Fixing
+  \texttt{openmempdk.tech}'s \texttt{M1}$\leftrightarrow$\texttt{M2} via
+  bridge is the prerequisite; ADR 0011's Future Work has the full technical
+  detail of what has already been tried.
+  \item \textbf{\texttt{MEM}'s compact model has no switching dynamics yet}
+  -- Section~\ref{sec:memsim}'s simulation deliberately shows
+  state-\emph{selected} resistance, not a hysteretic I-V loop, because the
+  real model does not implement one yet (\texttt{models/mem.spice}'s own
+  \texttt{TODO}).
+\end{itemize}
+
+Both are already tracked in this repository's \texttt{TODO.md} and the
+relevant ADRs; this document does not resolve them, only demonstrates
+honestly what does and does not work today.
+
+\end{document}

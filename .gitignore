@@ -2,3 +2,8 @@ __pycache__/
 *.pyc
 *.vvp
 *.vcd
+*.aux
+*.toc
+*.synctex.gz
+tutorial/*.log
+tutorial/*.out
