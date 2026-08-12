@@ -203,13 +203,13 @@ $ grep -c '<item>' fixed_clean.lyrdb
 
 \begin{frame}{Simulating MEM}
   \begin{itemize}
-    \item Real \texttt{ngspice} DC sweep, \texttt{tt} corner, two \texttt{InitialState} values.
-    \item Current model: a static, \emph{state-selected} linear resistor -- no switching dynamics yet (the model file's own \texttt{TODO}).
-    \item Honest demonstration of what the model does today, not a fabricated hysteresis loop.
+    \item Real \texttt{dx/dt} threshold-switching dynamics: a Joglekar-window model (the same shape as widely-cited memristor SPICE macromodels), state $x$ integrated in real time.
+    \item Nonvolatile hold between \texttt{Vreset} and \texttt{Vset}; a bare \texttt{.op}/\texttt{.dc} no longer reads \texttt{InitialState} back -- \texttt{.tran ... UIC} does.
+    \item Real \texttt{ngspice} transient, \texttt{tt} corner, $1\,$MHz sine.
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Real ngspice DC sweep}
+\begin{frame}{A real pinched hysteresis loop}
   \centering
   \includegraphics[width=0.62\textwidth]{figures/25_mem_iv_sweep.png}
 \end{frame}
@@ -286,17 +286,18 @@ $ grep -c '<item>' fixed_clean.lyrdb
 \begin{frame}{Conclusion}
   \begin{itemize}
     \item Blank project $\to$ two working device cells, one native, one hierarchical -- real symbol, real linked views, a real compact-model binding, a real simulation each.
+    \item \texttt{MEM} now has real \texttt{dx/dt} threshold-switching dynamics -- a genuine pinched hysteresis loop, not a static resistor.
     \item Real Magic-extracted, Netgen-LVS-verified hierarchical layout.
     \item A real design rule, a real caught (and fixed) DRC violation.
-    \item Nothing papered over: \texttt{MEMANTI}'s real blocker, and \texttt{MEM}'s model's real lack of switching dynamics, both stated plainly.
+    \item Nothing papered over: \texttt{MEMANTI}'s real blocker stated plainly.
   \end{itemize}
 \end{frame}
 
 \begin{frame}{Further work}
   \begin{itemize}
     \item Fix \texttt{openmempdk.tech}'s \texttt{M1}$\leftrightarrow$\texttt{M2} via bridge $\to$ a real \texttt{MEMANTI} walkthrough.
-    \item Give \texttt{MEM}'s compact model real switching dynamics.
-    \item Both already tracked in this repository's \texttt{TODO.md} and ADRs.
+    \item Pin down real OSDI \emph{runtime} instantiation syntax for \texttt{mem.va} (compilation and model registration already verified).
+    \item Both already tracked in this repository's \texttt{TODO.md}.
   \end{itemize}
   \vspace{1em}
   \centering

@@ -2,7 +2,31 @@
 `include "disciplines.vams"
 
 // OpenMemPDK MEM primitive wrapper.
-// TODO: Replace the placeholder state variable with the selected research model.
+//
+// State evolution mirrors models/mem.spice's real dx/dt equations (see
+// that file's header comment for the full rationale: a linear
+// threshold-switching model with a Joglekar window function, the same
+// shape used by widely-cited memristor SPICE/Verilog-A macromodels,
+// not a fit to any specific device). x (0=Roff, 1=Ron) ramps toward 1
+// at rate 1/Ton while V(TE,BE) exceeds Vset, ramps toward 0 at rate
+// 1/Toff while it is below Vreset, and holds -- nonvolatile -- between
+// the two thresholds; idt() integrates that rate starting from
+// InitialState, Verilog-A's own real time-integration operator (no
+// SPICE capacitor-integrator trick needed here, unlike models/mem.spice).
+//
+// Verified: a real OpenVAF build compiles this file cleanly to OSDI
+// (`openvaf mem.va`), and a real ngspice 46 build's `osdi` command
+// loads the result and registers MEM as a real device (`devhelp MEM`
+// lists every parameter below). The exact native-device instantiation
+// syntax for a raw `osdi`-loaded module (which device-letter prefix,
+// whether parameters bind via `.model` or the instance line) was not
+// pinned down this session -- `Y`/`A`-prefix attempts and a `.model`
+// binding all failed with real, distinct ngspice errors -- so a full
+// OSDI *runtime* simulation of this exact file remains unverified;
+// only compilation and model registration are. models/mem.spice's
+// real ngspice verification (a real pinched-hysteresis transient, see
+// that file and tutorial/walkthrough.tex) is what this repository
+// actually relies on today for simulating MEM.
 module MEM(TE, BE);
     inout TE, BE;
     electrical TE, BE;
@@ -17,10 +41,18 @@ module MEM(TE, BE);
     parameter real Temperature = 300.0;
     parameter real Area = 1.0;
 
-    real x;
+    real x, xclamped, windowfn, dxdt;
     analog begin
-        x = (InitialState < 0.0) ? 0.0 : ((InitialState > 1.0) ? 1.0 : InitialState);
-        I(TE, BE) <+ V(TE, BE) / (Ron * x + Roff * (1.0 - x)) * Area;
-        // TODO: Add ddt()-based state evolution and threshold-aware switching.
+        @(initial_step) x = InitialState;
+        xclamped = (x < 0.0) ? 0.0 : ((x > 1.0) ? 1.0 : x);
+        windowfn = 4.0 * xclamped * (1.0 - xclamped);
+        if (V(TE, BE) > Vset)
+            dxdt = windowfn / Ton;
+        else if (V(TE, BE) < Vreset)
+            dxdt = -windowfn / Toff;
+        else
+            dxdt = 0.0;
+        x = idt(dxdt, InitialState);
+        I(TE, BE) <+ V(TE, BE) / (Ron * xclamped + Roff * (1.0 - xclamped)) * Area;
     end
 endmodule

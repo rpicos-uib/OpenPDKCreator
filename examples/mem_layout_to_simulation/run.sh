@@ -42,17 +42,24 @@ cat > "$WORK/sim.spice" <<EOF
 .include "$REPO_ROOT/cells/MEM/spice/mem.spice"
 .include "$WORK/mem_extracted.spice"
 
-VTE TE 0 1.0
+* 0.5V is comfortably inside the model's dead zone (Vreset=-1.0 <
+* 0.5 < Vset=1.0, tt corner) -- the state neither switches nor drifts,
+* so this is a real "read" of the InitialState=0.5 default, not a
+* write. A bare .op no longer does this since the model now has real
+* dx/dt dynamics (see models/mem.spice): at true DC the state settles
+* to whatever fixed point the (tiny, numerical-only) leak resistor
+* implies, not InitialState -- .tran ... UIC is what actually honors
+* the declared initial condition.
+VTE TE 0 0.5
 VBE BE 0 0
 
-.op
 .control
-run
+tran 1n 10n UIC
 print i(vte)
 .endc
 .end
 EOF
 
 echo
-echo "== 2. Simulating the extracted netlist with ngspice (tt corner, default InitialState=0.5) =="
+echo "== 2. Simulating the extracted netlist with ngspice (tt corner, default InitialState=0.5, held in the dead zone) =="
 ngspice -b "$WORK/sim.spice"

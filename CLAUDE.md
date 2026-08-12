@@ -487,6 +487,24 @@ real output path (`$output || "drc_results.lyrdb"`, still honoring a
 section for this caught live, on an intentionally too-narrow test
 shape, before and after the fix.
 
+`MEM`'s compact model (`models/mem.spice`, `cells/MEM/veriloga/mem.va`)
+now has real `dx/dt` switching dynamics -- a linear threshold-switching
+model with a Joglekar window function (the same shape used by
+widely-cited memristor SPICE macromodels: Biolek et al. 2009, the
+TEAM/VTEAM family), not a fit to any specific device. State is a real
+capacitor-integrator in the SPICE view (real ngspice-verified: a
+genuine pinched hysteresis loop under a sinusoidal transient) and a
+real `idt()` integral in the Verilog-A view (real-OpenVAF-compiled;
+OSDI *runtime* instantiation syntax wasn't pinned down, see TODO.md).
+This changes what simulating `MEM` means: a bare `.op`/`.dc` no longer
+reads `InitialState` back directly (the state settles to whatever
+fixed point the model's internal, numerical-only leak resistor
+implies at true DC, not the declared initial condition) --
+`.tran ... UIC` does, the same as any real dynamic memristor SPICE
+macromodel. `examples/mem_layout_to_simulation/` and
+`examples/mem_layout_schematic_lvs/` were updated (a real, in-dead-zone
+`0.5V` read, not the old `.op` at `1.0V`) and re-verified accordingly.
+
 `scripts/pdk_wizard/tests/` is a real, isolated, stdlib-only automated
 test suite (196 tests as of this writing, verified passing under a real
 Tk/Xvnc display inside the IIC-OSIC-TOOLS container): `python3 -m unittest

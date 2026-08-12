@@ -585,11 +585,12 @@ is more than needed:
   itself when it was authored (see \texttt{tutorial/README.md}).
   \item \textbf{SPICE}: real \texttt{ngspice}, parsing and evaluating a
   deck that \texttt{.include}s the file --
-  a real \texttt{.op} run of \texttt{cells/MEM/spice/mem.spice} against
-  the \texttt{tt} corner (default \texttt{InitialState=0.5}) gives
-  \texttt{i(vte) = -1.98020e-06}, matching the independently
-  hand-calculated expectation $1/(R_{on}\cdot0.5+R_{off}\cdot0.5)\approx
-  1.98\times10^{-6}$ (the same check
+  a real \texttt{.tran ... UIC} run of \texttt{cells/MEM/spice/mem.spice}
+  against the \texttt{tt} corner (default \texttt{InitialState=0.5}),
+  driven at $0.5\,\mathrm{V}$ (inside the model's real dead zone) gives
+  \texttt{i(vte) = -9.90099e-07}, matching the independently
+  hand-calculated expectation $0.5/(R_{on}\cdot0.5+R_{off}\cdot0.5)\approx
+  9.901\times10^{-7}$ (the same check
   \texttt{examples/mem\_layout\_to\_simulation/expected\_result.md}
   records); a syntax error would fail the parse outright instead.
   \item \textbf{Verilog-A}: real \texttt{openvaf} compilation --
@@ -649,43 +650,77 @@ vice versa.
 % ============================================================
 
 With a real model bound, \texttt{MEM} can be simulated with real
-\texttt{ngspice}. The current \texttt{models/mem.spice} equations are a
-\emph{static, state-selected linear resistor} --
+\texttt{ngspice}. \texttt{models/mem.spice} implements real switching
+dynamics: a linear threshold-switching model with a Joglekar window
+function -- the same shape used by widely-cited memristor SPICE
+macromodels (e.g.\ Biolek et al.\ 2009's HP TiO\textsubscript{2} model;
+the TEAM/VTEAM family), not a fit to any specific device, consistent
+with this repository's generic/technology-agnostic positioning. The
+state $x\in[0,1]$ (0=\,$R_{off}$, 1=\,$R_{on}$) evolves as
+\begin{equation*}
+  \frac{dx}{dt} =
+  \begin{cases}
+    +\,w(x)/T_{on} & V(TE,BE) > V_{set} \\
+    -\,w(x)/T_{off} & V(TE,BE) < V_{reset} \\
+    0 & \text{otherwise (nonvolatile hold)}
+  \end{cases}
+  \qquad w(x) = 4x(1-x),
+\end{equation*}
 \begin{equation*}
   g_{\mathrm{mem}}(x) = \frac{1}{R_{on}\,x + R_{off}\,(1-x)}, \qquad
-  I = V \cdot g_{\mathrm{mem}}(x_0) \cdot \mathrm{Area}
+  I = V \cdot g_{\mathrm{mem}}(x) \cdot \mathrm{Area},
 \end{equation*}
-where $x_0$ is the \texttt{InitialState} parameter -- \emph{not yet a
-switching, time-evolving state} (the model file's own header literally reads
-``\texttt{TODO: Insert state-evolution equation from the selected
-compact-model family}''). This walkthrough demonstrates exactly what the
-model does today -- state-\emph{selected} resistance, not switching
-hysteresis -- honestly, rather than fabricating a pinched I-V loop the real
-model cannot yet produce.
+with $x$ initialized to \texttt{InitialState} and integrated in real
+time (a 1F capacitor driven by $dx/dt$ as its charging current in the
+SPICE view; Verilog-A's own \texttt{idt()} operator in
+\texttt{cells/MEM/veriloga/mem.va}, verified compiling cleanly with a
+real OpenVAF build). $w(x)$ (the window function) forces the rate to
+zero at $x=0/1$, so $x$ can never overshoot its bounds; between the two
+thresholds the state genuinely holds -- nonvolatile, as a real memristor
+must.
 
-A real \texttt{ngspice} DC sweep of \texttt{VTE} from $-0.5$\,V to $0.5$\,V,
-run at two different \texttt{InitialState} values (\texttt{tt} corner,
-$R_{on}=10\,\mathrm{k}\Omega$, $R_{off}=1\,\mathrm{M}\Omega$), gives
-Figure~\ref{fig:memiv}: two straight lines through the origin (a linear
-resistor at each fixed state), with the $\mathrm{InitialState}=0.9$ line
-roughly $8\times$ steeper than the $\mathrm{InitialState}=0.1$ line --
-$g_{\mathrm{mem}}(0.9)/g_{\mathrm{mem}}(0.1) = 901{,}000/109{,}000 \approx
-8.27$, matching the simulated slopes.
+This changes what a simulation of \texttt{MEM} even means: a bare
+\texttt{.op}/\texttt{.dc} no longer reads \texttt{InitialState} back
+directly, the same way no real dynamic memristor SPICE macromodel's
+resistance is defined by a static operating point -- at true DC the
+state settles to whatever fixed point the model's (numerical-only)
+leak resistor implies, not the declared initial condition.
+\texttt{examples/mem\_layout\_to\_simulation/} was updated accordingly:
+it now drives $0.5\,\mathrm{V}$ (inside the dead zone,
+$V_{reset}<0.5<V_{set}$ -- a real \emph{read}, not a \emph{write}) with
+\texttt{.tran ... UIC}, giving the same real,
+independently-hand-calculable result as before
+($0.5/(R_{on}\cdot0.5+R_{off}\cdot0.5)\approx9.901\times10^{-7}\,\mathrm{A}$)
+via the tool this model now actually requires.
+
+The interesting case is no longer a static read, though: a real
+\texttt{ngspice} transient with a $1\,\mathrm{MHz}$ sinusoidal drive
+($\pm1.5\,\mathrm{V}$, tt corner defaults) genuinely switches the
+device, giving Figure~\ref{fig:memiv} -- a real pinched hysteresis
+loop, not a fabricated one. The loop pinches exactly at the origin (by
+construction: $I=V\cdot g_{\mathrm{mem}}(x)$ is always zero at
+$V=0$ regardless of $x$), sits on the low-conductance branch until
+$V$ crosses $V_{set}=1.0\,\mathrm{V}$, snaps to the high-conductance
+branch within nanoseconds ($T_{on}=10\,\mathrm{ns}$, far shorter than
+the $1\,\mu\mathrm{s}$ drive period), and mirrors the same abrupt
+transition at $V_{reset}=-1.0\,\mathrm{V}$ on the return sweep -- real,
+threshold-gated, nonvolatile switching.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.72\textwidth]{figures/25_mem_iv_sweep.png}
-  \caption{\texttt{MEM}: real \texttt{ngspice} DC sweep at the \texttt{tt}
-  corner, two \texttt{InitialState} values. Linear at each fixed state, as
-  the current placeholder model implements -- see the caveat above.}
+  \caption{\texttt{MEM}: real \texttt{ngspice} transient at the
+  \texttt{tt} corner, default parameters, $1\,\mathrm{MHz}$ sinusoidal
+  drive. A genuine pinched hysteresis loop, with abrupt threshold
+  switching at $V_{set}$/$V_{reset}$.}
   \label{fig:memiv}
 \end{figure}
 
 The deck driving this (\texttt{tutorial/sim/mem\_iv.spice} in this
-repository, plotted by \texttt{tutorial/sim/plot\_mem\_iv.py}) instantiates
-\texttt{MEM} twice, sweeps each independently with real \texttt{ngspice},
-and plots both with \texttt{numpy}/\texttt{matplotlib} straight from
-\texttt{ngspice}'s own \texttt{wrdata} output -- no synthetic data.
+repository, plotted by \texttt{tutorial/sim/plot\_mem\_iv.py}) runs a
+real \texttt{.tran ... UIC} transient and plots the result with
+\texttt{numpy}/\texttt{matplotlib} straight from \texttt{ngspice}'s own
+\texttt{wrdata} output -- no synthetic data.
 
 \clearpage
 % ============================================================
@@ -817,9 +852,19 @@ is what LVS checks.)
 
 \texttt{cells/MEMPAR/spice/mempar.spice}'s lumped view models an $N$-way
 parallel union as an $N$-scaled equivalent conductance:
-$R_{eq,on}=R_{on}/N$, $R_{eq,off}=R_{off}/N$. A real \texttt{ngspice} DC
-sweep comparing a single \texttt{MEM} against \texttt{MEMPAR} at $N=2$, both
-at $\mathrm{InitialState}=0.5$, gives Figure~\ref{fig:memparIV}: the
+$R_{eq,on}=R_{on}/N$, $R_{eq,off}=R_{off}/N$ -- a fixed-\texttt{InitialState}
+algebraic formula, not a real device with its own dynamics. The single
+\texttt{MEM} it's compared against does have real dynamics now
+(Section~\ref{sec:memsim}), so a plain \texttt{.dc} sweep is no longer the
+right tool -- verified: it collapses the state to $x=0$ ($R_{off}$) at every
+swept point, the same degenerate behavior discussed there. The fix used
+here instead is a real \texttt{.tran ... UIC} run driven by a PWL ramp that
+never leaves the dead zone ($|V|=0.5 < V_{set}=1.0$), so $dx/dt$ is exactly
+zero throughout and the state genuinely stays frozen at
+$\mathrm{InitialState}=0.5$ for the whole sweep -- a real \emph{read}, giving
+the identical result a fixed-state sweep gave before \texttt{MEM} had real
+dynamics. Comparing a single \texttt{MEM} against \texttt{MEMPAR} at $N=2$,
+both at $\mathrm{InitialState}=0.5$, gives Figure~\ref{fig:memparIV}: the
 \texttt{MEMPAR} line is exactly twice as steep -- at $V=0.5$\,V, the single
 device draws $0.990\,\mu\mathrm{A}$ and the parallel pair draws
 $1.980\,\mu\mathrm{A}$, matching $N=2$ exactly.
@@ -828,8 +873,9 @@ $1.980\,\mu\mathrm{A}$, matching $N=2$ exactly.
   \centering
   \includegraphics[width=0.72\textwidth]{figures/26_mempar_iv_sweep.png}
   \caption{Single \texttt{MEM} vs.\ \texttt{MEMPAR} ($N=2$): real
-  \texttt{ngspice} DC sweep, both at \texttt{InitialState}$=0.5$, \texttt{tt}
-  corner. The parallel pair's conductance is exactly double.}
+  \texttt{ngspice}, a dead-zone-only PWL ramp via \texttt{.tran ... UIC},
+  both at \texttt{InitialState}$=0.5$, \texttt{tt} corner. The parallel
+  pair's conductance is exactly double.}
   \label{fig:memparIV}
 \end{figure}
 
@@ -920,13 +966,15 @@ the first is not.
 This walkthrough took a project from completely blank to two working device
 cells -- one native, one hierarchical -- each with a real symbol, real
 linked layout/model views, a real compact-model binding, and a real
-\texttt{ngspice} simulation, plus a real Magic-extracted,
-Netgen-LVS-verified hierarchical layout. Every figure, log, and plot in this
-document is real tool output, not a mockup, generated by the scripts
-included alongside it in \texttt{tutorial/}.
+\texttt{ngspice} simulation (including, for \texttt{MEM}, a real, genuinely
+switching pinched-hysteresis loop -- Section~\ref{sec:memsim}), plus a real
+Magic-extracted, Netgen-LVS-verified hierarchical layout, and a real design
+rule with a real, caught-and-fixed DRC violation. Every figure, log, and
+plot in this document is real tool output, not a mockup, generated by the
+scripts included alongside it in \texttt{tutorial/}.
 
-Two real, open limitations surfaced along the way that this document
-deliberately did not paper over:
+One real, open limitation remains, that this document deliberately does
+not paper over:
 
 \begin{itemize}
   \item \textbf{\texttt{MEMANTI} (antiparallel union) is still blocked} --
@@ -935,15 +983,22 @@ deliberately did not paper over:
   \texttt{openmempdk.tech}'s \texttt{M1}$\leftrightarrow$\texttt{M2} via
   bridge is the prerequisite; ADR 0011's Future Work has the full technical
   detail of what has already been tried.
-  \item \textbf{\texttt{MEM}'s compact model has no switching dynamics yet}
-  -- Section~\ref{sec:memsim}'s simulation deliberately shows
-  state-\emph{selected} resistance, not a hysteretic I-V loop, because the
-  real model does not implement one yet (\texttt{models/mem.spice}'s own
-  \texttt{TODO}).
 \end{itemize}
 
-Both are already tracked in this repository's \texttt{TODO.md} and the
-relevant ADRs; this document does not resolve them, only demonstrates
-honestly what does and does not work today.
+A smaller, secondary one surfaced while verifying
+Section~\ref{sec:memsim}'s Verilog-A view: a real OpenVAF build compiles
+\texttt{cells/MEM/veriloga/mem.va} cleanly and a real ngspice 46 build's
+\texttt{osdi} command loads and registers the result as a real device, but
+the exact native-device instantiation syntax for a raw \texttt{osdi}-loaded
+module (which device-letter prefix, whether parameters bind via
+\texttt{.model} or the instance line) was not pinned down this session --
+so a full OSDI \emph{runtime} simulation of that file remains unverified,
+only its compilation and registration are. This repository's real,
+verified simulation path for \texttt{MEM} is the SPICE one
+(\texttt{models/mem.spice}, Section~\ref{sec:memsim}).
+
+Both are already tracked in this repository's \texttt{TODO.md}; this
+document does not resolve them, only demonstrates honestly what does and
+does not work today.
 
 \end{document}

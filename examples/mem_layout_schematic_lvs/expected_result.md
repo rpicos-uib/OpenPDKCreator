@@ -43,12 +43,16 @@ Circuits match uniquely.
 ## Step 4: simulation
 
 The layout-extracted netlist, combined with `models/tt/mem.spice`,
-`models/mem.spice`, and `cells/MEM/spice/mem.spice`, with
-`VTE=1.0V`/`VBE=0V` and `.op`:
+`models/mem.spice`, and `cells/MEM/spice/mem.spice`, with `VTE=0.5V`
+(inside the model's real dead zone, `Vreset=-1.0 < 0.5 < Vset=1.0` --
+a "read", not a "write") and `.tran 1n 10n UIC`:
 
 ```
-i(vte) = -1.98020e-06
+i(vte) = -9.90099e-07   (constant across the whole transient)
 ```
 
 Matches workflow A's result exactly, as expected -- same extracted
-netlist, same corner, same default parameters.
+netlist, same corner, same default parameters. See
+`examples/mem_layout_to_simulation/expected_result.md` for why `.op`
+no longer reads `InitialState` back directly now that
+`models/mem.spice` has real `dx/dt` switching dynamics.

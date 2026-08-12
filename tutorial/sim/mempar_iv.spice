@@ -2,6 +2,17 @@
 * real, lumped MEMPAR SPICE view (cells/MEMPAR/spice/mempar.spice)
 * halves the equivalent resistance at N=2, as expected for a parallel
 * combination.
+*
+* Both driven with a real PWL ramp through .tran ... UIC, not .dc:
+* XSINGLE's real MEM_MODEL_TE_BE now has dx/dt dynamics (models/mem.spice),
+* and a .dc sweep no longer holds InitialState (verified: it collapses to
+* x=0/Roff at every swept point, since .dc treats the state capacitor as
+* settled/open at each point, ignoring the initial condition). The ramp
+* stays entirely inside the dead zone (|V|=0.5 < Vset=1.0), so dx/dt is
+* exactly zero throughout and the state genuinely stays frozen at
+* InitialState for the whole sweep -- a real "read", not a "write",
+* giving the identical result a fixed-state .dc sweep gave before
+* models/mem.spice had real dynamics.
 .include "/foss/designs/openmempdk/models/tt/mem.spice"
 .include "/foss/designs/openmempdk/models/mem.spice"
 .include "/foss/designs/openmempdk/cells/MEM/spice/mem.spice"
@@ -10,16 +21,14 @@
 XSINGLE TE_S 0 MEM PARAMS: Ron=10k Roff=1Meg Vset=1.0 Vreset=-1.0 Ton=10n Toff=10n InitialState=0.5 Temperature=300 Area=1.0
 XPAR    TE_P 0 MEMPAR PARAMS: N=2 Ron=10k Roff=1Meg InitialState=0.5
 
-VS TE_S 0 0
-VP TE_P 0 0
+VS TE_S 0 PWL(0 -0.5 100n 0.5)
+VP TE_P 0 PWL(0 -0.5 100n 0.5)
 
 .control
-dc VS -0.5 0.5 0.01
+tran 1n 100n UIC
 let i_single = -i(vs)
-wrdata /foss/designs/openmempdk/tutorial/sim/mempar_single.txt v(te_s) i_single
-
-dc VP -0.5 0.5 0.01
 let i_par = -i(vp)
+wrdata /foss/designs/openmempdk/tutorial/sim/mempar_single.txt v(te_s) i_single
 wrdata /foss/designs/openmempdk/tutorial/sim/mempar_par.txt v(te_p) i_par
 .endc
 .end

@@ -32,6 +32,41 @@ starting any item below, they are not duplicated here.
       an optional Step 3 to bulk-link `lef`/`layout`/`symbol`/`spice`/
       `veriloga` at once. See
       [ADR 0013](docs/ADR/0013-predefined-cells-and-lef-abstracts.md).
+- [x] ~~Give `MEM`'s compact model real switching dynamics (a `dx/dt`
+      state-evolution equation, not a static resistor)~~ — done: real
+      linear threshold-switching dynamics with a Joglekar window
+      function (the same shape used by widely-cited memristor SPICE
+      macromodels — Biolek et al. 2009, TEAM/VTEAM), in both
+      `models/mem.spice` (a capacitor-integrator SPICE trick, real
+      ngspice-verified: a genuine pinched hysteresis loop under a
+      sinusoidal transient) and `cells/MEM/veriloga/mem.va` (`idt()`,
+      real-OpenVAF-compiled). This changes what simulating `MEM` means:
+      a bare `.op`/`.dc` no longer reads `InitialState` back directly
+      (no real dynamic memristor SPICE macromodel's resistance is
+      defined by a static operating point) — `.tran ... UIC` does;
+      `examples/mem_layout_to_simulation/` and
+      `examples/mem_layout_schematic_lvs/` were updated and
+      re-verified accordingly. See `tutorial/walkthrough.tex`'s
+      Simulating MEM section for the full before/after and the real
+      hysteresis plot.
+- [ ] `examples/{analog_programming,digital_memory,single_mem}/` predate
+      this session's real-tool-verification work (no `run.sh`, never
+      run against real ngspice) and their `expected_result.md` files
+      are still written as "when calibrated models are available..."
+      placeholders — accurate before and still accurate now (this
+      repo's model is real but not device-calibrated), but genuinely
+      *runnable* against real dynamics for the first time. Worth a real
+      `run.sh` + re-verified `expected_result.md` each, the same
+      treatment `mem_layout_to_simulation/` already has.
+- [ ] Real ngspice OSDI *runtime* instantiation syntax for a raw
+      `osdi`-loaded Verilog-A module was not pinned down this session —
+      `cells/MEM/veriloga/mem.va` compiles cleanly with real OpenVAF and
+      a real ngspice 46 build's `osdi` command loads and registers it
+      (`devhelp MEM` lists every parameter), but `Y`-prefix, `A`-prefix,
+      and a `.model` binding all failed to actually instantiate it, each
+      with a distinct real ngspice error. This repository's real,
+      verified simulation path for `MEM` is the SPICE one
+      (`models/mem.spice`); Verilog-A remains compile-verified only.
 - [ ] Give the New Element wizard a real third path for **predefined
       cells that are neither `native` nor `hierarchical`** — e.g. a
       vendor IP block or hand-finished macro brought in wholesale, with

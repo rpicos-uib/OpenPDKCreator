@@ -74,12 +74,17 @@ cat > "$WORK/sim.spice" <<EOF
 .include "$REPO_ROOT/cells/MEM/spice/mem.spice"
 .include "$WORK/mem.spice"
 
-VTE TE 0 1.0
+* 0.5V is inside the model's dead zone (Vreset=-1.0 < 0.5 < Vset=1.0,
+* tt corner) -- a real "read" of InitialState=0.5, not a "write". A
+* bare .op no longer honors InitialState now that models/mem.spice has
+* real dx/dt dynamics; .tran ... UIC does. See
+* examples/mem_layout_to_simulation/'s own comment for the full
+* explanation.
+VTE TE 0 0.5
 VBE BE 0 0
 
-.op
 .control
-run
+tran 1n 10n UIC
 print i(vte)
 .endc
 .end
