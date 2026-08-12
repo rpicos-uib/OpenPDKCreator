@@ -31,6 +31,7 @@ from tkinter import ttk
 from unittest import mock
 
 import eda_tools
+import export_open_pdks
 
 from .. import exporters, project_io
 from ..gui import app as app_module
@@ -480,6 +481,52 @@ class ToolsViewSafetyTests(unittest.TestCase):
                     self.assertEqual(actual_argv[0], expected_argv[0])
                     self.assertTrue(actual_argv[1].endswith(".tcl"))
                     self.assertEqual(call_kwargs["cwd"], expected_cwd)
+
+    def test_declining_package_confirmation_never_packages_anything(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, _root):
+                tools_tab = wizard.views["Toolchain"]
+                with mock.patch("tkinter.messagebox.askyesno", return_value=False), \
+                     mock.patch.object(export_open_pdks, "export_all") as export_mock:
+                    tools_tab._confirm_and_package()
+                export_mock.assert_not_called()
+
+    def test_confirming_package_calls_export_all_and_updates_status(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, _root):
+                tools_tab = wizard.views["Toolchain"]
+                with mock.patch("tkinter.messagebox.askyesno", return_value=True), \
+                     mock.patch.object(export_open_pdks, "export_all", return_value=[Path("a"), Path("b")]) as export_mock, \
+                     mock.patch.object(export_open_pdks, "clean_stale") as clean_mock:
+                    tools_tab._confirm_and_package()
+                export_mock.assert_called_once_with()
+                # --clean defaults off (the checkbox starts unchecked) --
+                # clean_stale must not run unless the user opted in.
+                clean_mock.assert_not_called()
+                self.assertIn("Packaged 2 file(s)", wizard.status.get())
+
+    def test_confirming_package_with_clean_checked_also_removes_stale_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, _root):
+                tools_tab = wizard.views["Toolchain"]
+                tools_tab.clean_stale_var.set(True)
+                with mock.patch("tkinter.messagebox.askyesno", return_value=True), \
+                     mock.patch.object(export_open_pdks, "export_all", return_value=[]), \
+                     mock.patch.object(export_open_pdks, "clean_stale", return_value=[Path("stale")]) as clean_mock:
+                    tools_tab._confirm_and_package()
+                clean_mock.assert_called_once_with()
+                self.assertIn("removed 1 stale file(s)", wizard.status.get())
+
+    def test_package_failure_shows_error_and_does_not_crash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, _root):
+                tools_tab = wizard.views["Toolchain"]
+                with mock.patch("tkinter.messagebox.askyesno", return_value=True), \
+                     mock.patch.object(export_open_pdks, "export_all", side_effect=RuntimeError("collision")), \
+                     mock.patch("tkinter.messagebox.showerror") as error_mock:
+                    tools_tab._confirm_and_package()
+                error_mock.assert_called_once()
+                self.assertIn("collision", error_mock.call_args[0][1])
 
 
 def _select_layers(listbox, names):

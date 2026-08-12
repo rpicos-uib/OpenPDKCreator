@@ -15,11 +15,11 @@ starting any item below, they are not duplicated here.
 
 ## Next up
 
-- [ ] Wire a real "Package as open_pdks" action into the wizard (Toolchain
-      tab, wrapping `scripts/export_open_pdks.py` the same way that tab
-      already wraps `scripts/eda_tools.py`) -- the standalone script itself
-      is done and real-tool-verified (see ADR 0014), wizard GUI integration
-      was deliberately deferred to a fast-follow.
+- [x] ~~Wire a real "Package as open_pdks" action into the wizard~~ --
+      done: Toolchain tab toolbar, "Package as open_pdks..." button plus
+      an "Also remove stale files" checkbox, calling
+      `export_open_pdks.export_all()`/`clean_stale()` in-process (see
+      ADR 0014's Future Work for the real, live-driven verification).
 - [ ] A real, full layout-to-simulation example purely from the packaged
       `libs.ref/openmempdk_pr/` tree (Magic extraction from its `mag/`
       feeding a real ngspice run against its `spice/`), matching

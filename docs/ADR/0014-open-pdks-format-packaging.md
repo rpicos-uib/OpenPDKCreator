@@ -282,9 +282,18 @@ was needed.
 
 # Future Work
 
-- Wire a real "Package as open_pdks" action into the wizard (Toolchain tab
-  or a new tab), wrapping `scripts/export_open_pdks.py` the same way the
-  Toolchain tab already wraps `scripts/eda_tools.py`.
+- ~~Wire a real "Package as open_pdks" action into the wizard~~ -- done:
+  the Toolchain tab's toolbar gained a "Package as open_pdks..." button
+  (plus an "Also remove stale files" checkbox for `--clean`), calling
+  `export_open_pdks.export_all()`/`clean_stale()` in-process -- the same
+  footing as `exporters.export_all()` in `File > Save`, not a subprocess
+  like Install/Launch, since packaging involves no external tool. Real,
+  live-driven verification (not just the mocked GUI tests): constructed
+  the actual `WizardApp` against this repository's own real files,
+  clicked through to the real button's handler, confirmed the real
+  status-bar message and that the regenerated `libs.ref/openmempdk_pr/`
+  content is byte-identical to what was already committed (`git status`
+  clean afterward).
 - `libs.doc/`, `libs.qa/`, and whether `libs.tech/openmempdk/` should
   eventually flatten to a literal `libs.tech/<tool>/` to match real
   open_pdks exactly -- a separate, larger, breaking-path change (it would

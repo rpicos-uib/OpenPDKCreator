@@ -1273,6 +1273,48 @@ half separately, not yet chained); real `$PDK_ROOT`-style path
 substitution (packaged includes are relocatable bare filenames, but
 nothing resolves an actual environment variable yet).
 
+## Wiring the "Package as open_pdks" wizard GUI action (ADR 0014 Future Work, closed out)
+
+Asked directly to "wire the wizard GUI action next," picking up ADR
+0014's own deferred Future Work item. Explored `gui/app.py` (tab wiring,
+`File > Save`'s `exporters.export_all()` in-process call pattern) and
+`gui/tools_view.py` (the full Toolchain tab: tree + detail pane +
+Copy/Install/Launch, `_install_worker`/`_poll_install_queue`'s threaded-
+subprocess pattern for long-running installs) before deciding the shape:
+packaging is fast, deterministic, pure-Python file I/O with no external
+tool involved -- closer in kind to `exporters.export_all()` (called
+directly, synchronously, in-process during Save) than to Install/Launch
+(which really do spawn an external process/tool and need the threaded
+streaming-log treatment). Went with the simpler, more directly analogous
+shape: a "Package as open_pdks..." toolbar button (not tied to any
+specific tool's detection state, same footing as "Re-check all") plus an
+"Also remove stale files" checkbox for `--clean`, calling
+`export_open_pdks.export_all()`/`clean_stale()` directly, confirmation
+dialog first (same "show exactly what will happen, then confirm" shape
+Install/Launch already established), result shown in the status bar
+(matching Save's own pattern) rather than a streamed log pane.
+
+Added 4 real tests to `test_gui.py`'s `ToolsViewSafetyTests` (declining
+does nothing; confirming calls `export_all()` and updates the status bar;
+checking "Also remove stale files" also calls `clean_stale()`; a real
+exception from `export_all()` shows a real error dialog rather than
+crashing) -- mocking `export_open_pdks.export_all`/`clean_stale` directly
+rather than trying to isolate the real filesystem paths, since those
+tests exist specifically to verify the *button's* wiring, not
+`export_open_pdks.py` itself (already real-tool-verified in ADR 0014).
+200 tests total now (196 + 4), all passing.
+
+**Real, live-driven verification beyond the mocked tests**: constructed
+the actual `WizardApp` against this repository's own real files (not an
+isolated temp copy), selected the real Toolchain tab, and called the
+real button's handler (only the confirmation *dialog* itself mocked,
+since a real `messagebox.askyesno` blocks headlessly) -- got back the
+real status-bar message ("Packaged 58 file(s) into
+libs.ref/openmempdk_pr/..."), and confirmed `git status` on `libs.ref/`
+was clean afterward (the regenerated packaged content is byte-identical
+to what ADR 0014 already committed) -- a real idempotence check, not
+just "it ran without crashing."
+
 ## How to resume
 
 See `TODO.md` for the actionable checklist of what's not done yet.

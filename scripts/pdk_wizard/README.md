@@ -172,7 +172,16 @@ step) stays available on the By Element tab's own cards afterward.
   `scripts/eda_tools.py` (usable on its own, no GUI needed) — this tab
   is a thin presentation layer over it, the same shape every other tab
   follows. See [ADR 0007](../../docs/ADR/0007-foss-eda-toolchain.md) and
-  `../../docs/eda-toolchain.md`.
+  `../../docs/eda-toolchain.md`. "Package as open_pdks..." (a toolbar
+  button, not tied to a specific tool's detection state) packages every
+  real device view under `cells/` and every compact model under
+  `models/` into the real, open_pdks-format `libs.ref/openmempdk_pr/`
+  tree, via the standalone `scripts/export_open_pdks.py` — called
+  in-process (no external tool involved, unlike Install/Launch), the
+  same way `exporters.export_all()` already is for `File > Save`. An
+  "Also remove stale files" checkbox opts into `--clean`'s behavior
+  (removing packaged files whose real source no longer exists). See
+  [ADR 0014](../../docs/ADR/0014-open-pdks-format-packaging.md).
 - **Docs tab** — browse every Markdown file in the repo; View by default,
   Edit to make it editable, Save to write it back to disk.
 - **Help menu** — "PDK Wizard Guide" opens this file in the Docs tab;

@@ -30,6 +30,16 @@ file, KLayout's layer-properties file -- ``eda_tools.LaunchGuidance``),
 it opens already pointed at this PDK's own real files instead of a bare,
 unconfigured instance; every other found tool still launches, just
 without anything PDK-specific pre-configured.
+
+"Package as open_pdks..." packages ``cells/<device>/<view>/*`` and
+``models/*`` into the real, open_pdks-format ``libs.ref/openmempdk_pr/``
+tree, via the standalone ``export_open_pdks`` module (a sibling of
+``eda_tools``, same "logic lives outside gui/" shape --
+docs/ADR/0014-open-pdks-format-packaging.md). Unlike Install/Launch,
+this involves no external tool or process -- it is called in-process,
+the same way ``exporters.export_all()`` already is for ``File > Save``,
+after the same explicit confirmation dialog naming exactly what it will
+do.
 """
 
 from __future__ import annotations
@@ -37,10 +47,12 @@ from __future__ import annotations
 import queue
 import subprocess
 import threading
+import time
 import tkinter as tk
 from tkinter import messagebox, ttk
 
 import eda_tools
+import export_open_pdks
 
 
 class ToolsView(ttk.Frame):
@@ -69,6 +81,17 @@ class ToolsView(ttk.Frame):
         self.summary_var = tk.StringVar()
         ttk.Label(toolbar, textvariable=self.summary_var).pack(side="left", padx=(12, 0))
         ttk.Button(toolbar, text="Re-check all", command=self.refresh).pack(side="right")
+
+        # Not tool-detection-dependent (unlike Check/Install/Launch above),
+        # so it lives in the toolbar rather than the per-tool detail pane --
+        # a repo-wide action, the same footing as "Re-check all".
+        self.clean_stale_var = tk.BooleanVar(value=False)
+        ttk.Checkbutton(
+            toolbar, text="Also remove stale files", variable=self.clean_stale_var,
+        ).pack(side="right", padx=(0, 12))
+        ttk.Button(
+            toolbar, text="Package as open_pdks...", command=self._confirm_and_package,
+        ).pack(side="right", padx=(0, 6))
 
     # -- table ---------------------------------------------------
 
@@ -284,6 +307,38 @@ class ToolsView(ttk.Frame):
             subprocess.Popen(argv, cwd=cwd)
         except OSError as exc:
             messagebox.showerror("Launch failed", str(exc))
+
+    # -- package as open_pdks (in-process, no external tool involved) ------
+
+    def _confirm_and_package(self):
+        clean = self.clean_stale_var.get()
+        detail = (
+            "This will copy every real view under cells/<device>/<view>/* and "
+            "every compact model under models/ into libs.ref/openmempdk_pr/, "
+            "under the real open_pdks naming convention -- regenerating any "
+            "packaged files already there (never hand-edited content is "
+            "lost: libs.ref/openmempdk_pr/ is entirely generated)."
+        )
+        if clean:
+            detail += (
+                "\n\nAlso removing any packaged file whose real source no "
+                "longer exists under cells/ or models/."
+            )
+        detail += "\n\nProceed?"
+
+        if not messagebox.askyesno("Package as open_pdks?", detail):
+            return
+        try:
+            written = export_open_pdks.export_all()
+            removed = export_open_pdks.clean_stale() if clean else []
+        except Exception as exc:  # noqa: BLE001 -- surface any real failure to the user, don't swallow it
+            messagebox.showerror("Packaging failed", str(exc))
+            return
+
+        message = f"Packaged {len(written)} file(s) into libs.ref/openmempdk_pr/"
+        if clean:
+            message += f"; removed {len(removed)} stale file(s)"
+        self.app.status.set(f"{message} at {time.strftime('%H:%M:%S')}")
 
     # -- install (only ever for a non-privileged user_local command) --------
 

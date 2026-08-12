@@ -23,7 +23,12 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
   `xschem/*.sym` will actually netlist), and cross-device `.include`
   paths -- confirmed with a real end-to-end `ngspice` simulation running
   purely against the packaged tree. See
-  [ADR 0014](docs/ADR/0014-open-pdks-format-packaging.md).
+  [ADR 0014](docs/ADR/0014-open-pdks-format-packaging.md). The
+  Toolchain tab's toolbar gained a "Package as open_pdks..." button
+  (plus an "Also remove stale files" checkbox for `--clean`), calling
+  `export_open_pdks.export_all()`/`clean_stale()` in-process -- the
+  same footing as `exporters.export_all()` in `File > Save`, since
+  packaging involves no external tool, unlike Install/Launch.
 
 - `rules_db/`: the authoritative, program-format source of truth for
   layers, design rules, and extraction (PEX) parameters (`layers.yaml`,

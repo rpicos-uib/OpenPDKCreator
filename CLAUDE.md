@@ -534,9 +534,12 @@ need a real, mechanical content rewrite to stay resolvable once the
 per-device-nested `cells/` tree becomes a flat packaged one -- confirmed
 with a real end-to-end `ngspice` simulation running purely against the
 packaged tree (no `cells/`/`models/` reference at all). See
-[ADR 0014](docs/ADR/0014-open-pdks-format-packaging.md). Wizard GUI
-integration (a "Package as open_pdks" action) is deliberately deferred;
-the standalone script is the real, verified deliverable of this pass.
+[ADR 0014](docs/ADR/0014-open-pdks-format-packaging.md). The Toolchain
+tab now has a real "Package as open_pdks..." button (plus an "Also
+remove stale files" checkbox) wired to it, calling
+`export_open_pdks.export_all()`/`clean_stale()` in-process -- the same
+footing as `exporters.export_all()` in `File > Save`, since packaging
+involves no external tool, unlike Install/Launch.
 
 `scripts/pdk_wizard/tests/` is a real, isolated, stdlib-only automated
 test suite (196 tests as of this writing, verified passing under a real

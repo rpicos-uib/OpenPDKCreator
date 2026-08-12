@@ -72,14 +72,18 @@ ABOUT_TEXT = (
     "toolchain (schematic capture, analog/digital/mixed-signal "
     "simulation, layout, DRC, LVS, digital synthesis/place-and-route) "
     "are installed, via the standalone scripts/eda_tools.py -- also not "
-    "part of the Save flow.\n\n"
+    "part of the Save flow. Its 'Package as open_pdks...' button "
+    "packages cells/<device>/<view>/* and models/* into the real "
+    "open_pdks-format libs.ref/openmempdk_pr/ tree, via "
+    "scripts/export_open_pdks.py.\n\n"
     "See docs/ADR/0002-rule-database-and-pdk-wizard.md, "
     "docs/ADR/0003-device-recognition-rules.md, "
     "docs/ADR/0004-compact-model-parameter-linkage.md, "
     "docs/ADR/0005-lvs-extraction-procedures-are-hand-authored.md, "
-    "docs/ADR/0006-extracted-view-per-cell.md, and "
-    "docs/ADR/0007-foss-eda-toolchain.md for the architecture, and "
-    "Help > PDK Wizard Guide for usage."
+    "docs/ADR/0006-extracted-view-per-cell.md, "
+    "docs/ADR/0007-foss-eda-toolchain.md, and "
+    "docs/ADR/0014-open-pdks-format-packaging.md for the architecture, "
+    "and Help > PDK Wizard Guide for usage."
 )
 
 
