@@ -1,0 +1,306 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{amsmath}
+
+\definecolor{codebg}{RGB}{245,245,245}
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  backgroundcolor=\color{codebg},
+  breaklines=true,
+  columns=fullflexible,
+  showstringspaces=false,
+}
+
+\title{OpenMemPDK PDK Wizard}
+\subtitle{A step-by-step walkthrough: blank project to simulated hierarchical memristor cell}
+\author{OpenMemPDK}
+\date{\today}
+
+% Every figure/log/plot on these slides is the same real artifact used in
+% tutorial/walkthrough.tex -- no screenshot or number here is fabricated
+% or re-derived; see that document for full narrative detail and this
+% deck's own README entry for how both were produced.
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{What this is}
+  \begin{itemize}
+    \item Every screenshot: the real, unmodified wizard GUI, driven live against a genuinely blank project, on a real Tk display.
+    \item Every log and plot: real output from real EDA tools (Magic 8.3.678, KLayout, ngspice, Netgen) run against this repository's own files.
+    \item Nothing here is a mockup -- see \texttt{tutorial/walkthrough.tex} for the full narrative and \texttt{tutorial/generate\_screenshots.py} / \texttt{tutorial/sim/} / \texttt{tutorial/drc/} to reproduce any of it.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Agenda}
+  \tableofcontents
+\end{frame}
+
+% ================================================================
+\section{Starting from a blank project}
+% ================================================================
+
+\begin{frame}{Starting from a blank project}
+  \begin{itemize}
+    \item Zero layers, zero design rules, zero devices, zero device-model bindings.
+    \item By Element (the wizard's per-device starting point) and Overview both confirm it.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{By Element: empty}
+  \centering
+  \includegraphics[width=0.72\textwidth]{figures/01_blank_by_element.png}
+\end{frame}
+\begin{frame}{Overview: confirms empty}
+  \centering
+  \includegraphics[width=0.72\textwidth]{figures/02_blank_overview.png}
+\end{frame}
+
+% ================================================================
+\section{Defining the memristor's layers}
+% ================================================================
+
+\begin{frame}{The six-layer virtual process}
+  \begin{itemize}
+    \item \texttt{M1}, \texttt{MEMOX}, \texttt{M2} -- bottom electrode, switching layer, top electrode.
+    \item \texttt{MEMVIA} -- interconnect/selector-contact layer.
+    \item \texttt{PIN}, \texttt{TEXT} -- annotation layers.
+    \item Added one at a time on the Layers tab; the cross-section diagram renders live.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{All six layers defined}
+  \centering
+  \includegraphics[width=0.72\textwidth]{figures/05_layers_full_stack.png}
+\end{frame}
+
+% ================================================================
+\section{A real design rule, and a real DRC catch}
+% ================================================================
+
+\begin{frame}{Adding a design rule}
+  \begin{itemize}
+    \item \texttt{M1} minimum width $=0.5\,\mu\text{m}$, added on the Design Rules tab.
+    \item Auto-named \texttt{M1.W.1}; \emph{Save} regenerates a real KLayout DRC script, \texttt{drc/rules.drc}, from it.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{M1 minimum width rule}
+  \centering
+  \includegraphics[width=0.68\textwidth]{figures/07_design_rules_min_width.png}
+\end{frame}
+
+\begin{frame}[fragile]{The mistake}
+  A tiny real GDS shape on \texttt{M1}'s real GDS layer, \textbf{0.2\,\textmu m} wide -- narrower than the rule.
+  \begin{lstlisting}
+klayout -b test_narrow.gds \
+  -rd output=narrow_violation.lyrdb -r rules.drc
+  \end{lstlisting}
+  \begin{lstlisting}
+<item>
+  <category>'M1.WIDTH'</category>
+  <values>
+    <value>edge-pair: (0,0;0,2)|(0.2,2;0.2,0)</value>
+  </values>
+</item>
+  \end{lstlisting}
+  Real KLayout catches it -- the exact two edges, $0.1\,\mu\text{m}$ short.
+\end{frame}
+
+\begin{frame}[fragile]{The fix, and proceeding}
+  Widen to \textbf{0.6\,\textmu m}, re-run the identical, unedited deck:
+  \begin{lstlisting}
+$ klayout -b test_fixed.gds \
+    -rd output=fixed_clean.lyrdb -r rules.drc
+$ grep -c '<item>' fixed_clean.lyrdb
+0
+  \end{lstlisting}
+  Clean. \texttt{tutorial/drc/run.sh} reproduces both runs end to end.
+
+  \vspace{0.5em}
+  \small A real bug was found and fixed getting here:
+  \texttt{report(...)}'s one-argument form silently discarded every
+  violation in batch mode -- now always includes a real output path.
+\end{frame}
+
+% ================================================================
+\section{Creating the MEM device (native)}
+% ================================================================
+
+\begin{frame}{New Element: native vs.\ hierarchical}
+  \begin{itemize}
+    \item The one question that shapes everything else.
+    \item \texttt{MEM}: recognized directly from a real layer-stack overlap -- native.
+    \item Stack layers picked with a real Ctrl+click multi-select list (always recorded in real stack order, never click order).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{MEM's real stack and terminals}
+  \centering
+  \includegraphics[width=0.6\textwidth]{figures/10_new_element_step2_filled.png}
+\end{frame}
+\begin{frame}{MEM created, every view scaffolded}
+  \centering
+  \includegraphics[width=0.72\textwidth]{figures/12_by_element_mem_created.png}
+\end{frame}
+
+% ================================================================
+\section{Symbol, files, and a compact model}
+% ================================================================
+
+\begin{frame}{Drawing the symbol}
+  \begin{itemize}
+    \item \texttt{TE} / \texttt{BE} pins, real xschem \texttt{B}-box syntax (not the broken \texttt{P}-line syntax found and fixed earlier in this project).
+    \item Drawn live on the Symbol tab's own canvas.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{TE / BE drawn live}
+  \centering
+  \includegraphics[width=0.62\textwidth]{figures/14_symbol_mem_pins_drawn.png}
+\end{frame}
+
+\begin{frame}{Linking real, already-verified files}
+  \begin{itemize}
+    \item \texttt{layout/mem.mag} -- real Magic layout, extractable and Netgen-LVS-verified.
+    \item \texttt{lef/mem.lef} -- real, hand-authored LEF abstract, \texttt{lef read}-verified (never Magic-\emph{generated}: \texttt{lef write} segfaults this repo's own tech file).
+    \item \texttt{spice/mem.spice}, \texttt{veriloga/mem.va} -- the public SPICE wrapper and OpenVAF-verified Verilog-A view.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Real files linked in}
+  \centering
+  \includegraphics[width=0.72\textwidth]{figures/16_by_element_mem_linked.png}
+\end{frame}
+
+\begin{frame}{Binding a compact model}
+  \begin{itemize}
+    \item Model \emph{definition} (equations, corner-independent) vs.\ \emph{parameter cards} (values only, per corner) vs.\ the \emph{binding} (which device uses which model) -- three separate concerns, three separate tabs.
+    \item Swapping a device's model never requires touching its layer stack.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{MEM bound to the mem model}
+  \centering
+  \includegraphics[width=0.68\textwidth]{figures/19_device_models_mem_binding.png}
+\end{frame}
+
+% ================================================================
+\section{Simulating MEM}
+% ================================================================
+
+\begin{frame}{Simulating MEM}
+  \begin{itemize}
+    \item Real \texttt{ngspice} DC sweep, \texttt{tt} corner, two \texttt{InitialState} values.
+    \item Current model: a static, \emph{state-selected} linear resistor -- no switching dynamics yet (the model file's own \texttt{TODO}).
+    \item Honest demonstration of what the model does today, not a fabricated hysteresis loop.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Real ngspice DC sweep}
+  \centering
+  \includegraphics[width=0.62\textwidth]{figures/25_mem_iv_sweep.png}
+\end{frame}
+
+% ================================================================
+\section{A hierarchical element: MEMPAR}
+% ================================================================
+
+\begin{frame}{Why MEMPAR, not MEMANTI}
+  \begin{itemize}
+    \item Original brief: an \emph{antiparallel} union (\texttt{MEMANTI}).
+    \item Real, currently \textbf{unresolved} blocker: the \texttt{M1}$\leftrightarrow$\texttt{M2} via bridge this repository's tech file doesn't yet make work under real Magic extraction.
+    \item \texttt{MEMPAR} (parallel union) only needs same-layer ties -- real, already Netgen-LVS-verified.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{MEMPAR: composed of two MEM}
+  \centering
+  \includegraphics[width=0.6\textwidth]{figures/20_new_element_mempar_step2.png}
+\end{frame}
+
+\begin{frame}{Real layout, extraction, and LVS}
+  \begin{columns}[c]
+    \column{0.48\textwidth}
+    \centering
+    \includegraphics[height=4.2cm,keepaspectratio]{figures/28_magic_mem_layout.png}\\[0.3em]
+    \small \texttt{MEM}
+    \column{0.48\textwidth}
+    \centering
+    \includegraphics[height=4.2cm,keepaspectratio]{figures/27_magic_mempar_layout.png}\\[0.3em]
+    \small \texttt{MEMPAR} (two \texttt{MEM} sub-cells)
+  \end{columns}
+  \vspace{0.8em}
+  \centering Real Magic extraction + Netgen LVS: \textbf{Circuits match uniquely.}
+\end{frame}
+
+\begin{frame}{Simulating MEMPAR}
+  \begin{itemize}
+    \item Single \texttt{MEM} vs.\ \texttt{MEMPAR} ($N=2$), same state.
+    \item Real ngspice: the parallel pair's conductance is exactly double.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{N=2 doubles the conductance}
+  \centering
+  \includegraphics[width=0.62\textwidth]{figures/26_mempar_iv_sweep.png}
+\end{frame}
+
+% ================================================================
+\section{Other wizard capabilities}
+% ================================================================
+
+\begin{frame}{Toolchain: real, live detection -- and launching}
+  \begin{itemize}
+    \item Not a static table -- actually probes \texttt{PATH}.
+    \item \emph{Launch...}: starts a found tool as a real, detached process, after the same explicit confirmation \emph{Install now} uses.
+    \item Magic and KLayout launch already pointed at this PDK's real technology / layer-properties files.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Selecting Magic}
+  \centering
+  \includegraphics[width=0.68\textwidth]{figures/23_toolchain_launch_magic.png}
+\end{frame}
+
+\begin{frame}{Save: one atomic action}
+  \emph{File $>$ Save} writes \texttt{rules\_db/*.yaml} and regenerates every downstream file (KLayout \texttt{.lyp}, foundry-handoff CSVs, \texttt{drc/rules.drc}, \texttt{pex/rules.tcl}, \texttt{lvs/} device maps) in one action -- program-format source and tool-consumed artifacts can never silently drift apart.
+\end{frame}
+
+% ================================================================
+\section{Conclusion}
+% ================================================================
+
+\begin{frame}{Conclusion}
+  \begin{itemize}
+    \item Blank project $\to$ two working device cells, one native, one hierarchical -- real symbol, real linked views, a real compact-model binding, a real simulation each.
+    \item Real Magic-extracted, Netgen-LVS-verified hierarchical layout.
+    \item A real design rule, a real caught (and fixed) DRC violation.
+    \item Nothing papered over: \texttt{MEMANTI}'s real blocker, and \texttt{MEM}'s model's real lack of switching dynamics, both stated plainly.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Further work}
+  \begin{itemize}
+    \item Fix \texttt{openmempdk.tech}'s \texttt{M1}$\leftrightarrow$\texttt{M2} via bridge $\to$ a real \texttt{MEMANTI} walkthrough.
+    \item Give \texttt{MEM}'s compact model real switching dynamics.
+    \item Both already tracked in this repository's \texttt{TODO.md} and ADRs.
+  \end{itemize}
+  \vspace{1em}
+  \centering
+  \Large Thank you.
+\end{frame}
+
+\end{document}

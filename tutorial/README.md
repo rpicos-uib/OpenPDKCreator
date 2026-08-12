@@ -16,6 +16,15 @@ Compile with any TeX distribution (e.g. paste into Overleaf) --
 packages are used (`graphicx`, `hyperref`, `booktabs`, `listings`,
 `microtype`, `amsmath`).
 
+`slides.tex` is a Beamer slide-deck version of the same walkthrough --
+one section per major step, condensed to a few bullets a slide plus the
+same real figures `walkthrough.tex` uses (no new screenshots, no
+re-derived content). Compile the same way: `pdflatex slides.tex` twice
+(uses the bundled `Madrid` theme, no extra packages beyond `beamer`
+itself, `graphicx`, `listings`, `xcolor`, `amsmath`). Regenerating either
+document's figures (see below) makes both stay accurate, since they
+share the same `figures/` directory.
+
 ## Regenerating the content
 
 Nothing in this document is fabricated: every screenshot, log, and plot is
