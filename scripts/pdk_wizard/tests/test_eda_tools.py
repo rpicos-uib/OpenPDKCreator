@@ -132,6 +132,53 @@ class PackageManagerDetectionTests(unittest.TestCase):
         self.assertEqual(eda_tools.install_command_for(tool, "debian"), "sudo apt install ngspice")
 
 
+class LaunchResolutionTests(unittest.TestCase):
+    """resolve_launch() -- pure logic, no subprocess involved -- for the
+    handful of tools this repository has real, verified per-tool setup
+    for (Magic, KLayout), plus the bare-binary fallback everything else
+    gets."""
+
+    def test_bare_binary_fallback_for_a_tool_with_no_launch_guidance(self):
+        netgen = next(t for t in eda_tools.TOOL_REGISTRY if t.id == "netgen")
+        self.assertIsNone(netgen.launch)
+        argv, cwd = eda_tools.resolve_launch(netgen, "/usr/bin/netgen")
+        self.assertEqual(argv, ["/usr/bin/netgen"])
+        self.assertEqual(cwd, eda_tools.REPO_ROOT)
+
+    def test_magic_launch_writes_a_real_tech_load_startup_script(self):
+        magic = next(t for t in eda_tools.TOOL_REGISTRY if t.id == "magic")
+        argv, cwd = eda_tools.resolve_launch(magic, "/usr/bin/magic")
+        self.assertEqual(argv[0], "/usr/bin/magic")
+        self.assertEqual(cwd, eda_tools.REPO_ROOT)
+        script_path = argv[1]
+        self.assertTrue(script_path.endswith(".tcl"))
+        content = open(script_path, encoding="utf-8").read()
+        # Real, verified invocation (every examples/*/run.sh, ADR 0008) --
+        # not `tech load openmempdk` by bare name.
+        self.assertIn(
+            f"tech load {eda_tools.REPO_ROOT}/libs.tech/openmempdk/magic/openmempdk.tech -override",
+            content,
+        )
+
+    def test_klayout_launch_passes_the_real_layer_properties_flag(self):
+        klayout = next(t for t in eda_tools.TOOL_REGISTRY if t.id == "klayout")
+        argv, cwd = eda_tools.resolve_launch(klayout, "/usr/bin/klayout")
+        self.assertEqual(
+            argv,
+            [
+                "/usr/bin/klayout", "-l",
+                f"{eda_tools.REPO_ROOT}/libs.tech/openmempdk/klayout/openmempdk.lyp",
+            ],
+        )
+        self.assertEqual(cwd, eda_tools.REPO_ROOT)
+
+    def test_xschem_launch_has_no_startup_script(self):
+        xschem = next(t for t in eda_tools.TOOL_REGISTRY if t.id == "xschem")
+        argv, cwd = eda_tools.resolve_launch(xschem, "/usr/bin/xschem")
+        self.assertEqual(argv, ["/usr/bin/xschem"])
+        self.assertEqual(cwd, eda_tools.REPO_ROOT)
+
+
 class CliTests(unittest.TestCase):
     def test_list_command_exits_zero_and_mentions_every_tool(self):
         buf = io.StringIO()

@@ -20,6 +20,16 @@ non-privileged ``user_local`` command, and even then requires an
 explicit confirmation dialog naming the exact command before anything
 runs, with real output streamed into a log pane -- never in the
 background unannounced.
+
+"Launch..." starts an already-found tool as a real, detached process
+(never a shell, never blocking the wizard), after an explicit
+confirmation dialog naming the exact command -- the same "show it, then
+confirm it, then run it" shape as Install. For the few tools this
+repository has a real, verified per-tool setup for (Magic's technology
+file, KLayout's layer-properties file -- ``eda_tools.LaunchGuidance``),
+it opens already pointed at this PDK's own real files instead of a bare,
+unconfigured instance; every other found tool still launches, just
+without anything PDK-specific pre-configured.
 """
 
 from __future__ import annotations
@@ -105,7 +115,9 @@ class ToolsView(ttk.Frame):
         detail.columnconfigure(0, weight=1)
         outer.rowconfigure(0, weight=1)
 
-        self.detail_text = tk.Text(detail, height=7, wrap="word", state="disabled", font=("TkDefaultFont", 9))
+        # Tall enough for install guidance plus the new Launch section
+        # below it without needing a scrollbar for the common case.
+        self.detail_text = tk.Text(detail, height=11, wrap="word", state="disabled", font=("TkDefaultFont", 9))
         self.detail_text.grid(row=0, column=0, sticky="ew", padx=8, pady=(8, 4))
 
         button_row = ttk.Frame(detail)
@@ -114,6 +126,8 @@ class ToolsView(ttk.Frame):
         self.copy_button.pack(side="left")
         self.install_button = ttk.Button(button_row, text="Install now...", command=self._confirm_and_install, state="disabled")
         self.install_button.pack(side="left", padx=(6, 0))
+        self.launch_button = ttk.Button(button_row, text="Launch...", command=self._confirm_and_launch, state="disabled")
+        self.launch_button.pack(side="left", padx=(6, 0))
 
         log_frame = ttk.LabelFrame(outer, text="Install output")
         log_frame.grid(row=1, column=0, sticky="nsew", pady=(8, 0))
@@ -190,6 +204,7 @@ class ToolsView(ttk.Frame):
             self.detail_text.configure(state="disabled")
             self.copy_button["state"] = "disabled"
             self.install_button["state"] = "disabled"
+            self.launch_button["state"] = "disabled"
             return
 
         tool = status.tool
@@ -211,12 +226,25 @@ class ToolsView(ttk.Frame):
         if guidance.notes:
             lines.append(f"\nNotes:\n  {guidance.notes}")
 
+        if status.found:
+            launch_argv, launch_cwd = eda_tools.resolve_launch(tool, status.path)
+            if tool.launch is not None:
+                lines.append(
+                    f"\nLaunch (pre-configured for this PDK):\n  {' '.join(launch_argv)}\n"
+                    f"  cwd: {launch_cwd}\n  {tool.launch.note}"
+                )
+            else:
+                lines.append(
+                    f"\nLaunch (no PDK-specific setup recorded for this tool):\n  {' '.join(launch_argv)}"
+                )
+
         self.detail_text.insert("1.0", "\n".join(lines))
         self.detail_text.configure(state="disabled")
 
         command = packaged or guidance.user_local
         self.copy_button["state"] = "normal" if command else "disabled"
         self.install_button["state"] = "normal" if (guidance.user_local and not status.found) else "disabled"
+        self.launch_button["state"] = "normal" if status.found else "disabled"
 
     def _current_command(self) -> str | None:
         if self.current_status is None:
@@ -231,6 +259,31 @@ class ToolsView(ttk.Frame):
             return
         self.clipboard_clear()
         self.clipboard_append(command)
+
+    # -- launch (an already-found tool, as a real detached process) --------
+
+    def _confirm_and_launch(self):
+        status = self.current_status
+        if status is None or not status.found:
+            return
+        tool = status.tool
+        argv, cwd = eda_tools.resolve_launch(tool, status.path)
+
+        detail_lines = [f"This will start:\n\n{' '.join(argv)}\n\ncwd: {cwd}"]
+        if tool.launch is not None and tool.launch.note:
+            detail_lines.append(f"\n{tool.launch.note}")
+        detail_lines.append("\n\nProceed?")
+
+        if not messagebox.askyesno("Launch tool?", "".join(detail_lines)):
+            return
+        try:
+            # A real, detached process -- never a shell, never blocking
+            # the wizard's own event loop (unlike _install_worker's
+            # streamed, waited-on subprocess, this one is meant to keep
+            # running as an independent GUI application).
+            subprocess.Popen(argv, cwd=cwd)
+        except OSError as exc:
+            messagebox.showerror("Launch failed", str(exc))
 
     # -- install (only ever for a non-privileged user_local command) --------
 

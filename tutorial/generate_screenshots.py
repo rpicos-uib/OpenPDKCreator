@@ -210,6 +210,41 @@ shot("OpenMemPDK Wizard", "layers_full_stack",
      "\\texttt{PIN}, \\texttt{TEXT} -- the same stack "
      "\\texttt{libs.tech/openmempdk/} already implements for Magic/KLayout.")
 
+print("== Part 1b: adding a design rule (M1 minimum width) ==")
+app.show_tab("Design Rules")
+rules_tab = app.views["Design Rules"]
+rules_tab.refresh()
+shot("OpenMemPDK Wizard", "design_rules_empty",
+     "The Design Rules tab, still empty.")
+
+rules_tab._new_rule()
+rules_tab._on_select()  # <<TreeviewSelect>> may be queued; force it now
+rules_tab.vars["description"].set("M1 minimum width")
+rules_tab.vars["check_type_label"].set("Minimum width")
+rules_tab._on_check_type_changed()
+rules_tab.vars["layer0"].set("M1")
+rules_tab.vars["value"].set("0.5")
+rules_tab.vars["units"].set("um")
+rules_tab.vars["why"].set("Placeholder minimum width pending real process calibration.")
+rules_tab.vars["status"].set("confirmed")
+rules_tab._auto_name_rule()
+rules_tab._commit_form_to_rule()
+rules_tab.refresh()
+shot("OpenMemPDK Wizard", "design_rules_min_width",
+     "A real design rule added through the Design Rules tab: "
+     "\\texttt{M1} minimum width $= 0.5\\,\\mu\\text{m}$, auto-named "
+     "\\texttt{M1.W.1}. This is the exact rule "
+     "Section~\\ref{sec:drc} uses to catch a real DRC violation.")
+
+# Write the real generated DRC deck (the same content File > Save would
+# write to drc/rules.drc) for tutorial/drc/'s real KLayout check --
+# calling exporters.drc_deck() directly, not through the patched
+# export_all() path constants, since only the real generated *text*
+# matters here, not where a blank-project Save happens to write it.
+DRC_OUT_DIR = Path(__file__).resolve().parent / "drc"
+DRC_OUT_DIR.mkdir(exist_ok=True)
+(DRC_OUT_DIR / "rules.drc").write_text(exporters.drc_deck(app.project), encoding="utf-8")
+
 print("== Part 2: creating the MEM device (native) ==")
 app.show_tab("By Element")
 element_tab = app.views["By Element"]
@@ -373,6 +408,14 @@ shot("OpenMemPDK Wizard", "toolchain_real_detection",
      "Toolchain tab: real, live detection of the FOSS EDA toolchain "
      "inside the IIC-OSIC-TOOLS container this tutorial was generated "
      "in -- not a static table.")
+
+tools_tab.select_tool("magic")
+tools_tab.detail_text.see(tk.END)  # scroll down to the Launch section
+shot("OpenMemPDK Wizard", "toolchain_launch_magic",
+     "Selecting a found tool shows its real \\textit{Launch...} "
+     "configuration -- for Magic, the exact \\texttt{tech load ... "
+     "-override} startup script and working directory it will open "
+     "with.")
 
 print("== Part 8: Save (regenerate every downstream file) ==")
 app.show_tab("By Element")

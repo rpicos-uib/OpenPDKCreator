@@ -20,67 +20,79 @@
     "caption": "All six layers of the virtual memristive process defined: \\texttt{M1}, \\texttt{MEMOX}, \\texttt{M2}, \\texttt{MEMVIA}, \\texttt{PIN}, \\texttt{TEXT} -- the same stack \\texttt{libs.tech/openmempdk/} already implements for Magic/KLayout."
   },
   {
-    "file": "06_new_element_step1.png",
+    "file": "06_design_rules_empty.png",
+    "caption": "The Design Rules tab, still empty."
+  },
+  {
+    "file": "07_design_rules_min_width.png",
+    "caption": "A real design rule added through the Design Rules tab: \\texttt{M1} minimum width $= 0.5\\,\\mu\\text{m}$, auto-named \\texttt{M1.W.1}. This is the exact rule Section~\\ref{sec:drc} uses to catch a real DRC violation."
+  },
+  {
+    "file": "08_new_element_step1.png",
     "caption": "New Element wizard, step 1: native (directly extracted) vs. hierarchical (composed of other elements)."
   },
   {
-    "file": "07_new_element_step2_empty.png",
+    "file": "09_new_element_step2_empty.png",
     "caption": "Step 2 for a native element: device ID, label, layer stack, and terminal roles."
   },
   {
-    "file": "08_new_element_step2_filled.png",
+    "file": "10_new_element_step2_filled.png",
     "caption": "Step 2 filled in for \\texttt{MEM}: the real M1/MEMOX/M2 stack and TE/BE terminal roles used throughout this repository."
   },
   {
-    "file": "09_new_element_step3_import.png",
+    "file": "11_new_element_step3_import.png",
     "caption": "Step 3 (optional): bulk-link already-existing files -- a real LEF abstract, layout, symbol, SPICE, or Verilog-A -- for the \"predefined cell\" case (ADR 0013). Skipped here; filled in individually below instead."
   },
   {
-    "file": "10_by_element_mem_created.png",
+    "file": "12_by_element_mem_created.png",
     "caption": "Back on By Element: \\texttt{MEM} now exists, with every view scaffolded (empty) underneath \\texttt{cells/MEM/}."
   },
   {
-    "file": "11_symbol_mem_not_created.png",
+    "file": "13_symbol_mem_not_created.png",
     "caption": "Symbol tab for \\texttt{MEM}: not yet created on disk."
   },
   {
-    "file": "12_symbol_mem_pins_drawn.png",
+    "file": "14_symbol_mem_pins_drawn.png",
     "caption": "\\texttt{TE} and \\texttt{BE} pins added through the Symbol tab's own editor -- the live canvas redraws in real xschem \\texttt{B}-box pin syntax (ADR 0008 finding (a))."
   },
   {
-    "file": "13_symbol_mem_saved.png",
+    "file": "15_symbol_mem_saved.png",
     "caption": "Saved: \\texttt{cells/MEM/symbol/mem.sym} now exists on disk, real xschem-readable text."
   },
   {
-    "file": "14_by_element_mem_linked.png",
+    "file": "16_by_element_mem_linked.png",
     "caption": "\\texttt{MEM}'s layout, LEF abstract, SPICE, and Verilog-A views linked in via \\textit{Load from file...} -- each copied from this repository's own real, Magic/ngspice/OpenVAF-verified files, not fabricated for this tutorial."
   },
   {
-    "file": "15_models_mem_definition.png",
+    "file": "17_models_mem_definition.png",
     "caption": "Models tab: \\texttt{mem}'s corner-independent equations (\\texttt{models/mem.spice}) -- real, hand-authored text, never generated from a schema (ADR 0004)."
   },
   {
-    "file": "16_parameter_cards_mem_tt.png",
+    "file": "18_parameter_cards_mem_tt.png",
     "caption": "Parameter Cards tab: the \\texttt{tt} corner's real \\texttt{Ron}/\\texttt{Roff}/\\texttt{Vset}/\\texttt{Vreset} values for \\texttt{mem}."
   },
   {
-    "file": "17_device_models_mem_binding.png",
+    "file": "19_device_models_mem_binding.png",
     "caption": "Device Models tab: \\texttt{MEM} bound to the \\texttt{mem} compact model -- a single fact, independent of \\texttt{MEM}'s layer stack (ADR 0004)."
   },
   {
-    "file": "18_new_element_mempar_step2.png",
+    "file": "20_new_element_mempar_step2.png",
     "caption": "Step 2 for the hierarchical \\texttt{MEMPAR}: composed of two \\texttt{MEM} instances, no layer stack of its own."
   },
   {
-    "file": "19_by_element_mempar_linked.png",
+    "file": "21_by_element_mempar_linked.png",
     "caption": "\\texttt{MEMPAR} created and linked to its real, Magic-verified layout (two \\texttt{MEM} sub-cell instances) and lumped SPICE view."
   },
   {
-    "file": "20_toolchain_real_detection.png",
+    "file": "22_toolchain_real_detection.png",
     "caption": "Toolchain tab: real, live detection of the FOSS EDA toolchain inside the IIC-OSIC-TOOLS container this tutorial was generated in -- not a static table."
   },
   {
-    "file": "21_saved_status_bar.png",
+    "file": "23_toolchain_launch_magic.png",
+    "caption": "Selecting a found tool shows its real \\textit{Launch...} configuration -- for Magic, the exact \\texttt{tech load ... -override} startup script and working directory it will open with."
+  },
+  {
+    "file": "24_saved_status_bar.png",
     "caption": "File \\textgreater\\ Save: \\texttt{rules\\_db/*.yaml} written and every downstream file (KLayout \\texttt{.lyp}, foundry-handoff CSVs, \\texttt{drc/rules.drc}, \\texttt{pex/rules.tcl}, \\texttt{lvs/} device maps) regenerated in one action."
   }
 ]

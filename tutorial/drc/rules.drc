@@ -1,0 +1,15 @@
+# OpenMemPDK KLayout DRC deck -- GENERATED FILE - do not hand edit. Source of truth is rules_db/; regenerate via scripts/pdk_wizard (see docs/ADR/0002-rule-database-and-pdk-wizard.md).
+#
+# Numerical values remain provisional demonstrator placeholders unless a
+# rule's status in rules_db/design_rules.yaml is 'confirmed'.
+
+report("OpenMemPDK placeholder DRC", $output || "drc_results.lyrdb")
+
+dbu_um = 0.001
+
+m1 = input(1, 0)
+
+# Provisional values. TODO: Replace with traceable technology data.
+v_m1_w_1 = 0.5  # Why: Placeholder minimum width pending real process calibration..
+
+m1.width(v_m1_w_1.um).output("M1.WIDTH", "M1 minimum width")

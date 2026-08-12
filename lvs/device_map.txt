@@ -13,7 +13,7 @@
 #
 # N memristors in parallel (MEMPAR)
 #   Hierarchical composition of: MEM
-#   Notes: Compact placeholder abstraction; future work should generate explicit branches. See cells/MEMPAR/README.md.
+#   Notes: SPICE view is a compact placeholder abstraction (lumped, N-scaled equivalent resistance); future work should generate explicit branches for arbitrary N. Layout is real and Magic-verified as of ADR 0011 for N=2 - cells/MEMPAR/layout/mempar.mag instantiates cells/MEM/layout/mem.mag twice as sub-cells, both TE tied together, both BE tied together (no native device rule). See docs/ADR/0011-hierarchical-device-extraction.md, examples/mempar_layout_to_lvs/, and cells/MEMPAR/README.md.
 #
 # Two memristors, anti-parallel (MEMANTI)
 #   Hierarchical composition of: MEM + MEM
@@ -21,8 +21,8 @@
 #
 # One-transistor-one-resistor storage element (MEM1T1R)
 #   Hierarchical composition of: MEM
-#   Notes: Treated as a hierarchical subcircuit (MEM plus a selector placeholder) until a real selector model and native extraction flow exist. See docs/lvs.md's Selector-aware devices note and cells/MEM1T1R/README.md.
+#   Notes: Hierarchical composition, real and Magic-verified as of ADR 0011 - cells/MEM1T1R/layout/mem1t1r.mag instantiates cells/MEM/layout/mem.mag as a sub-cell (no native device rule). A real selector model and its layout representation still do not exist, so this remains scoped to layout hierarchy/wiring, not full electrical equivalence to cells/MEM1T1R/spice/mem1t1r.spice's real selector-switch topology. See docs/ADR/0011-hierarchical-device-extraction.md, examples/mem1t1r_layout_to_lvs/, docs/lvs.md's Selector-aware devices note, and cells/MEM1T1R/README.md.
 #
 # Parameterized memristive crossbar (MEMXBAR)
 #   Hierarchical composition of: MEM
-#   Notes: Aggregate bus placeholder; full port expansion and distributed parasitics remain TODO. See cells/MEMXBAR/README.md.
+#   Notes: SPICE view is an aggregate bus placeholder; full port expansion and distributed parasitics remain TODO. Layout is real and Magic-verified as of ADR 0011 for a small two-instance demonstration - cells/MEMXBAR/layout/ memxbar.mag instantiates cells/MEM/layout/mem.mag twice as sub-cells, both TE tied to a shared BL_BUS, both BE tied to a shared WL_BUS (no native device rule). Not yet a real Rows/Columns array - see docs/ADR/0011-hierarchical-device-extraction.md, examples/memxbar_layout_to_lvs/, and cells/MEMXBAR/README.md.

@@ -3,7 +3,7 @@
 # Numerical values remain provisional demonstrator placeholders unless a
 # rule's status in rules_db/design_rules.yaml is 'confirmed'.
 
-report("OpenMemPDK placeholder DRC")
+report("OpenMemPDK placeholder DRC", $output || "drc_results.lyrdb")
 
 dbu_um = 0.001
 

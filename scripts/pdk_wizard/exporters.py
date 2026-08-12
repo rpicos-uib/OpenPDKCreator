@@ -158,7 +158,14 @@ def drc_deck(project: Project) -> str:
         "# Numerical values remain provisional demonstrator placeholders unless a",
         "# rule's status in rules_db/design_rules.yaml is 'confirmed'.",
         "",
-        'report("OpenMemPDK placeholder DRC")',
+        # report()'s single-argument form only sets the report title --
+        # verified against a real KLayout 0.30 batch run that a violation
+        # this deck genuinely catches is silently discarded (no .lyrdb
+        # written, no error, exit code 0) without an explicit output path.
+        # `$output || "drc_results.lyrdb"` is real KLayout DRC syntax:
+        # defaults to a fixed filename, but still honors a real
+        # `klayout -b <gds> -rd output=<path> -r rules.drc` override.
+        'report("OpenMemPDK placeholder DRC", $output || "drc_results.lyrdb")',
         "",
         "dbu_um = 0.001",
         "",

@@ -202,3 +202,37 @@ confirmation naming the exact command before running anything, and
 streams real output into a log pane -- see
 [ADR 0007](ADR/0007-foss-eda-toolchain.md) for why installing is opt-in
 and never silently privileged.
+
+## Launching
+
+"Launch..." is enabled for any tool the checker actually found, and --
+like "Install now" -- always asks for confirmation naming the exact
+command before starting anything, then starts it as a real, detached
+process (`subprocess.Popen`, never a shell, never blocking the wizard).
+Same CLI/library split as everything else here:
+
+```
+python3 scripts/eda_tools.py launch magic
+```
+
+```python
+import eda_tools
+argv, cwd = eda_tools.resolve_launch(tool, status.path)  # tool: eda_tools.Tool
+```
+
+For the few tools this repository has a real, verified per-tool setup
+for, launching opens them already pointed at this PDK's own real files
+instead of a bare, unconfigured instance:
+
+| Tool | What's pre-configured |
+| --- | --- |
+| Magic | The real technology (`libs.tech/openmempdk/magic/openmempdk.tech`) already loaded, via a generated startup script running `tech load ... -override` -- the same invocation every `examples/*/run.sh` uses, never `tech load openmempdk` by bare name (untested anywhere else in this repository). |
+| KLayout | The real layer-properties file (`libs.tech/openmempdk/klayout/openmempdk.lyp`) already loaded, via KLayout's own `-l <lyp file>` flag. |
+| xschem | Launches from the repository root. No repository-wide symbol library path exists (a schematic's symbol reference resolves against the current working directory, not the `.sch` file's own location -- see `examples/mem_layout_schematic_lvs/run.sh`'s comment), so this is the most useful default without fabricating a library-path convention this repository doesn't actually have. |
+
+Every other tool still launches (as a bare binary, from the repository
+root) -- `eda_tools.LaunchGuidance` is deliberately populated only where
+a real, already-verified setup exists to offer, per
+`docs/ADR/0007-foss-eda-toolchain.md`'s "verify against the real tool,
+never fabricate" discipline; see `LaunchGuidance`'s own docstring in
+`scripts/eda_tools.py`.

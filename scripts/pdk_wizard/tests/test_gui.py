@@ -409,6 +409,78 @@ class ToolsViewSafetyTests(unittest.TestCase):
                 self.assertEqual(kwargs["args"], (expected_command, tools_tab._install_queue))
                 threading_mock.Thread.return_value.start.assert_called_once()
 
+    def test_launch_button_disabled_when_tool_not_found(self):
+        magic_tool = next(t for t in eda_tools.TOOL_REGISTRY if t.id == "magic")
+        forced_status = eda_tools.ToolStatus(tool=magic_tool, found=False, path=None, version=None)
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, root):
+                tools_tab = wizard.views["Toolchain"]
+                with mock.patch.object(eda_tools, "check_all", return_value=[forced_status]):
+                    tools_tab.refresh()
+                    tools_tab.select_tool("magic")
+                    root.update()
+                    self.assertEqual(str(tools_tab.launch_button["state"]), "disabled")
+
+    def test_launch_button_enabled_when_tool_found(self):
+        # Deterministic path, independent of whether this host actually
+        # has magic on PATH -- same isolation approach as the install-
+        # button tests above.
+        magic_tool = next(t for t in eda_tools.TOOL_REGISTRY if t.id == "magic")
+        forced_status = eda_tools.ToolStatus(
+            tool=magic_tool, found=True, path="/usr/bin/magic", version="8.3.678"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, root):
+                tools_tab = wizard.views["Toolchain"]
+                with mock.patch.object(eda_tools, "check_all", return_value=[forced_status]):
+                    tools_tab.refresh()
+                    tools_tab.select_tool("magic")
+                    root.update()
+                    self.assertEqual(str(tools_tab.launch_button["state"]), "normal")
+
+    def test_declining_launch_confirmation_never_launches_anything(self):
+        magic_tool = next(t for t in eda_tools.TOOL_REGISTRY if t.id == "magic")
+        forced_status = eda_tools.ToolStatus(
+            tool=magic_tool, found=True, path="/usr/bin/magic", version="8.3.678"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, root):
+                tools_tab = wizard.views["Toolchain"]
+                with mock.patch.object(eda_tools, "check_all", return_value=[forced_status]):
+                    tools_tab.refresh()
+                    tools_tab.select_tool("magic")
+                    root.update()
+                    with mock.patch("tkinter.messagebox.askyesno", return_value=False), \
+                         mock.patch.object(tools_view.subprocess, "Popen") as popen_mock:
+                        tools_tab._confirm_and_launch()
+                    popen_mock.assert_not_called()
+
+    def test_confirming_launch_runs_exactly_the_resolved_command(self):
+        magic_tool = next(t for t in eda_tools.TOOL_REGISTRY if t.id == "magic")
+        forced_status = eda_tools.ToolStatus(
+            tool=magic_tool, found=True, path="/usr/bin/magic", version="8.3.678"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, root):
+                tools_tab = wizard.views["Toolchain"]
+                with mock.patch.object(eda_tools, "check_all", return_value=[forced_status]):
+                    tools_tab.refresh()
+                    tools_tab.select_tool("magic")
+                    root.update()
+                    expected_argv, expected_cwd = eda_tools.resolve_launch(magic_tool, "/usr/bin/magic")
+                    # resolve_launch writes a fresh temp startup script each
+                    # call -- only compare the parts that must be stable
+                    # (the binary path and cwd), not the random temp filename.
+                    with mock.patch("tkinter.messagebox.askyesno", return_value=True), \
+                         mock.patch.object(tools_view.subprocess, "Popen") as popen_mock:
+                        tools_tab._confirm_and_launch()
+                    popen_mock.assert_called_once()
+                    call_args, call_kwargs = popen_mock.call_args
+                    actual_argv = call_args[0]
+                    self.assertEqual(actual_argv[0], expected_argv[0])
+                    self.assertTrue(actual_argv[1].endswith(".tcl"))
+                    self.assertEqual(call_kwargs["cwd"], expected_cwd)
+
 
 def _select_layers(listbox, names):
     """Select every row in *listbox* whose text is in *names* -- the

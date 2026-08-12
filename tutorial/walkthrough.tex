@@ -1,7 +1,7 @@
 \documentclass[11pt]{article}
 
 \usepackage[margin=2.5cm]{geometry}
-\usepackage{microtype}
+\usepackage[expansion=false]{microtype}
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{hyperref}
@@ -41,18 +41,20 @@
 
 \begin{abstract}
 This document walks through the OpenMemPDK PDK Wizard end to end: starting
-from a completely blank project, it defines a memristor's layer stack,
-creates the \texttt{MEM} primitive as a native (directly-extracted) element,
-draws its symbol, links its layout/LEF/SPICE/Verilog-A views, binds a compact
-model, and simulates it with real \texttt{ngspice}. It then creates a
-hierarchical element composed of two memristors, gives it a real,
-Magic-verified layout, extracts and LVS-verifies it against its schematic
-with real \texttt{Magic}/\texttt{Netgen}, and simulates the result.
-Every screenshot in this document is of the real, unmodified wizard GUI
+from a completely blank project, it defines a memristor's layer stack, adds
+a real design rule and catches a genuine DRC violation with it (deliberately
+made, detected, and fixed with real KLayout batch DRC), creates the
+\texttt{MEM} primitive as a native (directly-extracted) element, draws its
+symbol, links its layout/LEF/SPICE/Verilog-A views, binds a compact model,
+and simulates it with real \texttt{ngspice}. It then creates a hierarchical
+element composed of two memristors, gives it a real, Magic-verified layout,
+extracts and LVS-verifies it against its schematic with real
+\texttt{Magic}/\texttt{Netgen}, and simulates the result. Every screenshot
+in this document is of the real, unmodified wizard GUI
 (\texttt{scripts/pdk\_wizard/}) running against a real Tk display; every
 terminal log and plot is the real output of real EDA tools (Magic 8.3.678,
-ngspice, Netgen) run against this repository's actual files -- nothing here
-is a mockup.
+KLayout, ngspice, Netgen) run against this repository's actual files --
+nothing here is a mockup.
 \end{abstract}
 
 \tableofcontents
@@ -187,6 +189,130 @@ Magic/KLayout tool files.
 
 \clearpage
 % ============================================================
+\section{Adding a design rule, and catching a real DRC violation}
+\label{sec:drc}
+% ============================================================
+
+Design rules -- \texttt{rules\_db/design\_rules.yaml} -- are edited on the
+Design Rules tab and regenerated into a real KLayout DRC script
+(\texttt{drc/rules.drc}) every time \emph{File $>$ Save} runs
+(Section~\ref{sec:save}). The tab starts empty
+(Figure~\ref{fig:drcempty}). Clicking \emph{New Rule} and choosing
+\emph{Minimum width} for \texttt{M1} at $0.5\,\mu\text{m}$ auto-names the
+rule \texttt{M1.W.1} and draws it live on the tab's own diagram
+(Figure~\ref{fig:drcrule}) -- exactly the same form/canvas pattern the
+Extraction Rules tab uses, per this wizard's "every domain gets a
+list+form+diagram tab" convention.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/06_design_rules_empty.png}
+  \caption{The Design Rules tab, still empty.}
+  \label{fig:drcempty}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/07_design_rules_min_width.png}
+  \caption{A real design rule added: \texttt{M1} minimum width
+  $=0.5\,\mu\text{m}$, auto-named \texttt{M1.W.1}. The diagram (top right)
+  renders live from the same data.}
+  \label{fig:drcrule}
+\end{figure}
+
+Saving regenerates \texttt{drc/rules.drc} from this exact rule -- real
+KLayout DRC scripting syntax, not a template with the numbers filled in
+by hand:
+
+\begin{lstlisting}[caption={The real generated deck for \texttt{M1.W.1} (banner comment trimmed).},label={lst:drcdeck}]
+report("OpenMemPDK placeholder DRC", $output || "drc_results.lyrdb")
+
+dbu_um = 0.001
+
+m1 = input(1, 0)
+
+# Provisional values. TODO: Replace with traceable technology data.
+v_m1_w_1 = 0.5  # Why: Placeholder minimum width pending real process calibration.
+
+m1.width(v_m1_w_1.um).output("M1.WIDTH", "M1 minimum width")
+\end{lstlisting}
+
+\subsection{The mistake}
+
+To actually exercise this rule, \texttt{tutorial/drc/build\_test\_layouts.py}
+builds a tiny real GDS layout on \texttt{M1}'s real GDS layer/datatype
+($1/0$, from \texttt{rules\_db/layers.yaml}) with KLayout's own
+\texttt{pya} API: a single rectangle \textbf{0.2\,\textmu m} wide --
+narrower than the $0.5\,\mu\text{m}$ minimum the rule above just defined.
+This is not derived from \texttt{cells/MEM/layout/mem.mag}: this
+repository's own \texttt{openmempdk.tech} has an empty
+\texttt{cifoutput}/\texttt{cifinput} section, so a real Magic
+\texttt{gds write} produces no usable stream data against it today -- a
+real, separate gap from the LEF \texttt{lef write} segfault
+(Section~\ref{sec:linking}), not something this section works around by
+fabricating a result. KLayout's DRC engine doesn't care whether the GDS
+it checks came from Magic or was built this way, so this is still a
+completely real, honest DRC check -- just not one chained onto the
+\texttt{MEM} layout used elsewhere in this document.
+
+Running the real, unedited generated deck (Listing~\ref{lst:drcdeck})
+against this layout with real KLayout batch DRC --
+\texttt{klayout -b test\_narrow.gds -rd output=narrow\_violation.lyrdb -r
+rules.drc} -- genuinely catches it:
+
+\begin{lstlisting}[caption={Real KLayout DRC output (\texttt{tutorial/drc/narrow\_violation.lyrdb}, trimmed to the one violation).},label={lst:drcviolation}]
+<category>
+  <name>M1.WIDTH</name>
+  <description>M1 minimum width</description>
+</category>
+...
+<item>
+  <category>'M1.WIDTH'</category>
+  <cell>drc_test</cell>
+  <values>
+    <value>edge-pair: (0,0;0,2)|(0.2,2;0.2,0)</value>
+  </values>
+</item>
+\end{lstlisting}
+
+One real violation, with the exact two edges ($x=0$ and $x=0.2\,\mu
+\text{m}$, $0.1\,\mu\text{m}$ short of the required $0.5\,\mu\text{m}$
+separation) that triggered it -- not a pass/fail flag, the real geometry
+KLayout's width check measured.
+
+\subsection{The fix, and proceeding}
+
+Widening the same rectangle to \textbf{0.6\,\textmu m}
+(\texttt{test\_fixed.gds}, built the same way) and re-running the
+identical, still-unedited deck against it:
+
+\begin{lstlisting}[caption={Real KLayout DRC output against the corrected layout -- zero items.}]
+$ klayout -b test_fixed.gds -rd output=fixed_clean.lyrdb -r rules.drc
+$ grep -c '<item>' fixed_clean.lyrdb
+0
+\end{lstlisting}
+
+Clean -- the same real rule, the same real deck, now genuinely satisfied.
+\texttt{tutorial/drc/run.sh} reproduces both runs end to end (build both
+test layouts, run DRC against each, print the violation count) in one
+command.
+
+\paragraph{A real bug found along the way.} The very first attempt at this
+demonstration produced \emph{no} violation at all for the too-narrow
+layout -- not because the rule was wrong, but because
+\texttt{exporters.drc\_deck()}'s generated \texttt{report(...)} call took
+only one argument. Verified against a real KLayout 0.30 batch run: without
+an explicit output path, a violation the deck genuinely catches is
+silently discarded -- no \texttt{.lyrdb} written, no error, exit code 0.
+The fix (already reflected in Listing~\ref{lst:drcdeck} and this
+repository's own \texttt{drc/rules.drc}) is the two-argument form shown
+above, which still honors a real \texttt{-rd output=<path>} override.
+Without this fix, this section's "detect" step would have silently
+reported nothing to detect -- worth surfacing here rather than papering
+over, in keeping with this whole document's real-tools-only discipline.
+
+\clearpage
+% ============================================================
 \section{Creating the MEM device (native extraction)}
 % ============================================================
 
@@ -228,7 +354,7 @@ Section~\ref{sec:linking}, to show that path too. Back on By Element,
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.6\textwidth]{figures/06_new_element_step1.png}
+  \includegraphics[width=0.6\textwidth]{figures/08_new_element_step1.png}
   \caption{New Element wizard, step 1: native (directly extracted) vs.
   hierarchical (composed of other elements).}
   \label{fig:newelstep1}
@@ -236,7 +362,7 @@ Section~\ref{sec:linking}, to show that path too. Back on By Element,
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.6\textwidth]{figures/07_new_element_step2_empty.png}
+  \includegraphics[width=0.6\textwidth]{figures/09_new_element_step2_empty.png}
   \caption{Step 2 for a native element: device ID, label, a Ctrl+click
   multi-select list of every already-defined layer, and terminal roles.}
   \label{fig:newelstep2empty}
@@ -244,7 +370,7 @@ Section~\ref{sec:linking}, to show that path too. Back on By Element,
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.6\textwidth]{figures/08_new_element_step2_filled.png}
+  \includegraphics[width=0.6\textwidth]{figures/10_new_element_step2_filled.png}
   \caption{Step 2 filled in for \texttt{MEM}: \texttt{M1}, \texttt{MEMOX},
   and \texttt{M2} selected (highlighted) out of all six real layers, and
   \texttt{TE}/\texttt{BE} terminal roles typed in below.}
@@ -253,7 +379,7 @@ Section~\ref{sec:linking}, to show that path too. Back on By Element,
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.6\textwidth]{figures/09_new_element_step3_import.png}
+  \includegraphics[width=0.6\textwidth]{figures/11_new_element_step3_import.png}
   \caption{Step 3 (optional): bulk-link already-existing files -- a real LEF
   abstract, layout, symbol, SPICE, or Verilog-A -- for the ``predefined
   cell'' case (ADR 0013). Skipped here; filled in individually below
@@ -263,7 +389,7 @@ Section~\ref{sec:linking}, to show that path too. Back on By Element,
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.85\textwidth]{figures/10_by_element_mem_created.png}
+  \includegraphics[width=0.85\textwidth]{figures/12_by_element_mem_created.png}
   \caption{Back on By Element: \texttt{MEM} now exists, with every view
   scaffolded (empty) underneath \texttt{cells/MEM/}.}
   \label{fig:memcreated}
@@ -291,14 +417,14 @@ xschem build; see
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.85\textwidth]{figures/11_symbol_mem_not_created.png}
+  \includegraphics[width=0.85\textwidth]{figures/13_symbol_mem_not_created.png}
   \caption{Symbol tab for \texttt{MEM}: not yet created on disk.}
   \label{fig:symnotcreated}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.85\textwidth]{figures/12_symbol_mem_pins_drawn.png}
+  \includegraphics[width=0.85\textwidth]{figures/14_symbol_mem_pins_drawn.png}
   \caption{\texttt{TE} and \texttt{BE} pins set through the Symbol tab's own
   editor -- the live canvas redraws in real xschem \texttt{B}-box pin
   syntax.}
@@ -307,7 +433,7 @@ xschem build; see
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.85\textwidth]{figures/13_symbol_mem_saved.png}
+  \includegraphics[width=0.85\textwidth]{figures/15_symbol_mem_saved.png}
   \caption{Saved: \texttt{cells/MEM/symbol/mem.sym} now exists on disk, real
   xschem-readable text.}
   \label{fig:symsaved}
@@ -350,7 +476,7 @@ reads \texttt{Exists: yes}.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.85\textwidth]{figures/14_by_element_mem_linked.png}
+  \includegraphics[width=0.85\textwidth]{figures/16_by_element_mem_linked.png}
   \caption{\texttt{MEM}'s layout, LEF abstract, SPICE, and Verilog-A views
   linked in via \emph{Load from file...} -- each copied from this
   repository's own real, Magic/ngspice/OpenVAF-verified files, not
@@ -494,7 +620,7 @@ vice versa.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.85\textwidth]{figures/15_models_mem_definition.png}
+  \includegraphics[width=0.85\textwidth]{figures/17_models_mem_definition.png}
   \caption{Models tab: \texttt{mem}'s corner-independent equations
   (\texttt{models/mem.spice}).}
   \label{fig:modeldef}
@@ -502,7 +628,7 @@ vice versa.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.85\textwidth]{figures/16_parameter_cards_mem_tt.png}
+  \includegraphics[width=0.85\textwidth]{figures/18_parameter_cards_mem_tt.png}
   \caption{Parameter Cards tab: the \texttt{tt} corner's real parameter
   values for \texttt{mem}.}
   \label{fig:paramcard}
@@ -510,7 +636,7 @@ vice versa.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.85\textwidth]{figures/17_device_models_mem_binding.png}
+  \includegraphics[width=0.85\textwidth]{figures/19_device_models_mem_binding.png}
   \caption{Device Models tab: \texttt{MEM} bound to the \texttt{mem} compact
   model.}
   \label{fig:devicemodel}
@@ -548,7 +674,7 @@ $g_{\mathrm{mem}}(0.9)/g_{\mathrm{mem}}(0.1) = 901{,}000/109{,}000 \approx
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.72\textwidth]{figures/22_mem_iv_sweep.png}
+  \includegraphics[width=0.72\textwidth]{figures/25_mem_iv_sweep.png}
   \caption{\texttt{MEM}: real \texttt{ngspice} DC sweep at the \texttt{tt}
   corner, two \texttt{InitialState} values. Linear at each fixed state, as
   the current placeholder model implements -- see the caveat above.}
@@ -589,7 +715,7 @@ fields at all.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.6\textwidth]{figures/18_new_element_mempar_step2.png}
+  \includegraphics[width=0.6\textwidth]{figures/20_new_element_mempar_step2.png}
   \caption{Step 2 for the hierarchical \texttt{MEMPAR}: composed of two
   \texttt{MEM} instances, no layer stack of its own.}
   \label{fig:mempar-step2}
@@ -597,7 +723,7 @@ fields at all.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.85\textwidth]{figures/19_by_element_mempar_linked.png}
+  \includegraphics[width=0.85\textwidth]{figures/21_by_element_mempar_linked.png}
   \caption{\texttt{MEMPAR} created and linked to its real, Magic-verified
   layout (two \texttt{MEM} sub-cell instances) and lumped SPICE view.}
   \label{fig:memparlinked}
@@ -618,7 +744,7 @@ and \texttt{cells/MEMPAR/layout/mempar.mag} loaded against the real
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.68\textwidth]{figures/25_magic_mem_layout.png}
+  \includegraphics[width=0.68\textwidth]{figures/28_magic_mem_layout.png}
   \caption{\texttt{MEM}'s real layout in a real Magic session:
   \texttt{M1} (red, \texttt{BE}) $\to$ \texttt{MEMOX} overlap (solid
   green) $\to$ \texttt{M2} (hatched green, \texttt{TE}).}
@@ -627,7 +753,7 @@ and \texttt{cells/MEMPAR/layout/mempar.mag} loaded against the real
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.42\textwidth]{figures/24_magic_mempar_layout.png}
+  \includegraphics[width=0.42\textwidth]{figures/27_magic_mempar_layout.png}
   \caption{\texttt{MEMPAR}'s real layout in a real Magic session: two
   \texttt{MEM} sub-cell instances (\texttt{inst\_a}, \texttt{inst\_b}),
   \texttt{M1} (\texttt{BE}) and \texttt{M2} (\texttt{TE}) rails running
@@ -700,7 +826,7 @@ $1.980\,\mu\mathrm{A}$, matching $N=2$ exactly.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.72\textwidth]{figures/23_mempar_iv_sweep.png}
+  \includegraphics[width=0.72\textwidth]{figures/26_mempar_iv_sweep.png}
   \caption{Single \texttt{MEM} vs.\ \texttt{MEMPAR} ($N=2$): real
   \texttt{ngspice} DC sweep, both at \texttt{InitialState}$=0.5$, \texttt{tt}
   corner. The parallel pair's conductance is exactly double.}
@@ -724,13 +850,39 @@ Netgen).
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.85\textwidth]{figures/20_toolchain_real_detection.png}
+  \includegraphics[width=0.85\textwidth]{figures/22_toolchain_real_detection.png}
   \caption{Toolchain tab: real, live detection of the FOSS EDA toolchain
   inside the IIC-OSIC-TOOLS container this tutorial was generated in.}
   \label{fig:toolchain}
 \end{figure}
 
+\subsection{Launching a tool, already pointed at this PDK}
+
+Selecting any tool the checker actually found enables a real
+\emph{Launch...} button, alongside \emph{Copy install command} and
+\emph{Install now...}. Clicking it (after the same kind of explicit
+confirmation \emph{Install now} uses, naming the exact command) starts
+the tool as a real, detached process -- for Magic and KLayout, this
+repository has a real, verified per-tool setup to open it with: Magic
+gets its real technology already loaded (the same
+\texttt{tech load ... -override} invocation used throughout this
+document, via a generated startup script), and KLayout gets this
+repository's real layer-properties file already loaded via its own
+\texttt{-l <lyp file>} flag. Every other tool still launches, just as a
+bare, unconfigured instance -- Figure~\ref{fig:launchmagic} shows what
+selecting Magic reveals.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/23_toolchain_launch_magic.png}
+  \caption{Selecting \texttt{Magic} shows its real \emph{Launch}
+  configuration: the exact command, working directory, and what's
+  pre-configured -- shown before anything runs, the same as Install.}
+  \label{fig:launchmagic}
+\end{figure}
+
 \subsection{Save: one atomic action regenerates everything downstream}
+\label{sec:save}
 
 \emph{File $>$ Save} writes \texttt{rules\_db/*.yaml} and, in the same
 action, regenerates every final-format file derived from it: the KLayout
@@ -742,7 +894,7 @@ this walkthrough's own scratch project.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.85\textwidth]{figures/21_saved_status_bar.png}
+  \includegraphics[width=0.85\textwidth]{figures/24_saved_status_bar.png}
   \caption{File $>$ Save: \texttt{rules\_db/*.yaml} written and every
   downstream file regenerated in one action.}
   \label{fig:saved}

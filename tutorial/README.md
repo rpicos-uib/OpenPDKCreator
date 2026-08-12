@@ -25,23 +25,49 @@ already depends on (see `docs/eda-toolchain.md`; a display -- real or Xvnc
 
 - `generate_screenshots.py` drives the real, unmodified wizard GUI against a
   scratch, empty project (never touches the real `rules_db/`/`cells/`/
-  `models/`) and writes `figures/01_*.png` through `figures/21_*.png` plus
-  `figures_manifest.json`. Run from the repository root:
-  `DISPLAY=:1 python3 tutorial/generate_screenshots.py` (adjust `DISPLAY`
-  to wherever a real X11/Xvnc display is reachable).
-- `sim/mem_iv.spice` + `sim/plot_mem_iv.py` reproduce `figures/22_mem_iv_sweep.png`
+  `models/`) and writes `figures/01_*.png` through `figures/23_*.png` plus
+  `figures_manifest.json`, and also writes the real generated DRC deck for
+  the demo rule it adds to `drc/rules.drc` (see below). Run from the
+  repository root: `DISPLAY=:1 python3 tutorial/generate_screenshots.py`
+  (adjust `DISPLAY` to wherever a real X11/Xvnc display is reachable).
+- `sim/mem_iv.spice` + `sim/plot_mem_iv.py` reproduce `figures/24_mem_iv_sweep.png`
   (real `ngspice` DC sweep of `MEM` at two `InitialState` values).
 - `sim/mempar_iv.spice` + `sim/plot_mempar_iv.py` reproduce
-  `figures/23_mempar_iv_sweep.png` (single `MEM` vs. `MEMPAR` at `N=2`).
+  `figures/25_mempar_iv_sweep.png` (single `MEM` vs. `MEMPAR` at `N=2`).
 - `sim/mempar_lvs_log.txt` is a real, captured run of
   `examples/mempar_layout_to_lvs/run.sh` (banner/tech-load warnings
   trimmed) -- re-run that script directly to reproduce it.
 - `sim/magic_view/view_mem.tcl` and `view_mempar.tcl` are the real Magic
-  scripts used to produce `figures/25_magic_mem_layout.png` and
-  `figures/24_magic_mempar_layout.png`: `cd cells/MEM/layout && magic
+  scripts used to produce `figures/27_magic_mem_layout.png` and
+  `figures/26_magic_mempar_layout.png`: `cd cells/MEM/layout && magic
   -noconsole /path/to/view_mem.tcl` (or `MEMPAR`) against a real X11
   display, then `xwd`/`xwdtopnm`/`pnmtopng` the resulting window -- see
   `generate_screenshots.py`'s `shot()` helper for the exact pattern.
+- `drc/rules.drc` is the real deck `generate_screenshots.py` writes for the
+  `M1` minimum-width rule it adds through the Design Rules tab (Part 1b) --
+  the same content `File > Save` would write to this repository's own
+  `drc/rules.drc` for that rule. `drc/run.sh` builds two tiny real GDS test
+  layouts with KLayout's own `pya` API (`drc/build_test_layouts.py` -- not
+  derived from `cells/MEM/layout/mem.mag`, since this repository's own
+  `openmempdk.tech` has no populated `cifoutput`/`cifinput` section yet, a
+  real, separate gap from the LEF `lef write` segfault) and runs the real
+  deck against both with real KLayout batch DRC: one genuinely violates the
+  rule (`test_narrow.gds`, real output in `narrow_violation.lyrdb`), one
+  clears it (`test_fixed.gds`, `fixed_clean.lyrdb`). Re-run with
+  `bash tutorial/drc/run.sh` (needs `rules.drc` regenerated first if
+  `rules_db/design_rules.yaml` has changed since).
+
+## A real bug found and fixed while building this
+
+`exporters.drc_deck()`'s generated `report(...)` call took only one
+argument, which -- verified against a real KLayout 0.30 batch run --
+silently discards every violation a rule genuinely catches (no `.lyrdb`
+written, no error, exit code 0) unless run interactively in KLayout's own
+GUI. It now always includes a real output path
+(`$output || "drc_results.lyrdb"`, still honoring a real
+`klayout -b <gds> -rd output=<path> -r rules.drc` override) -- this
+repository's own `drc/rules.drc` was regenerated to match. See
+`tutorial/walkthrough.tex`'s DRC section for the real before/after.
 
 ## A real addition made while building this
 

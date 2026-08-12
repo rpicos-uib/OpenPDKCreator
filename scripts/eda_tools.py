@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Standalone checker (and, for a safe few tools, installer) for the FOSS
-EDA toolchain OpenMemPDK is designed against.
+"""Standalone checker, installer (for a safe few tools), and launcher (for
+a safe few tools) for the FOSS EDA toolchain OpenMemPDK is designed
+against.
 
 Usable two ways:
 
@@ -9,6 +10,7 @@ Usable two ways:
     python3 scripts/eda_tools.py list
     python3 scripts/eda_tools.py check
     python3 scripts/eda_tools.py install magic
+    python3 scripts/eda_tools.py launch magic
 
 - As a library, e.g. from the PDK Wizard's Toolchain tab
   (``gui/tools_view.py``)::
@@ -30,6 +32,14 @@ InstallGuidance below. A command that needs a system package manager
 (apt/dnf/pacman) or Homebrew is only ever *displayed*; `install --run`
 only works for a tool with a `user_local` command (a single,
 non-privileged command such as a `pip install --user ...`).
+
+Launching is similarly opt-in and non-privileged -- see LaunchGuidance
+below. `launch` only ever starts the tool's own binary
+(`subprocess.Popen`, never a shell, never installs or downloads
+anything); it is only pre-configured for the few tools this repository
+has a real, verified per-tool setup for (Magic's technology file,
+KLayout's layer-properties file) -- everything else still launches, just
+as a bare, unconfigured instance.
 """
 
 from __future__ import annotations
@@ -38,7 +48,14 @@ import argparse
 import shutil
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass, field
+from pathlib import Path
+
+# scripts/eda_tools.py -> repository root. Only needed for `launch` (below),
+# which -- unlike everything else in this otherwise standalone, project-
+# independent module -- is inherently about *this* PDK's own real files.
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 @dataclass(frozen=True)
@@ -57,6 +74,46 @@ class InstallGuidance:
     """Free-text build-from-source or manual guidance, always shown."""
 
     docs_url: str = ""
+
+
+@dataclass(frozen=True)
+class LaunchGuidance:
+    """How to open this tool already pointed at OpenMemPDK's own real
+    files -- e.g. Magic with the technology loaded, KLayout with the
+    layer properties file loaded -- rather than a bare, unconfigured
+    instance the user would have to point at the PDK by hand. Like
+    `InstallGuidance.user_local`, this only ever *launches* the tool
+    binary itself (`subprocess.Popen`, detached, never `shell=True`);
+    it never installs, downloads, or writes anything outside a throwaway
+    temp file for `startup_script`.
+
+    Deliberately populated only where this repository has a real,
+    already-verified per-tool setup to offer (Magic's tech file, KLayout's
+    layer-properties file) -- a tool with no `launch` here is still
+    started via `resolve_launch`'s bare-binary fallback, just with
+    nothing PDK-specific pre-configured, rather than fabricating setup
+    this repository doesn't actually have (e.g. no repository-wide
+    xschem symbol library path exists -- see the `xschem` entry below).
+    """
+
+    argv: tuple[str, ...] = ()
+    """Extra arguments appended after the resolved binary path, before
+    any `startup_script`. `{repo_root}` is substituted with this
+    repository's real absolute path at launch time."""
+
+    cwd: str = "."
+    """Working directory to launch in, relative to the repository root."""
+
+    startup_script: str = ""
+    """If non-empty (currently only Magic needs this): written to a
+    fresh temp file at launch time, with `{repo_root}` substituted, and
+    appended as the final argv element. Exists because some tools (Magic)
+    can only be pointed at a specific technology/config via a script they
+    source at startup, not a command-line flag."""
+
+    note: str = ""
+    """Shown to the user before launching: what's actually pre-configured,
+    so a real command is never run silently unannounced."""
 
 
 @dataclass(frozen=True)
@@ -80,6 +137,11 @@ class Tool:
     wins. A tool whose actual flag isn't in this list still shows as
     found, just with an "unknown" version -- see ADR 0007 Future Work."""
     install: InstallGuidance
+    launch: LaunchGuidance | None = None
+    """How to open this tool pre-configured for this PDK -- see
+    LaunchGuidance. None (the default) means no repository-specific
+    launch setup exists for this tool; `resolve_launch` still lets it be
+    started as a bare binary."""
 
 
 TOOL_REGISTRY: tuple[Tool, ...] = (
@@ -93,6 +155,14 @@ TOOL_REGISTRY: tuple[Tool, ...] = (
                   "Build from source: git clone https://github.com/StefanSchippers/xschem "
                   "and follow its README (autoconf/configure/make).",
             docs_url="https://xschem.sourceforge.io/stefan/index.html",
+        ),
+        launch=LaunchGuidance(
+            cwd=".",
+            note="Launches from the repository root. No repository-wide xschem symbol "
+                 "library path exists (see examples/mem_layout_schematic_lvs/run.sh's own "
+                 "comment) -- a schematic instantiating a real symbol resolves it as a "
+                 "plain relative path against the current working directory, e.g. "
+                 "'cells/MEM/symbol/mem.sym' from here.",
         ),
     ),
     Tool(
@@ -151,6 +221,23 @@ TOOL_REGISTRY: tuple[Tool, ...] = (
                   "./configure && make && make install.",
             docs_url="http://opencircuitdesign.com/magic/",
         ),
+        launch=LaunchGuidance(
+            cwd=".",
+            # `tech load <full path> -override` is the real, verified-working
+            # invocation used throughout this repository (every examples/*/run.sh,
+            # docs/ADR/0008's findings) -- not `tech load openmempdk` by bare name,
+            # which depends on Magic's own tech search path being set up to find
+            # it and isn't exercised anywhere else in this repository.
+            startup_script=(
+                "tech load {repo_root}/libs.tech/openmempdk/magic/openmempdk.tech -override\n"
+            ),
+            note="Launches with this repository's real technology "
+                 "(libs.tech/openmempdk/magic/openmempdk.tech) already loaded via a "
+                 "generated startup script -- 'tech load ... -override', the same "
+                 "invocation every example workflow in this repository uses. From the "
+                 "repository root, 'cd cells/<device>/layout' then 'load <device>' "
+                 "(both real Magic Tcl commands) opens a specific real layout.",
+        ),
     ),
     Tool(
         id="klayout", name="KLayout", category="drc",
@@ -163,6 +250,13 @@ TOOL_REGISTRY: tuple[Tool, ...] = (
                   "in this repo need a current one). Download the current .deb/.rpm/AppImage "
                   "directly from the KLayout downloads page instead of the distro package.",
             docs_url="https://www.klayout.de/build.html",
+        ),
+        launch=LaunchGuidance(
+            argv=("-l", "{repo_root}/libs.tech/openmempdk/klayout/openmempdk.lyp"),
+            cwd=".",
+            note="Launches with this repository's real layer-properties file "
+                 "(libs.tech/openmempdk/klayout/openmempdk.lyp) already loaded, via "
+                 "KLayout's real '-l <lyp file>' flag ('Use layer properties file').",
         ),
     ),
     Tool(
@@ -345,6 +439,33 @@ def install_command_for(tool: Tool, package_manager: str | None = None) -> str |
     return tool.install.package_manager.get(package_manager)
 
 
+def resolve_launch(
+    tool: Tool, binary_path: str, repo_root: Path = REPO_ROOT
+) -> tuple[list[str], Path]:
+    """The real argv and working directory to ``subprocess.Popen`` to open
+    *tool* (found at the already-detected *binary_path* -- never
+    re-derived here) pre-configured for this PDK if a ``LaunchGuidance``
+    is recorded for it, or as a bare binary in the repository root
+    otherwise. Writes ``launch.startup_script`` to a fresh temp file when
+    present (caller doesn't need to clean it up -- it's a small, ordinary
+    temp file, not a resource requiring guaranteed deletion)."""
+
+    guidance = tool.launch
+    if guidance is None:
+        return [binary_path], repo_root
+
+    argv = [binary_path] + [arg.format(repo_root=repo_root) for arg in guidance.argv]
+    if guidance.startup_script:
+        handle = tempfile.NamedTemporaryFile(
+            mode="w", suffix=".tcl", prefix=f"openmempdk_{tool.id}_",
+            delete=False, encoding="utf-8",
+        )
+        with handle:
+            handle.write(guidance.startup_script.format(repo_root=repo_root))
+        argv.append(handle.name)
+    return argv, (repo_root / guidance.cwd).resolve()
+
+
 # -- CLI -------------------------------------------------------------------
 
 def _print_table(rows: list[tuple], headers: tuple[str, ...]) -> None:
@@ -427,6 +548,27 @@ def cmd_install(tool_id: str, run: bool = False) -> int:
     return 0
 
 
+def cmd_launch(tool_id: str) -> int:
+    tool = _TOOL_BY_ID.get(tool_id)
+    if tool is None:
+        print(f"Unknown tool id: {tool_id!r}. Run 'list' to see valid ids.", file=sys.stderr)
+        return 2
+
+    status = check_tool(tool)
+    if not status.found:
+        print(f"{tool.name} isn't on PATH -- run 'install {tool_id}' first.", file=sys.stderr)
+        return 3
+
+    argv, cwd = resolve_launch(tool, status.path)
+    guidance = tool.launch
+    print(f"# {tool.name}")
+    if guidance and guidance.note:
+        print(f"# {guidance.note}")
+    print(f"Launching: {' '.join(argv)}  (cwd={cwd})")
+    subprocess.Popen(argv, cwd=cwd)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="eda_tools.py",
@@ -447,6 +589,11 @@ def build_parser() -> argparse.ArgumentParser:
              "non-privileged user_local command; everything else is shown, never run.",
     )
 
+    launch_parser = sub.add_parser(
+        "launch", help="Launch an already-installed tool pre-configured for this PDK."
+    )
+    launch_parser.add_argument("tool_id")
+
     return parser
 
 
@@ -459,6 +606,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_check(required_only=args.required_only)
     if args.command == "install":
         return cmd_install(args.tool_id, run=args.run)
+    if args.command == "launch":
+        return cmd_launch(args.tool_id)
     parser.print_help()
     return 1
 

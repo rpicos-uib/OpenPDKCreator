@@ -123,6 +123,17 @@ class DrcDeckTests(unittest.TestCase):
         # rule names PIN directly -- exporters.py adds it implicitly.
         self.assertIn("pin = input(30, 0)", self.deck)
 
+    def test_report_call_includes_a_real_output_path(self):
+        # report()'s single-argument form silently discards batch-mode
+        # violations -- verified against a real KLayout 0.30 build: a
+        # violation the deck genuinely catches produces no .lyrdb file,
+        # no error, and exit code 0 without an explicit output path.
+        # `$output || "..."` still honors a real `-rd output=<path>`
+        # override.
+        self.assertIn(
+            'report("OpenMemPDK placeholder DRC", $output || "drc_results.lyrdb")', self.deck
+        )
+
     def test_min_width_rule_emits_width_check(self):
         self.assertIn("m1.width(v_m1_w_1.um)", self.deck)
 

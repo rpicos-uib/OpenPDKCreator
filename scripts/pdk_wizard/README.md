@@ -164,7 +164,11 @@ step) stays available on the By Element tab's own cards afterward.
   appears for a tool with a non-privileged, single-command install
   (currently OpenLane2, cocotb) and always asks for confirmation naming
   the exact command before running it, streaming real output into a log
-  pane. All detection/install logic lives in the standalone
+  pane. "Launch..." appears for any tool actually found, and (after the
+  same kind of confirmation) starts it as a real, detached process —
+  for Magic and KLayout, already pointed at this PDK's real technology
+  file / layer-properties file; everything else launches as a bare
+  binary. All detection/install/launch logic lives in the standalone
   `scripts/eda_tools.py` (usable on its own, no GUI needed) — this tab
   is a thin presentation layer over it, the same shape every other tab
   follows. See [ADR 0007](../../docs/ADR/0007-foss-eda-toolchain.md) and

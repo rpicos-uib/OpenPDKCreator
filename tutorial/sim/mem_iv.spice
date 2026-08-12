@@ -15,10 +15,10 @@ VHIGH TE_HIGH 0 0
 .control
 dc VLOW -0.5 0.5 0.01
 let i_low = -i(vlow)
-wrdata /foss/designs/openmempdk/tutorial/_sim_scratch/mem_low.txt v(te_low) i_low
+wrdata /foss/designs/openmempdk/tutorial/sim/mem_low.txt v(te_low) i_low
 
 dc VHIGH -0.5 0.5 0.01
 let i_high = -i(vhigh)
-wrdata /foss/designs/openmempdk/tutorial/_sim_scratch/mem_high.txt v(te_high) i_high
+wrdata /foss/designs/openmempdk/tutorial/sim/mem_high.txt v(te_high) i_high
 .endc
 .end

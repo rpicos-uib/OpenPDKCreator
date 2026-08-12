@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>OpenMemPDK placeholder DRC</description>
+ <original-file>test_narrow.gds</original-file>
+ <generator>drc: script='rules.drc'</generator>
+ <top-cell>drc_test</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>M1.WIDTH</name>
+   <description>M1 minimum width</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>drc_test</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+  <item>
+   <tags/>
+   <category>'M1.WIDTH'</category>
+   <cell>drc_test</cell>
+   <visited>false</visited>
+   <multiplicity>1</multiplicity>
+   <comment/>
+   <image/>
+   <values>
+    <value>edge-pair: (0,0;0,2)|(0.2,2;0.2,0)</value>
+   </values>
+  </item>
+ </items>
+</report-database>

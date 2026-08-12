@@ -469,8 +469,26 @@ simulation, and layout -> schematic -> LVS -> simulation, both using
 the real toolchain end to end). See ADR 0008 for the full findings and
 Future Work.
 
+The Toolchain tab's "Launch..." button (`eda_tools.LaunchGuidance`/
+`resolve_launch`) starts an already-found tool as a real, detached
+process, after the same explicit per-click confirmation "Install now"
+uses. Magic and KLayout launch already pointed at this PDK's real
+technology file and layer-properties file respectively (verified real
+invocations -- `tech load <path> -override`, `-l <lyp file>`); xschem
+launches from the repository root (no repository-wide symbol library
+path exists to pre-configure); every other tool still launches, just
+as a bare binary. Building this also found a real bug, now fixed:
+`exporters.drc_deck()`'s generated `report(...)` call only ever took
+one argument, which -- verified against a real KLayout 0.30 batch
+run -- silently discards every violation a rule genuinely catches (no
+`.lyrdb` written, no error, exit code 0); it now always includes a
+real output path (`$output || "drc_results.lyrdb"`, still honoring a
+`-rd output=<path>` override). See `tutorial/walkthrough.tex`'s DRC
+section for this caught live, on an intentionally too-narrow test
+shape, before and after the fix.
+
 `scripts/pdk_wizard/tests/` is a real, isolated, stdlib-only automated
-test suite (187 tests as of this writing, verified passing under a real
+test suite (196 tests as of this writing, verified passing under a real
 Tk/Xvnc display inside the IIC-OSIC-TOOLS container): `python3 -m unittest
 discover -s scripts/pdk_wizard/tests -t scripts -v` from the repository
 root. See `scripts/pdk_wizard/tests/README.md` for what's covered

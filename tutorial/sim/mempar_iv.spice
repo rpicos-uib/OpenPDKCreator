@@ -16,10 +16,10 @@ VP TE_P 0 0
 .control
 dc VS -0.5 0.5 0.01
 let i_single = -i(vs)
-wrdata /foss/designs/openmempdk/tutorial/_sim_scratch/mempar_single.txt v(te_s) i_single
+wrdata /foss/designs/openmempdk/tutorial/sim/mempar_single.txt v(te_s) i_single
 
 dc VP -0.5 0.5 0.01
 let i_par = -i(vp)
-wrdata /foss/designs/openmempdk/tutorial/_sim_scratch/mempar_par.txt v(te_p) i_par
+wrdata /foss/designs/openmempdk/tutorial/sim/mempar_par.txt v(te_p) i_par
 .endc
 .end
