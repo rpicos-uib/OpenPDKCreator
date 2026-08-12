@@ -17,7 +17,7 @@ needed anywhere.
    way a real parallel connection would: a single `M2` rail touching
    both `TE` pins, a single `M1` rail touching both `BE` pins. No
    `device` rule for `MEMPAR` exists in
-   `libs.tech/openmempdk/magic/openmempdk.tech`. Extracting it
+   `libs.tech/magic/openmempdk.tech`. Extracting it
    produces:
    ```
    .subckt mem TE BE

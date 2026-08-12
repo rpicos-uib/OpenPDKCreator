@@ -90,7 +90,7 @@ rule.** `cells/MEM1T1R/layout/mem1t1r.mag` instantiates `cells/MEM/
 layout/mem.mag` as a sub-cell and wires `BL`/`SL` to it directly with
 plain `M1`/`M2` geometry; `WL` is a real pin with no internal
 connection (there is nothing for it to connect to -- see below). **No
-`device` rule for `MEM1T1R` exists in `libs.tech/openmempdk/magic/
+`device` rule for `MEM1T1R` exists in `libs.tech/magic/
 openmempdk.tech`, and none should be added** -- the collision finding
 above is the reason, not an oversight.
 
@@ -230,7 +230,7 @@ just because that pattern was implemented first.
   for plane(s): m1plane, memoxplane, m2plane, memviaplane,
   annotation"), so an incomplete `styles`/`planeorder` declaration is
   an equally plausible cause, not ruled out. Whichever it is, this is
-  a real gap in `libs.tech/openmempdk/magic/openmempdk.tech` itself,
+  a real gap in `libs.tech/magic/openmempdk.tech` itself,
   not something specific to `MEMSER`/`MEMANTI`'s layouts -- fixing it
   needs its own dedicated investigation (see the new bullet below),
   and should be verified against `MEM`'s and `MEM1T1R`'s

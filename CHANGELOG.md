@@ -8,6 +8,26 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
 
 ### Added
 
+- `libs.tech/` flattened from `libs.tech/openmempdk/<tool>/` to a literal
+  `libs.tech/<tool>/` (`magic/`, `klayout/`, `netgen/`, `lef/`),
+  matching real open_pdks exactly -- confirmed against real, fetched
+  `fossi-foundation/open-pdks` source (`sky130/Makefile.in`'s
+  `MAGICTOP = libs.tech/magic`: the directory is flat, but the staged
+  file keeps the PDK's own name, so filenames here
+  (`openmempdk.tech`, `openmempdk.magicrc`, etc.) are unchanged). See
+  [ADR 0015](docs/ADR/0015-flatten-libs-tech.md). Found and fixed two
+  real relative-path bugs invisible to a literal-substring grep:
+  `netgen/openmempdk_setup.tcl`'s repo-root traversal (`.. .. ..` ->
+  `.. ..`) and `magic/README.md`'s one-level-too-deep ADR link.
+  Removes the need for `examples/mem_packaged_layout_to_simulation/
+  run.sh`'s bridge subckt to guess at a path depth -- though the
+  bridge itself still applies, since it exists for a separate reason
+  (the extraction rule's hardcoded bare `MEM` name, not a path-depth
+  issue). Re-verified end to end against real tools: all 6
+  `examples/*/run.sh` (including 3 real, passing Netgen LVS runs), the
+  full 200-test wizard suite, and a live `eda_tools.resolve_launch()`
+  check for Magic/KLayout.
+
 - `libs.ref/openmempdk_pr/` is now a real, populated open_pdks-format
   packaged PDK (`{mag,xschem,spice,veriloga,verilog,lib,lef,extracted,
   tests}/`, real open_pdks library-exchange filenames), generated from
@@ -49,8 +69,8 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
   an Extraction Rules editor each with a live visual diagram per
   record, a Docs tab to view/edit any Markdown file in the repo, and a
   Help menu. Saving regenerates
-  `libs.tech/openmempdk/klayout/openmempdk.lyp`,
-  `libs.tech/openmempdk/klayout/openmempdk_layers.map`,
+  `libs.tech/klayout/openmempdk.lyp`,
+  `libs.tech/klayout/openmempdk_layers.map`,
   `docs/foundry_handoff_template/layer_map.csv`,
   `docs/foundry_handoff_template/design_rules.csv`,
   `docs/foundry_handoff_template/pex_parameters.csv`,
@@ -182,7 +202,7 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
   compiling every `.va` file in the repository against a real OpenVAF
   build (10 of 11 compiled cleanly on the first try; this was the one
   failure). All 11 now compile cleanly.
-- `libs.tech/openmempdk/klayout/openmempdk.lyt`'s `<connectivity>`
+- `libs.tech/klayout/openmempdk.lyt`'s `<connectivity>`
   block: replaced an invalid `<symbols>`/named-device structure
   (confirmed, with a real KLayout build, to be a genuine XML parse
   error, not a silent no-op as originally guessed) with KLayout's real
@@ -212,7 +232,7 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
   pin count, names, and order (matching each device's `.subckt`/`module`
   port order) in a real xschem build. See
   [ADR 0008](docs/ADR/0008-eda-toolchain-coherence-audit.md) finding 4.
-- `libs.tech/openmempdk/magic/openmempdk.tech` did not load in a real
+- `libs.tech/magic/openmempdk.tech` did not load in a real
   Magic build at all, and even once it did, could not represent the
   repository's own layout geometry or recognize any device. Fixed in
   stages, each verified against a real Magic 8.3.678 build: rewrote the
@@ -239,7 +259,7 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
 
 ### Removed
 
-- `libs.tech/openmempdk/extract/` (`openmempdk_extract.tcl` and its
+- `libs.tech/extract/` (`openmempdk_extract.tcl` and its
   README): a dead, unreferenced extraction stub predating
   [ADR 0006](docs/ADR/0006-extracted-view-per-cell.md)'s decision that
   a device's real extraction procedure lives at
@@ -383,7 +403,7 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
 - `MEMSER` and `MEMANTI` remain genuinely blocked (not merely
   unimplemented): both need a real `M1`<->`M2` via bridge between two
   different `MEM` sub-cell instances, and
-  `libs.tech/openmempdk/magic/openmempdk.tech`'s `connect` section
+  `libs.tech/magic/openmempdk.tech`'s `connect` section
   (currently empty) does not make `MEMVIA`/`MEMVIA_CONTACT` actually
   bridge the two planes under real Magic extraction -- confirmed with
   two different techniques (hand-authored coincident `M1`/`M2`/`MEMVIA`
@@ -470,8 +490,8 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
   starts an already-found tool as a real, detached process, with the
   same explicit per-click confirmation "Install now" already used.
   Magic launches with a real startup script doing `tech load
-  <repo>/libs.tech/openmempdk/magic/openmempdk.tech -override`;
-  KLayout launches with `-l <repo>/libs.tech/openmempdk/klayout/
+  <repo>/libs.tech/magic/openmempdk.tech -override`;
+  KLayout launches with `-l <repo>/libs.tech/klayout/
   openmempdk.lyp`; xschem launches from the repository root; every
   other tool falls back to a bare-binary launch. Found and fixed a
   real bug in `exporters.drc_deck()` while documenting this: its

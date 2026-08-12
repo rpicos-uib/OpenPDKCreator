@@ -31,7 +31,7 @@ labels `libs.ref/` as *"Reference library packaging placeholders."* Before
 this ADR, `libs.ref/openmempdk_pr/` contained nothing but those two READMEs.
 `scripts/pdk_wizard/exporters.py` -- the wizard's existing "generate
 downstream files from the authored data" mechanism -- only ever reads
-`rules_db/*.yaml` and writes derived artifacts under `libs.tech/openmempdk/`,
+`rules_db/*.yaml` and writes derived artifacts under `libs.tech/`,
 `drc/`, `pex/`, `lvs/`, and `docs/foundry_handoff_template/`; it never
 touches `cells/`, `models/`, or `libs.ref/` at all.
 
@@ -52,9 +52,9 @@ repository hands *to* a real tool). This ADR does not touch it.
 └── libs.tech/<tool>/...
 ```
 
-`libs.tech/openmempdk/` already exists and is already consumed directly, via
+`libs.tech/` already exists and is already consumed directly, via
 absolute paths, by every `examples/*/run.sh` script in this repository (e.g.
-`tech load $REPO_ROOT/libs.tech/openmempdk/magic/openmempdk.tech -override`)
+`tech load $REPO_ROOT/libs.tech/magic/openmempdk.tech -override`)
 -- it is out of scope here; this ADR is only about the missing `libs.ref/`
 side.
 
@@ -262,7 +262,7 @@ packaged output too.
 **Disadvantages.** The packaged tree is not yet a complete, installable
 open_pdks PDK variant -- `libs.doc/`, `libs.qa/`, and `libs.tech/`'s
 literal `libs.tech/<tool>/` (vs. this repository's current
-`libs.tech/openmempdk/<tool>/`) flattening are all real, understood gaps,
+`libs.tech/<tool>/`) flattening are all real, understood gaps,
 deliberately left as Future Work rather than attempted in the same pass.
 `MEMSER`/`MEMANTI`'s layouts remain flat placeholders (ADR 0011's
 `M1`<->`M2` blocker), so their packaged `.mag` files carry the same
@@ -294,7 +294,7 @@ was needed.
   status-bar message and that the regenerated `libs.ref/openmempdk_pr/`
   content is byte-identical to what was already committed (`git status`
   clean afterward).
-- `libs.doc/`, `libs.qa/`, and whether `libs.tech/openmempdk/` should
+- `libs.doc/`, `libs.qa/`, and whether `libs.tech/` should
   eventually flatten to a literal `libs.tech/<tool>/` to match real
   open_pdks exactly -- a separate, larger, breaking-path change (it would
   require updating every `examples/*/run.sh` script's absolute paths)
@@ -303,7 +303,7 @@ was needed.
   packaged tree~~ -- done:
   `examples/mem_packaged_layout_to_simulation/`. Building it surfaced one
   more real, verified gap this ADR's own Context didn't anticipate:
-  `libs.tech/openmempdk/magic/openmempdk.tech`'s extraction rule
+  `libs.tech/magic/openmempdk.tech`'s extraction rule
   hardcodes the bare device-class name `MEM` (that file was correctly
   kept out of this ADR's renaming scope), but the packaged
   `spice/openmempdk_pr__mem.spice` defines `.subckt openmempdk_pr__mem`

@@ -10,7 +10,7 @@ OpenMemPDK follows an OpenPDK-style split between technology, reference views, p
 | `examples/` | End-to-end demonstration projects using primitive devices |
 | `scripts/` | Utility scripts and validation helpers |
 | `tests/` | Repository-level smoke-test documentation and manifests |
-| `libs.tech/` | Tool-specific technology files |
+| `libs.tech/` | Tool-specific technology files, one flat `libs.tech/<tool>/` directory per tool (`magic/`, `klayout/`, `netgen/`, `lef/`), matching real open_pdks (see [ADR 0015](ADR/0015-flatten-libs-tech.md)) |
 | `libs.ref/` | `openmempdk_pr/{mag,xschem,spice,veriloga,verilog,lib,lef,extracted,tests}/` -- the real, open_pdks-format packaged PDK, generated from `cells/`/`models/` by `scripts/export_open_pdks.py` (see [ADR 0014](ADR/0014-open-pdks-format-packaging.md)) |
 | `models/` | Compact-model definitions (`models/<name>.spice`/`.va`, the equations) plus per-corner parameter cards (`models/<corner>/<name>.spice`/`.va`, values only) |
 | `cells/` | Primitive device definitions and views: `layout`, `lef`, `symbol`, `extracted`, `spice`, `veriloga`, `verilog`, `liberty`, `tests` (see [ADR 0006](ADR/0006-extracted-view-per-cell.md), [ADR 0013](ADR/0013-predefined-cells-and-lef-abstracts.md)) |
@@ -20,7 +20,7 @@ OpenMemPDK follows an OpenPDK-style split between technology, reference views, p
 | `rules_db/` | Authoritative, program-format source of truth for layers, design rules, extraction parameters, device-recognition rules, and device-to-compact-model bindings (see [ADR 0002](ADR/0002-rule-database-and-pdk-wizard.md), [ADR 0003](ADR/0003-device-recognition-rules.md), [ADR 0004](ADR/0004-compact-model-parameter-linkage.md), [ADR 0005](ADR/0005-lvs-extraction-procedures-are-hand-authored.md), and [ADR 0006](ADR/0006-extracted-view-per-cell.md)) |
 | `tutorial/` | `walkthrough.tex`: a step-by-step PDK Wizard walkthrough (blank project through a native and a hierarchical element, real screenshots/logs/plots throughout, none fabricated), `slides.tex`: a Beamer slide-deck version of it, plus the scripts that generated both |
 
-`libs.tech/openmempdk/klayout/openmempdk.lyp`, the layer-map and
+`libs.tech/klayout/openmempdk.lyp`, the layer-map and
 LVS-boolean-rules files under `docs/foundry_handoff_template/`,
 `drc/rules.drc`, `pex/rules.tcl`, and `lvs/device_map.txt` /
 `lvs/setup.tcl` are generated final-format artifacts derived from

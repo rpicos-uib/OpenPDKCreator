@@ -27,7 +27,7 @@ that same script (`scripts/pdk_wizard/gui/tools_view.py`) -- see
 | [Xyce](https://xyce.sandia.gov/) (optional) | Parallel/robust SPICE simulation | `cells/<device>/spice/*.spice`, `models/` |
 | [OpenVAF](https://github.com/pascalkuthe/OpenVAF) (optional) | Compiles Verilog-A to OSDI for ngspice/Xyce | `cells/<device>/veriloga/*.va` |
 | [Magic](http://opencircuitdesign.com/magic/) | Layout editing + interactive extraction | `cells/<device>/layout/*`, consumes `pex/rules.tcl` |
-| [KLayout](https://www.klayout.de/) | DRC, GDS viewing/merging | consumes `drc/rules.drc`, `libs.tech/openmempdk/klayout/*` |
+| [KLayout](https://www.klayout.de/) | DRC, GDS viewing/merging | consumes `drc/rules.drc`, `libs.tech/klayout/*` |
 | [Netgen](http://opencircuitdesign.com/netgen/) | LVS | consumes `lvs/setup.tcl`, `lvs/device_map.txt`, a device's `extracted` view |
 | [Yosys](https://github.com/YosysHQ/yosys) | Digital synthesis | none of `cells/<device>/verilog/*.v` today -- all six primitives are macro/bitcell views, never Yosys targets (see [ADR 0010](ADR/0010-no-primitive-is-a-yosys-synthesis-target.md)); reserved for future peripheral logic (decoders, write drivers) that will instantiate them as blackbox macros |
 | [OpenROAD](https://openroad.readthedocs.io/) | Place & route | gate-level netlist -> layout, consumes `cells/<device>/liberty/*.lib` |
@@ -226,8 +226,8 @@ instead of a bare, unconfigured instance:
 
 | Tool | What's pre-configured |
 | --- | --- |
-| Magic | The real technology (`libs.tech/openmempdk/magic/openmempdk.tech`) already loaded, via a generated startup script running `tech load ... -override` -- the same invocation every `examples/*/run.sh` uses, never `tech load openmempdk` by bare name (untested anywhere else in this repository). |
-| KLayout | The real layer-properties file (`libs.tech/openmempdk/klayout/openmempdk.lyp`) already loaded, via KLayout's own `-l <lyp file>` flag. |
+| Magic | The real technology (`libs.tech/magic/openmempdk.tech`) already loaded, via a generated startup script running `tech load ... -override` -- the same invocation every `examples/*/run.sh` uses, never `tech load openmempdk` by bare name (untested anywhere else in this repository). |
+| KLayout | The real layer-properties file (`libs.tech/klayout/openmempdk.lyp`) already loaded, via KLayout's own `-l <lyp file>` flag. |
 | xschem | Launches from the repository root. No repository-wide symbol library path exists (a schematic's symbol reference resolves against the current working directory, not the `.sch` file's own location -- see `examples/mem_layout_schematic_lvs/run.sh`'s comment), so this is the most useful default without fabricating a library-path convention this repository doesn't actually have. |
 
 Every other tool still launches (as a bare binary, from the repository

@@ -15,7 +15,7 @@ Accepted
 Technology data that should have exactly one authoritative source
 currently exists in multiple, independently hand-edited files:
 
-- Layer identity and rendering: `libs.tech/openmempdk/klayout/openmempdk.lyp`
+- Layer identity and rendering: `libs.tech/klayout/openmempdk.lyp`
   (KLayout layer properties) duplicates the layer/GDS mapping also held in
   `docs/foundry_handoff_template/layer_map.csv`, and both duplicate the
   narrative table in `docs/layer-definitions.md`.
@@ -25,7 +25,7 @@ currently exists in multiple, independently hand-edited files:
   enclosure, and the architecture-scale and reliability limits — in two
   unrelated syntaxes, with no mechanical link between them.
 
-`libs.tech/openmempdk/magic/openmempdk.tech` already names this problem
+`libs.tech/magic/openmempdk.tech` already names this problem
 directly, in its `drc` block:
 
 ```
@@ -68,8 +68,8 @@ The following existing files become **generated final-format
 artifacts**, mechanically regenerated from `rules_db/`, and MUST NOT be
 hand-edited once the wizard is in use:
 
-- `libs.tech/openmempdk/klayout/openmempdk.lyp`
-- `libs.tech/openmempdk/klayout/openmempdk_layers.map`
+- `libs.tech/klayout/openmempdk.lyp`
+- `libs.tech/klayout/openmempdk_layers.map`
 - `docs/foundry_handoff_template/layer_map.csv`
 - `docs/foundry_handoff_template/design_rules.csv`
 - `drc/rules.lydrc`

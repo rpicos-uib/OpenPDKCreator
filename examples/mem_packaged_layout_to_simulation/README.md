@@ -20,7 +20,7 @@ simulation against the packaged tree *separately*; this chains them).
    `libs.ref/openmempdk_pr/mag/openmempdk_pr__mem.mag` -- a real,
    regenerated copy of `cells/MEM/layout/mem.mag`
    (`scripts/export_open_pdks.py`), loaded and extracted with the same
-   `libs.tech/openmempdk/magic/openmempdk.tech` every other example
+   `libs.tech/magic/openmempdk.tech` every other example
    uses (that tech file is unchanged and out of scope for ADR 0014 --
    see below).
 2. **Extraction still recognizes the device correctly.** Magic's
@@ -29,7 +29,7 @@ simulation against the packaged tree *separately*; this chains them).
    during ADR 0014's own design) -- so extracting the *renamed*
    packaged `.mag` file still emits the correct `X0 TE BE MEM`.
 3. **A real, necessary bridge, found and verified while building this
-   example.** `libs.tech/openmempdk/magic/openmempdk.tech`'s extraction
+   example.** `libs.tech/magic/openmempdk.tech`'s extraction
    rule hardcodes the bare device-class name `MEM` -- it was
    deliberately left out of ADR 0014's renaming (that ADR scoped
    `libs.tech/` flattening as separate Future Work). But the packaged
@@ -74,8 +74,8 @@ tree it was generated from.
 Same limitations `examples/mem_layout_to_simulation/` already documents
 (no per-instance parameter extraction from drawn geometry; no
 parasitic annotation), plus one specific to packaging:
-`libs.tech/openmempdk/`'s own flattening/renaming to match real
+`libs.tech/`'s own flattening/renaming to match real
 open_pdks exactly (a literal `libs.tech/<tool>/`, not
-`libs.tech/openmempdk/<tool>/`) remains real, separate Future Work
+`libs.tech/<tool>/`) remains real, separate Future Work
 (ADR 0014) -- this example's bridge subckt is the concrete, verified
 cost of that gap staying open, not a permanent design.

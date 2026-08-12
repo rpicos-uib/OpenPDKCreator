@@ -8,7 +8,7 @@ ADRs).
 ## Step 1: extraction
 
 `magic -dnull -noconsole` loading
-`libs.tech/openmempdk/magic/openmempdk.tech` (unchanged, real source
+`libs.tech/magic/openmempdk.tech` (unchanged, real source
 tech file -- see this example's README for why) and
 `libs.ref/openmempdk_pr/mag/openmempdk_pr__mem.mag` (the packaged,
 renamed layout), then `extract all` + `ext2spice`, produces:
@@ -25,7 +25,7 @@ X0 TE BE MEM
 
 `TE`/`BE` are the real node names. `X0 TE BE MEM` -- note `MEM`, not
 `openmempdk_pr__mem`: the extraction rule's device-class name comes
-from `libs.tech/openmempdk.tech` (unrenamed, out of scope for ADR
+from `libs.tech/magic/openmempdk.tech` (unrenamed, out of scope for ADR
 0014), not from the packaged cell's own name. This is exactly why
 `run.sh` needs the bridge subckt described below.
 

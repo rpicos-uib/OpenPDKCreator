@@ -2,7 +2,7 @@
 # Workflow A: layout -> extraction -> simulation, for the MEM primitive.
 #
 # Draws nothing new -- extracts cells/MEM/layout/mem.mag with a real Magic
-# build, using libs.tech/openmempdk/magic/openmempdk.tech's
+# build, using libs.tech/magic/openmempdk.tech's
 # "device csubcircuit MEM M2 M1" rule (see docs/ADR/0008), then simulates
 # the resulting netlist with ngspice. This is the reproduction script for
 # examples/mem_layout_to_simulation/expected_result.md.
@@ -17,7 +17,7 @@ trap 'rm -rf "$WORK"' EXIT
 cp "$REPO_ROOT/cells/MEM/layout/mem.mag" "$WORK/"
 
 cat > "$WORK/extract.tcl" <<EOF
-set rc [catch {tech load $REPO_ROOT/libs.tech/openmempdk/magic/openmempdk.tech -override} err]
+set rc [catch {tech load $REPO_ROOT/libs.tech/magic/openmempdk.tech -override} err]
 if {\$rc} { puts "tech load failed: \$err"; quit -noprompt }
 load mem
 select top cell

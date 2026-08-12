@@ -102,7 +102,7 @@ The original brief for this walkthrough's hierarchical example was an
 a real, currently \textbf{unresolved} limitation of this repository: an
 antiparallel composition needs an \texttt{M1}$\leftrightarrow$\texttt{M2} via
 bridge between two \texttt{MEM} sub-cell instances, and
-\texttt{libs.tech/openmempdk/magic/openmempdk.tech}'s \texttt{connect}
+\texttt{libs.tech/magic/openmempdk.tech}'s \texttt{connect}
 section does not currently make \texttt{MEMVIA} actually bridge the two
 planes under real Magic extraction -- confirmed twice, with different
 layout techniques, root cause narrowed but not fully isolated (see
@@ -159,7 +159,7 @@ annotation layers (\texttt{PIN}, \texttt{TEXT}). The Layers tab starts empty
 form adds one layer at a time (Figure~\ref{fig:layersfirst} shows the first,
 \texttt{M1}). After all six are defined, the tab's cross-section diagram
 renders the real stack bottom to top (Figure~\ref{fig:layersfull}) -- the
-same stack \texttt{libs.tech/openmempdk/} already implements for real
+same stack \texttt{libs.tech/} already implements for real
 Magic/KLayout tool files.
 
 \begin{figure}[htbp]
@@ -506,7 +506,7 @@ content).
   \texttt{PIN}-layer rectangles labelled \texttt{TE}/\texttt{BE} at the
   exact locations Magic's device-recognition rule
   (\texttt{device csubcircuit MEM M2 M1} in
-  \texttt{libs.tech/openmempdk/magic/openmempdk.tech}) expects to find
+  \texttt{libs.tech/magic/openmempdk.tech}) expects to find
   them. Magic layouts are never wizard-generated (there is no layout tab);
   they are drawn by hand in Magic itself, or linked in from an external
   source the same way this walkthrough did.

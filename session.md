@@ -1,6 +1,6 @@
 # Session notes — resume point
 
-Last updated: 2026-08-12.
+Last updated: 2026-08-12 (libs.tech flattening, ADR 0015).
 
 This file exists so work on OpenMemPDK can pick up cleanly from a
 different computer. It is a snapshot, not part of the PDK specification
@@ -86,7 +86,7 @@ below if you're the one who has to redo that extraction again.
   - **Help menu** — opens the wizard's own README as in-app guidance;
     About dialog.
   - **Save** (Ctrl+S) writes `rules_db/*.yaml` and regenerates, in one
-    atomic action: `libs.tech/openmempdk/klayout/openmempdk.lyp`,
+    atomic action: `libs.tech/klayout/openmempdk.lyp`,
     `openmempdk_layers.map`, `docs/foundry_handoff_template/layer_map.csv`,
     `design_rules.csv`, `pex_parameters.csv`, `drc/rules.drc`,
     `pex/rules.tcl`, and the `lvs/` device-mapping files. Those generated
@@ -542,7 +542,7 @@ capture it, matching `examples/mem1t1r_layout_to_lvs/`'s shape.
 `Rows=8`/`Columns=8` array -- matches its own SPICE view's aggregate-
 bus fidelity; a real array needs a generated (Tcl-scripted) layout, not
 hand-authored geometry, and is real future work. Checked
-`libs.tech/openmempdk/klayout/pymacros/openmempdk_pcells.py` first
+`libs.tech/klayout/pymacros/openmempdk_pcells.py` first
 (referenced from `MEMSER`'s own spice comment) in case a crossbar
 generator already existed to reuse -- it does have a `create_crossbar()`,
 but it's KLayout *GDS-geometry-only*, explicitly documented as
@@ -914,7 +914,7 @@ Added a real, tool-specific "Launch..." button to the Toolchain tab, on
 top of the existing check/install machinery. New
 `eda_tools.LaunchGuidance` dataclass + `resolve_launch()` builds the
 real argv/cwd/startup-script for a found tool: Magic gets a temp `.tcl`
-startup script doing a real `tech load <repo>/libs.tech/openmempdk/
+startup script doing a real `tech load <repo>/libs.tech/
 magic/openmempdk.tech -override`; KLayout gets `-l <repo>/libs.tech/
 openmempdk/klayout/openmempdk.lyp`; xschem just gets `cwd=<repo root>`
 (no repo-wide symbol library path exists to preconfigure); every other
@@ -1266,7 +1266,7 @@ passes, unaffected (both new scripts are standalone, no wizard changes).
 
 Deliberately not done this pass (real, documented Future Work in ADR 0014
 and TODO.md): wiring a wizard GUI action for this; `libs.doc/`/`libs.qa/`;
-flattening `libs.tech/openmempdk/<tool>/` to a literal `libs.tech/<tool>/`
+flattening `libs.tech/<tool>/` to a literal `libs.tech/<tool>/`
 (a separate, breaking-path change); chaining a real Magic-extraction ->
 ngspice-simulation example purely from the packaged tree (verified each
 half separately, not yet chained); real `$PDK_ROOT`-style path
@@ -1328,7 +1328,7 @@ instead of `cells/MEM/layout/mem.mag`.
 
 **A real gap surfaced immediately, verified before designing around
 it, not assumed**: extracting the packaged `.mag` file with the real,
-unchanged `libs.tech/openmempdk/magic/openmempdk.tech` still emits
+unchanged `libs.tech/magic/openmempdk.tech` still emits
 `X0 TE BE MEM` (confirmed: the `device csubcircuit MEM M2 M1` rule
 hardcodes the bare class name "MEM" regardless of which cell is
 extracted -- a real, already-known finding from ADR 0014's own design
@@ -1337,7 +1337,7 @@ phase, re-confirmed here). But the packaged
 not `.subckt MEM` (ADR 0014's own rewrite, needed so a packaged
 `xschem/*.sym` netlists correctly). Combining the two directly and
 simulating failed for real: `Error: unknown subckt: x0 te be mem`.
-`libs.tech/openmempdk/`'s own flattening/renaming was explicitly
+`libs.tech/`'s own flattening/renaming was explicitly
 out-of-scope Future Work in ADR 0014 (a separate, breaking-path
 change), so the fix here is a small, real, documented bridge subckt in
 `run.sh` itself (`.subckt MEM ... X0 TE BE openmempdk_pr__mem ... .ends
@@ -1360,6 +1360,99 @@ hadn't mentioned `mem1t1r_layout_to_lvs/`, `mempar_layout_to_lvs/`, or
 ADR 0014's Future Work, `TODO.md`, and `CLAUDE.md` all updated to mark
 this closed, with the new `libs.tech/` flattening item now the only
 concrete blocker left for removing the bridge subckt.
+
+## Flattening libs.tech/openmempdk/ to libs.tech/ (ADR 0015)
+
+Tackled the concrete blocker the previous section left open: `libs.tech/`'s
+own flattening/renaming, which ADR 0014 had explicitly scoped out as a
+separate, breaking-path change. Confirmed the target shape against real,
+fetched `fossi-foundation/open-pdks` source (not assumed): the real
+`sky130/Makefile.in` defines `MAGICTOP = libs.tech/magic` -- a flat
+directory, no PDK-name nesting -- and stages the real tech file as
+`${MAGIC_STAGING_$*}/${SKY130$*}.tech` (e.g. `libs.tech/magic/sky130A.tech`):
+the *directory* is flat, but the *file* keeps the PDK's own identifying
+name. This repository's redundant `libs.tech/openmempdk/<tool>/` nesting
+didn't match that -- the repo root already *is* the PDK variant, the way a
+real installed `$PDK_ROOT/sky130A/` is, so nesting the PDK name again one
+level into `libs.tech/` was wrong. Wrote `docs/ADR/0015-flatten-libs-tech.md`
+(repository-structure changes are ADR-gated per `CLAUDE.md`'s own policy).
+
+Before touching anything, ran a dedicated Explore survey plus manual
+follow-up to build a full 47-file real-reference inventory, specifically
+hunting for reference *shapes* a literal `grep -rl "libs\.tech/openmempdk"`
+would miss -- and found two real, latent bugs this way:
+
+1. **`libs.tech/openmempdk/netgen/openmempdk_setup.tcl`** computed its own
+   repo root via `[file join $setup_dir .. .. ..]` -- three levels up. After
+   flattening to `libs.tech/netgen/`, only two levels resolve to repo root.
+   The string `libs.tech/openmempdk` doesn't appear anywhere in this line --
+   it's a relative traversal, not a hardcoded path -- so a literal grep would
+   never have caught it. Verified the correct level count directly with a
+   real `realpath ../..` test from a scratch copy of the new layout before
+   fixing.
+2. **`libs.tech/openmempdk/magic/README.md`** linked to
+   `../../../docs/ADR/0008-...md` (three levels); after flattening, two.
+   Same invisible-to-grep shape.
+3. **`scripts/check_cell_coherence.py`** builds the same tech-file path from
+   split Python string-literal segments
+   (`"libs.tech" / "openmempdk" / "magic" / "openmempdk.tech"`, 4 identical
+   occurrences) -- also invisible to a literal-substring grep, found only by
+   the Explore agent's deeper pass.
+
+Moved all four tool directories (`git mv`, filenames unchanged --
+`openmempdk.tech`, `openmempdk.magicrc`, `openmempdk.lyp`,
+`openmempdk_layers.map`, `openmempdk.lyt`, `openmempdk_tech.lef`,
+`openmempdk_setup.tcl`, plus the `klayout/pymacros/` subdirectory, per the
+sky130A evidence above -- only the directory nesting was redundant, not the
+filenames). Merged `libs.tech/openmempdk/README.md`'s content into
+`libs.tech/README.md` and deleted the former. Fixed every real, functional
+reference: `scripts/eda_tools.py` (Magic `LaunchGuidance.startup_script`,
+KLayout `LaunchGuidance.argv`), `scripts/pdk_wizard/exporters.py`
+(`LYP_PATH`/`LAYER_MAP_PATH`), `check_cell_coherence.py`'s split-literal
+form, `test_eda_tools.py`'s two matching assertions, all 6
+`examples/*/run.sh`, and the two `tutorial/sim/magic_view/*.tcl` files
+(hardcoded container-absolute paths). Fixed the three real source-file
+comments this touched (`cells/MEM1T1R/extracted/mem1t1r.tcl`,
+`cells/MEMXBAR/extracted/memxbar.tcl`, `cells/MEMSER/spice/memser.spice`)
+and re-ran `scripts/export_open_pdks.py` to propagate the fix into
+`libs.ref/openmempdk_pr/` -- never hand-edited that tree directly, per ADR
+0014's own discipline. Batch-fixed 27 prose-only files
+(`.md`/`.tex`/`.json`, one caption string in
+`tutorial/generate_screenshots.py`), deliberately excluding ADR 0015's own
+Context section, which narrates the old path as history on purpose. Found
+and fixed one more genuine, unrelated typo along the way (a `/magic/`
+segment I myself had dropped in a previous turn while writing
+`examples/mem_packaged_layout_to_simulation/expected_result.md`).
+
+**Full real verification, all green, inside the IIC-OSIC-TOOLS
+container:**
+
+- All 6 `examples/*/run.sh` re-run for real, reproducing their already-
+  documented `expected_result.md` values unchanged -- including 3 real
+  Netgen LVS runs ("Circuits match uniquely"), the strongest test of the
+  netgen relative-path fix specifically, and the 3 simulation examples all
+  still landing on `i(vte) = -9.90099e-07`.
+- `python3 scripts/check_cell_coherence.py` -- all 6 devices, both tiers
+  (source `cells/` and packaged `libs.ref/`), zero errors.
+- `python3 scripts/export_open_pdks.py` -- clean, 58 files, comment fixes
+  confirmed propagated into the packaged copies.
+- Full wizard test suite, 200 tests, `DISPLAY=:1` inside the container --
+  all passing.
+- A live `eda_tools.resolve_launch()` check for Magic and KLayout,
+  confirming the resolved `argv`/startup-script content point at the new
+  `libs.tech/magic/openmempdk.tech` / `libs.tech/klayout/openmempdk.lyp`
+  paths, not the old nested ones.
+- A final `grep -rln "libs\.tech/openmempdk"` sweep across the repo:
+  zero hits outside `docs/ADR/0015-flatten-libs-tech.md`'s own deliberate
+  historical narrative.
+
+`TODO.md`'s flattening item checked off; `CLAUDE.md`'s CURRENT STATE and
+`docs/repository-structure.md`'s `libs.tech/` row updated to match. The
+bridge subckt in `examples/mem_packaged_layout_to_simulation/run.sh`
+still applies -- it exists because of the extraction rule's
+still-hardcoded bare `MEM` name (a filename/subckt-name mismatch, not a
+path-depth one), a separate, narrower gap this ADR didn't touch; see ADR
+0015's own Future Work.
 
 ## How to resume
 

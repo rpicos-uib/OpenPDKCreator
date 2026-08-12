@@ -2,7 +2,7 @@
 * OpenMemPDK MEMSER primitive
 * TODO: Replace the equivalent abstraction with generated explicit instances for arbitrary N.
 * Orientation is layout-only (which axis create_memser() steps instances
-* along, see libs.tech/openmempdk/klayout/pymacros/openmempdk_pcells.py)
+* along, see libs.tech/klayout/pymacros/openmempdk_pcells.py)
 * and deliberately not a PARAMS: entry here: ngspice's PARAMS: mechanism
 * does not support string-valued parameters (neither bare nor quoted --
 * verified against a real ngspice build, see docs/ADR/0008), so

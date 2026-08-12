@@ -11,7 +11,7 @@
 # (`use mem mem_0 ...`) and wires that instance's BE/TE pins out to
 # MEM1T1R's own SL/BL pins with plain M1/M2 geometry. Magic's ordinary
 # hierarchical `extract all` walks this automatically; no `device` rule
-# for MEM1T1R exists in libs.tech/openmempdk/magic/openmempdk.tech, and
+# for MEM1T1R exists in libs.tech/magic/openmempdk.tech, and
 # none should be added -- see docs/ADR/0011 for why a native
 # `device subcircuit MEM1T1R ...` rule was tried, worked, and was
 # rejected anyway (it collided with the plain MEM rule matching the

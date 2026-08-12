@@ -106,7 +106,7 @@ exporters). None matched:
 - `lvs_boolean_rules_txt` takes `Device.boolean_overrides` (real,
   user-authored text) verbatim, falling back to a `FILL_THE_CORRECT_VALUE`
   placeholder -- it never derives a boolean expression itself.
-- Magic `.tech` files and `libs.tech/openmempdk/netgen/openmempdk_setup.tcl`
+- Magic `.tech` files and `libs.tech/netgen/openmempdk_setup.tcl`
   are not touched by the wizard at all.
 
 # Consequences

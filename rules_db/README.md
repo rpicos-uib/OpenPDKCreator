@@ -46,8 +46,8 @@ The following files are mechanically regenerated from this directory
 every time the wizard saves. Edits made directly to them will be
 silently overwritten:
 
-- `libs.tech/openmempdk/klayout/openmempdk.lyp`
-- `libs.tech/openmempdk/klayout/openmempdk_layers.map`
+- `libs.tech/klayout/openmempdk.lyp`
+- `libs.tech/klayout/openmempdk_layers.map`
 - `docs/foundry_handoff_template/layer_map.csv`
 - `docs/foundry_handoff_template/design_rules.csv`
 - `docs/foundry_handoff_template/pex_parameters.csv`

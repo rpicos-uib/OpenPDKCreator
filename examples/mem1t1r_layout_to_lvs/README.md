@@ -19,7 +19,7 @@ has been updated to actually implement it so far).
    `cells/MEM/layout/mem.mag` as a Magic sub-cell and wires it to `BL`/
    `SL` with plain M1/M2 geometry; `WL` is a real pin with no internal
    connection. No `device` rule for `MEM1T1R` exists in
-   `libs.tech/openmempdk/magic/openmempdk.tech` -- Magic's ordinary
+   `libs.tech/magic/openmempdk.tech` -- Magic's ordinary
    hierarchical `extract all` handles the composition on its own.
    Extracting it produces:
    ```

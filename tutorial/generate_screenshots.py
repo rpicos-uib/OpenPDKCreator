@@ -208,7 +208,7 @@ shot("OpenMemPDK Wizard", "layers_full_stack",
      "All six layers of the virtual memristive process defined: "
      "\\texttt{M1}, \\texttt{MEMOX}, \\texttt{M2}, \\texttt{MEMVIA}, "
      "\\texttt{PIN}, \\texttt{TEXT} -- the same stack "
-     "\\texttt{libs.tech/openmempdk/} already implements for Magic/KLayout.")
+     "\\texttt{libs.tech/} already implements for Magic/KLayout.")
 
 print("== Part 1b: adding a design rule (M1 minimum width) ==")
 app.show_tab("Design Rules")

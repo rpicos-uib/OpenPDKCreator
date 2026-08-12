@@ -320,7 +320,7 @@ generated from), `scripts/` (including `scripts/pdk_wizard/` and
 `scripts/eda_tools.py`), `examples/`, `tests/`. No `technologies/`
 plugin directory or per-technology subtree (reram/, cbram/, pcm/,
 ferroelectric/) exists yet -- the single virtual six-layer process in
-`libs.tech/openmempdk/` is all there is so far.
+`libs.tech/` is all there is so far.
 
 `rules_db/` is the single source of truth for layers, design rules,
 extraction/PEX parameters, device-recognition rules, and
@@ -357,7 +357,7 @@ see docs/ADR/0004, 0005, and 0006 before building anything that
 generates a model's equations, an extraction algorithm, or a symbol's
 raw geometry from code.
 
-`docs/ADR/` (0001 through 0014, `docs/ADR/README.md` is the index) is
+`docs/ADR/` (0001 through 0015, `docs/ADR/README.md` is the index) is
 the authoritative record of *why* the repository is shaped this way --
 read it before assuming an architectural question is still open. In
 order: 0001 project philosophy and repository architecture; 0002 the
@@ -548,6 +548,32 @@ gap doing so: `libs.tech/`'s extraction rule still hardcodes the bare
 doesn't match the packaged `openmempdk_pr__mem` subckt; the example's
 `run.sh` bridges this with a small, documented adapter subckt, and
 reproduces `examples/mem_layout_to_simulation/`'s own value exactly.
+
+[ADR 0015](docs/ADR/0015-flatten-libs-tech.md) flattens
+`libs.tech/openmempdk/{magic,klayout,netgen,lef}/` to
+`libs.tech/{magic,klayout,netgen,lef}/` -- dropping the redundant
+`openmempdk/` nesting level (this repository's root already *is* the
+PDK variant, the way a real installed `$PDK_ROOT/sky130A/` is), per
+real, fetched `fossi-foundation/open-pdks` `sky130/Makefile.in`
+evidence (`MAGICTOP = libs.tech/magic`: the directory is flat, but the
+staged file keeps the PDK's own name, e.g. `sky130A.tech` -- so
+filenames here stay `openmempdk.tech`/`openmempdk.magicrc`/etc.
+unchanged, only the directory nesting moves). Found two real bugs a
+literal-substring grep for the old path could never catch, since
+neither file's affected line contains that substring at all: Netgen's
+`openmempdk_setup.tcl` computed its own repo root via a
+`file join $setup_dir .. .. ..` (three levels), which needed to become
+two after flattening (verified against real `realpath` arithmetic);
+`libs.tech/magic/README.md` had the same one-level-too-deep relative
+ADR link. `scripts/eda_tools.py`, `exporters.py`,
+`check_cell_coherence.py` (including its split-string-literal path
+form), `test_eda_tools.py`, all 6 `examples/*/run.sh`, and the
+`tutorial/sim/magic_view/*.tcl` view scripts were all updated to match;
+the three real source-file comments this touched
+(`cells/MEM1T1R/extracted/mem1t1r.tcl`, `cells/MEMXBAR/extracted/
+memxbar.tcl`, `cells/MEMSER/spice/memser.spice`) were fixed at the
+source and `libs.ref/openmempdk_pr/` regenerated to propagate, never
+hand-edited directly.
 
 `scripts/pdk_wizard/tests/` is a real, isolated, stdlib-only automated
 test suite (196 tests as of this writing, verified passing under a real

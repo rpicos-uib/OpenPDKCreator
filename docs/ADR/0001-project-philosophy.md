@@ -165,7 +165,7 @@ flow-integration work.
   ferroelectric), a follow-up ADR MUST define the technology plugin
   interface referenced in `claude.md` (the `technologies/` directory and its
   contract with `cells/`), since the current scaffold implements only a
-  single generic technology under `libs.tech/openmempdk/`.
+  single generic technology under `libs.tech/`.
 - A follow-up ADR should formalize the migration path (if any) from the
   current SKY130-style `libs.tech/` / `libs.ref/` layout to the
   `technologies/` / `primitives/` / `interfaces/` / `eda/` layout sketched as

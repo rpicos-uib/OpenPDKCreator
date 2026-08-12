@@ -12,7 +12,7 @@ from `cells/MEM/layout/mem.mag`?
 ## What it demonstrates
 
 1. **Layout -> extraction.** Same as workflow A:
-   `libs.tech/openmempdk/magic/openmempdk.tech`'s
+   `libs.tech/magic/openmempdk.tech`'s
    `device csubcircuit MEM M2 M1` rule extracts `cells/MEM/layout/mem.mag`
    into `X0 TE BE MEM`.
 2. **Schematic -> netlist.** `schematic/mem_test.sch` is a real xschem

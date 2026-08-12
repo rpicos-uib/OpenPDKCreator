@@ -29,6 +29,7 @@ sources conflict with an ADR, the ADR wins.
 | [0012](0012-by-element-as-device-lifecycle-and-file-linking-hub.md) | The By Element Tab Becomes the Device Lifecycle and File-Linking Hub: New/Remove Element, and a Generic Load-From-File Path for Every Freestanding View | Accepted |
 | [0013](0013-predefined-cells-and-lef-abstracts.md) | Predefined Cells: `lef/` Joins the View Set as a Real, Hand-Authored Black-Box Abstract, and the New Element Wizard Gains an Optional Bulk-Import Step | Accepted |
 | [0014](0014-open-pdks-format-packaging.md) | Packaging `libs.ref/`: Exporting the Wizard's Data as a Real, Installable open_pdks-Format PDK | Accepted |
+| [0015](0015-flatten-libs-tech.md) | Flattening `libs.tech/`: Dropping the Redundant `openmempdk/` Nesting to Match Real open_pdks | Accepted |
 
 ## Process
 

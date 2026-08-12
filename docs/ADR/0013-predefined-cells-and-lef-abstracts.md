@@ -31,7 +31,7 @@ through one guess-then-correct cycle in the same session:
    pin locations and a bounding box, no internal device geometry, used
    for place-and-route without full detail) -- not just an
    informally-sparse `layout/*.mag`. This repository has exactly one
-   LEF file today, `libs.tech/openmempdk/lef/openmempdk_tech.lef`,
+   LEF file today, `libs.tech/lef/openmempdk_tech.lef`,
    which is the *technology* LEF (routing-layer rules); there was no
    per-cell LEF abstract view at all before this ADR.
 2. Both halves matter: a bulk, whole-cell import action (multiple

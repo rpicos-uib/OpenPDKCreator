@@ -32,13 +32,16 @@ starting any item below, they are not duplicated here.
       (`i(vte)=-9.90099e-07`), confirming the packaged tree is
       electrically equivalent, not just structurally similar. See ADR
       0014's Future Work.
-- [ ] `libs.tech/openmempdk/`'s own flattening to a literal
-      `libs.tech/<tool>/` (matching real open_pdks exactly, instead of
-      today's `libs.tech/openmempdk/<tool>/`) would remove the need for
+- [x] ~~`libs.tech/openmempdk/<tool>/`'s own flattening to a literal
+      `libs.tech/<tool>/`, matching real open_pdks exactly~~ -- done:
+      [ADR 0015](docs/ADR/0015-flatten-libs-tech.md). Found two real
+      relative-path bugs along the way (netgen's `openmempdk_setup.tcl`
+      repo-root traversal, `libs.tech/magic/README.md`'s ADR link), both
+      invisible to a literal-substring grep and fixed. The extraction
+      rule's still-hardcoded bare `MEM` name is a separate, narrower gap
+      (filename/subckt-name mismatch, not a path depth one) --
       `examples/mem_packaged_layout_to_simulation/run.sh`'s bridge
-      subckt -- a separate, larger, breaking-path change (every
-      `examples/*/run.sh` absolute path would need updating), already
-      noted as out of scope in ADR 0014.
+      subckt still applies; see that ADR's Future Work.
 
 - [x] ~~Add a New/Remove Element sub-wizard and generic file-linking to
       the By Element tab~~ — done: `gui/new_element_wizard.py` asks
@@ -178,7 +181,7 @@ starting any item below, they are not duplicated here.
       techniques. Root cause narrowed to either the empty `connect`
       section or a missing `planeorder` (Magic warns about the latter
       on every run), not fully isolated. Fix
-      `libs.tech/openmempdk/magic/openmempdk.tech` first (using
+      `libs.tech/magic/openmempdk.tech` first (using
       SKY130's/IHP SG13G2's bundled tech files, both in the
       IIC-OSIC-TOOLS container, as a real-syntax reference), re-verify
       `MEM`'s and `MEM1T1R`'s existing passing examples still pass,
@@ -279,7 +282,7 @@ starting any item below, they are not duplicated here.
       run the real tool, don't just read the docs) after any future
       change to `models/`, `cells/*/spice`, `cells/*/veriloga`,
       `cells/*/symbol`, `cells/*/layout`, or
-      `libs.tech/openmempdk/{magic,netgen,klayout}/*`.
+      `libs.tech/{magic,netgen,klayout}/*`.
 
 ## Environment note
 

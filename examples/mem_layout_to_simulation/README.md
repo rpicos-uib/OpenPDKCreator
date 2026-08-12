@@ -15,7 +15,7 @@ actually agree with each other end to end, not just individually.
    earlier version of this file drew them side-by-side, touching but
    never overlapping -- found and fixed while building this example;
    see ADR 0008).
-2. **Extraction.** `libs.tech/openmempdk/magic/openmempdk.tech`'s
+2. **Extraction.** `libs.tech/magic/openmempdk.tech`'s
    `extract` section: `device csubcircuit MEM M2 M1` recognizes the
    M1/M2 overlap as a `MEM` instance (Magic's `csubcircuit` class:
    capacitor-style two-plate topology, but named-subcircuit SPICE

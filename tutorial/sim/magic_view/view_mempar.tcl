@@ -1,4 +1,4 @@
-tech load /foss/designs/openmempdk/libs.tech/openmempdk/magic/openmempdk.tech -override
+tech load /foss/designs/openmempdk/libs.tech/magic/openmempdk.tech -override
 load mempar
 select top cell
 view

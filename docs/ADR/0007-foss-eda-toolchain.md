@@ -45,7 +45,7 @@ file:
 | Analog/SPICE simulation | ngspice (primary), Xyce (optional, for large/parallel decks) | `cells/<device>/spice/*.spice`, `models/` |
 | Verilog-A compact models | OpenVAF (compiles `.va` to OSDI, loaded by ngspice >= 39 or Xyce) | `cells/<device>/veriloga/*.va` |
 | Layout editing + interactive extraction | Magic | `cells/<device>/layout/*`, consumes `pex/rules.tcl` |
-| DRC, GDS viewing/merging | KLayout | consumes `drc/rules.lydrc`, `libs.tech/openmempdk/klayout/*` |
+| DRC, GDS viewing/merging | KLayout | consumes `drc/rules.lydrc`, `libs.tech/klayout/*` |
 | LVS (layout vs. schematic) | Netgen | consumes `lvs/setup.tcl`, `lvs/device_map.txt`, a device's `extracted` view |
 | Digital simulation | Icarus Verilog (quick iteration), Verilator (faster/more rigorous) | `cells/<device>/verilog/*.v` |
 | Digital synthesis | Yosys | none of `cells/<device>/verilog/*.v` today -- all six primitives are macro/bitcell views, never Yosys targets (see [[0010-no-primitive-is-a-yosys-synthesis-target]]); reserved for future peripheral logic that will instantiate them as blackbox macros |

@@ -15,7 +15,7 @@ match `MEMXBAR`'s real port list.
    mem.mag` twice, tying both instances' `TE` (`M2`) pins to a shared
    `BL_BUS` and both `BE` (`M1`) pins to a shared `WL_BUS`. No
    `device` rule for `MEMXBAR` exists in
-   `libs.tech/openmempdk/magic/openmempdk.tech`. Extracting it
+   `libs.tech/magic/openmempdk.tech`. Extracting it
    produces:
    ```
    .subckt mem TE BE
@@ -63,7 +63,7 @@ This is a small, two-instance demonstration, **not** a real
   hand-authored) layout -- see
   `cells/MEMXBAR/extracted/memxbar.tcl`'s header comment and
   [ADR 0011](../../docs/ADR/0011-hierarchical-device-extraction.md)'s
-  Future Work. `libs.tech/openmempdk/klayout/pymacros/
+  Future Work. `libs.tech/klayout/pymacros/
   openmempdk_pcells.py`'s `create_crossbar()` generates comparable
   *GDS geometry only* (KLayout, not Magic) with no connectivity data at
   all -- it is not a shortcut for this, and a real Magic array

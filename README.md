@@ -45,7 +45,7 @@ The canonical layer numbering is documented in `docs/layer-definitions.md` and i
 1. Start with `docs/repository-structure.md`.
 2. Review `docs/device-philosophy.md` and `docs/foundry-information-requirements.md`.
 3. Review `docs/model-integration.md` for the boundary between physical and simulation collateral.
-4. Inspect `libs.tech/openmempdk/` for technology-tool entry points.
+4. Inspect `libs.tech/` for technology-tool entry points.
 5. Explore `cells/` and `examples/` for primitive usage patterns.
 6. Run `python3 wizard.py` for the PDK Wizard GUI: layers, design rules,
    extraction (PEX) parameters, device recognition, device-to-model

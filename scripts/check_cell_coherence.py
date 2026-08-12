@@ -409,7 +409,7 @@ def check_magic_load(device: str) -> list[Finding]:
     mag_path = CELLS_DIR / device / "layout" / f"{tag}.mag"
     if not mag_path.exists():
         return [Finding(device, "skip", "no layout/*.mag to extract")]
-    tech_path = REPO_ROOT / "libs.tech" / "openmempdk" / "magic" / "openmempdk.tech"
+    tech_path = REPO_ROOT / "libs.tech" / "magic" / "openmempdk.tech"
     mem_mag = CELLS_DIR / "MEM" / "layout" / "mem.mag"
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -466,7 +466,7 @@ def check_lef_load(device: str) -> list[Finding]:
     lef_path = CELLS_DIR / device / "lef" / f"{tag}.lef"
     if not lef_path.exists():
         return [Finding(device, "skip", "no lef/*.lef to read")]
-    tech_path = REPO_ROOT / "libs.tech" / "openmempdk" / "magic" / "openmempdk.tech"
+    tech_path = REPO_ROOT / "libs.tech" / "magic" / "openmempdk.tech"
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
@@ -522,7 +522,7 @@ def check_packaged_magic_load(device: str) -> list[Finding]:
     mag_path = mag_dir / f"{packaged_name}.mag"
     if not mag_path.exists():
         return [Finding(device, "skip", "no packaged mag/*.mag -- run scripts/export_open_pdks.py first")]
-    tech_path = REPO_ROOT / "libs.tech" / "openmempdk" / "magic" / "openmempdk.tech"
+    tech_path = REPO_ROOT / "libs.tech" / "magic" / "openmempdk.tech"
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
@@ -640,7 +640,7 @@ def check_packaged_lef_load(device: str) -> list[Finding]:
     lef_path = LIBS_REF_DIR / "lef" / f"{packaged_name}.lef"
     if not lef_path.exists():
         return [Finding(device, "skip", "no packaged lef/*.lef -- run scripts/export_open_pdks.py first")]
-    tech_path = REPO_ROOT / "libs.tech" / "openmempdk" / "magic" / "openmempdk.tech"
+    tech_path = REPO_ROOT / "libs.tech" / "magic" / "openmempdk.tech"
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)

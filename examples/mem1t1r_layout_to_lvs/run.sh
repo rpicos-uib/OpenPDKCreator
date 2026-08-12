@@ -35,7 +35,7 @@ echo "== 1. Extracting cells/MEM1T1R/layout/mem1t1r.mag (which instantiates cell
 cp "$REPO_ROOT/cells/MEM1T1R/layout/mem1t1r.mag" "$WORK/"
 cp "$REPO_ROOT/cells/MEM/layout/mem.mag" "$WORK/"
 cat > "$WORK/extract.tcl" <<EOF
-set rc [catch {tech load $REPO_ROOT/libs.tech/openmempdk/magic/openmempdk.tech -override} err]
+set rc [catch {tech load $REPO_ROOT/libs.tech/magic/openmempdk.tech -override} err]
 if {\$rc} { puts "tech load failed: \$err"; quit -noprompt }
 load mem1t1r
 extract all

@@ -156,7 +156,7 @@ class LaunchResolutionTests(unittest.TestCase):
         # Real, verified invocation (every examples/*/run.sh, ADR 0008) --
         # not `tech load openmempdk` by bare name.
         self.assertIn(
-            f"tech load {eda_tools.REPO_ROOT}/libs.tech/openmempdk/magic/openmempdk.tech -override",
+            f"tech load {eda_tools.REPO_ROOT}/libs.tech/magic/openmempdk.tech -override",
             content,
         )
 
@@ -167,7 +167,7 @@ class LaunchResolutionTests(unittest.TestCase):
             argv,
             [
                 "/usr/bin/klayout", "-l",
-                f"{eda_tools.REPO_ROOT}/libs.tech/openmempdk/klayout/openmempdk.lyp",
+                f"{eda_tools.REPO_ROOT}/libs.tech/klayout/openmempdk.lyp",
             ],
         )
         self.assertEqual(cwd, eda_tools.REPO_ROOT)

@@ -229,10 +229,10 @@ TOOL_REGISTRY: tuple[Tool, ...] = (
             # which depends on Magic's own tech search path being set up to find
             # it and isn't exercised anywhere else in this repository.
             startup_script=(
-                "tech load {repo_root}/libs.tech/openmempdk/magic/openmempdk.tech -override\n"
+                "tech load {repo_root}/libs.tech/magic/openmempdk.tech -override\n"
             ),
             note="Launches with this repository's real technology "
-                 "(libs.tech/openmempdk/magic/openmempdk.tech) already loaded via a "
+                 "(libs.tech/magic/openmempdk.tech) already loaded via a "
                  "generated startup script -- 'tech load ... -override', the same "
                  "invocation every example workflow in this repository uses. From the "
                  "repository root, 'cd cells/<device>/layout' then 'load <device>' "
@@ -242,7 +242,7 @@ TOOL_REGISTRY: tuple[Tool, ...] = (
     Tool(
         id="klayout", name="KLayout", category="drc",
         purpose="DRC (drc/rules.drc), GDS viewing/merging, layer-properties editing.",
-        view="drc/rules.drc, libs.tech/openmempdk/klayout/*", required=True,
+        view="drc/rules.drc, libs.tech/klayout/*", required=True,
         check_commands=("klayout",), version_flags=("-v", "--version"),
         install=InstallGuidance(
             package_manager={"macos": "brew install klayout"},
@@ -252,10 +252,10 @@ TOOL_REGISTRY: tuple[Tool, ...] = (
             docs_url="https://www.klayout.de/build.html",
         ),
         launch=LaunchGuidance(
-            argv=("-l", "{repo_root}/libs.tech/openmempdk/klayout/openmempdk.lyp"),
+            argv=("-l", "{repo_root}/libs.tech/klayout/openmempdk.lyp"),
             cwd=".",
             note="Launches with this repository's real layer-properties file "
-                 "(libs.tech/openmempdk/klayout/openmempdk.lyp) already loaded, via "
+                 "(libs.tech/klayout/openmempdk.lyp) already loaded, via "
                  "KLayout's real '-l <lyp file>' flag ('Use layer properties file').",
         ),
     ),

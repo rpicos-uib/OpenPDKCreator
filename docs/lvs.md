@@ -33,7 +33,7 @@ device-specific in a way no schema can generalize (see
 - `lvs/setup.tcl` contains the generated device-metadata scaffold (ports, descriptions).
 - `lvs/device_map.txt` records the conceptual stack-to-device mapping in a compact form.
 - `cells/<device>/extracted/<device>.tcl` (e.g. `cells/MEM/extracted/mem.tcl`) contains that device's real, hand-authored extraction procedure.
-- `libs.tech/openmempdk/netgen/openmempdk_setup.tcl` is the tool-facing technology entry point.
+- `libs.tech/netgen/openmempdk_setup.tcl` is the tool-facing technology entry point.
 
 ## Selector-aware devices
 

@@ -18,8 +18,8 @@ from .models import FILL_MARKER, DesignRule, Device, ExtractionParameter, Projec
 from .project_io import REPO_ROOT
 from .schema import CHECK_TYPES, PARAMETER_TYPES
 
-LYP_PATH = REPO_ROOT / "libs.tech/openmempdk/klayout/openmempdk.lyp"
-LAYER_MAP_PATH = REPO_ROOT / "libs.tech/openmempdk/klayout/openmempdk_layers.map"
+LYP_PATH = REPO_ROOT / "libs.tech/klayout/openmempdk.lyp"
+LAYER_MAP_PATH = REPO_ROOT / "libs.tech/klayout/openmempdk_layers.map"
 FOUNDRY_LAYER_MAP_CSV = REPO_ROOT / "docs/foundry_handoff_template/layer_map.csv"
 FOUNDRY_DESIGN_RULES_CSV = REPO_ROOT / "docs/foundry_handoff_template/design_rules.csv"
 DRC_DECK_PATH = REPO_ROOT / "drc/rules.drc"

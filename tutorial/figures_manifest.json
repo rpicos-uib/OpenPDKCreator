@@ -17,7 +17,7 @@
   },
   {
     "file": "05_layers_full_stack.png",
-    "caption": "All six layers of the virtual memristive process defined: \\texttt{M1}, \\texttt{MEMOX}, \\texttt{M2}, \\texttt{MEMVIA}, \\texttt{PIN}, \\texttt{TEXT} -- the same stack \\texttt{libs.tech/openmempdk/} already implements for Magic/KLayout."
+    "caption": "All six layers of the virtual memristive process defined: \\texttt{M1}, \\texttt{MEMOX}, \\texttt{M2}, \\texttt{MEMVIA}, \\texttt{PIN}, \\texttt{TEXT} -- the same stack \\texttt{libs.tech/} already implements for Magic/KLayout."
   },
   {
     "file": "06_design_rules_empty.png",

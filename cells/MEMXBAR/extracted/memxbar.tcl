@@ -18,7 +18,7 @@
 # per-row/column bus segmentation is real future work, likely wanting
 # a generated (Tcl-scripted) layout rather than hand-authored
 # geometry -- see ADR 0011's Future Work and
-# libs.tech/openmempdk/klayout/pymacros/openmempdk_pcells.py's
+# libs.tech/klayout/pymacros/openmempdk_pcells.py's
 # `create_crossbar()`, a KLayout *GDS-geometry-only* generator for the
 # same Rows/Columns/pitch parameters that does not (and is documented
 # not to) produce any connectivity data -- a real Magic array generator

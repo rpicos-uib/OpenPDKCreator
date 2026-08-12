@@ -318,7 +318,7 @@ WL_BUS BL_BUS` -- each matching that device's `.subckt`'s positional
 port order from finding 3, confirmed against xschem output directly,
 not just re-derived from the docs).
 
-**5. `libs.tech/openmempdk/magic/openmempdk.tech` did not load in a
+**5. `libs.tech/magic/openmempdk.tech` did not load in a
 real Magic build at all -- far deeper than the original guess -- now
 fully resolved, with a working extraction rule verified end to end.**
 The original guess (an earlier pass, no Magic available) was that just
@@ -402,7 +402,7 @@ is still checked independently by `drc/rules.drc`'s `MEM.STACK.OV.1`.
 
 Verified with a real, complete `extract all` + `ext2spice` run against
 the real (now-fixed) `cells/MEM/layout/mem.mag` and the real (now-fixed)
-`libs.tech/openmempdk/magic/openmempdk.tech`: produces exactly
+`libs.tech/magic/openmempdk.tech`: produces exactly
 `X0 TE BE MEM`, which then simulates correctly (`i(vte) = -1.98020e-06`
 at the `tt` corner, matching the independently-computed expected value)
 when combined with `models/tt/mem.spice`, `models/mem.spice`, and
@@ -422,7 +422,7 @@ the extracted netlist carries no parasitic annotation. See Future Work.
 **6. `lvs/setup.tcl` -- confirmed, with a real Netgen build, to call
 none of Netgen's real LVS API, but verified sufficient as-is for a
 real LVS pass on this primitive.** `source`ing `lvs/setup.tcl`
-(directly, and via `libs.tech/openmempdk/netgen/openmempdk_setup.tcl`)
+(directly, and via `libs.tech/netgen/openmempdk_setup.tcl`)
 succeeds with a real Netgen 1.5.323 build -- it is syntactically valid
 Tcl -- but Netgen's real LVS API commands (`lvs`, `equate`, `permute`,
 `property`, confirmed present in this build via `info commands`) are
@@ -453,7 +453,7 @@ layout-to-schematic-to-LVS-to-simulation path is now
 `examples/mem_layout_schematic_lvs/`.
 
 **7. A dead, unreferenced extraction file predating ADR-0006 -- now
-removed.** `libs.tech/openmempdk/extract/openmempdk_extract.tcl`
+removed.** `libs.tech/extract/openmempdk_extract.tcl`
 (a namespace stub with no real extraction logic) was not `source`d by
 `openmempdk.magicrc`, `openmempdk.tech`, `lvs/setup.tcl`,
 `pex/rules.tcl`, or any device's real `extracted` view -- confirmed by
@@ -466,8 +466,8 @@ file, meaning it predates that decision and was simply never cleaned
 up afterward. Unlike findings 5/6, this one is unambiguous and needed
 no tool build to verify -- a fully dead file with zero readers is
 either dead or it isn't, and grep settles it. **Fixed**: removed
-`libs.tech/openmempdk/extract/` entirely and updated
-`libs.tech/openmempdk/README.md`'s subdirectory list to point at the
+`libs.tech/extract/` entirely and updated
+`libs.tech/README.md`'s subdirectory list to point at the
 real location instead.
 
 **8. `drc/rules.lydrc` used the wrong file extension entirely -- now
@@ -516,9 +516,9 @@ What checks out cleanly, so scope stays honest: GDS layer/datatype
 numbers agree end to end (`rules_db/layers.yaml` ->
 `openmempdk_layers.map` -> `drc/rules.drc`); `drc/rules.drc`'s actual
 rule content uses real, working KLayout DRC Ruby DSL (verified, finding
-8); `libs.tech/openmempdk/klayout/pymacros/openmempdk_pcells.py` uses
+8); `libs.tech/klayout/pymacros/openmempdk_pcells.py` uses
 real `klayout.db` Python API calls with layer numbers matching
-`rules_db/layers.yaml`; `libs.tech/openmempdk/klayout/openmempdk.lyt`
+`rules_db/layers.yaml`; `libs.tech/klayout/openmempdk.lyt`
 and `.lyp` both load cleanly in a real KLayout build; Verilog/Liberty
 pin names and directions agree with each other for all six devices;
 `.va` files compile cleanly with a real OpenVAF build (finding 2);
@@ -619,12 +619,12 @@ fix (finding 3): `cells/{MEM,MEMANTI,MEMPAR,MEMSER}/symbol/*.sym`,
 fix (finding 4, on top of finding 3's changes): `symbol_format.py`
 (pin model rewritten), all six `cells/<device>/symbol/*.sym` files
 regenerated, `scripts/pdk_wizard/tests/test_symbol_format.py` rewritten.
-Rewritten (finding 5): `libs.tech/openmempdk/magic/openmempdk.tech`
+Rewritten (finding 5): `libs.tech/magic/openmempdk.tech`
 (plane model, sections, extract rule); `cells/MEM/layout/mem.mag`
 (genuine M1/MEMOX/M2 overlap); all 11 `cells/*/layout/*.mag` and
 `examples/*/layout/*.mag` files (`<< labels >>` section header).
-Removed (finding 7): `libs.tech/openmempdk/extract/`; modified
-`libs.tech/openmempdk/README.md` accordingly. Renamed (finding 8):
+Removed (finding 7): `libs.tech/extract/`; modified
+`libs.tech/README.md` accordingly. Renamed (finding 8):
 `drc/rules.lydrc` -> `drc/rules.drc`; modified every non-ADR reference
 to the old path (`scripts/pdk_wizard/exporters.py`, `scripts/eda_tools.py`,
 `scripts/check_placeholders.py`, `scripts/pdk_wizard/gui/app.py`, and
@@ -690,7 +690,7 @@ does not have.
 - Extend finding 5's Magic fix (genuine layer overlap, `<< labels >>`)
   to `MEMANTI`/`MEM1T1R`/`MEMXBAR`'s `cells/*/layout/*.mag` files, which
   still use the old side-by-side-not-overlapping geometry `mem.mag` had
-  before this pass; then extend `libs.tech/openmempdk/magic/openmempdk.tech`'s
+  before this pass; then extend `libs.tech/magic/openmempdk.tech`'s
   `extract` section with a `device csubcircuit` (or equivalent) rule for
   each, following the exact `M2 M1` (or that device's terminal
   equivalent) pattern verified for `MEM`.
@@ -732,7 +732,7 @@ does not have.
   actually run the real tool rather than trust the docs) after any
   future change to `models/`, `cells/*/spice`, `cells/*/veriloga`,
   `cells/*/symbol`, `cells/*/layout`, or the
-  `libs.tech/openmempdk/{magic,netgen,klayout}/*` files -- it is what
+  `libs.tech/{magic,netgen,klayout}/*` files -- it is what
   caught all nine findings in this ADR, and at least six of them
   (findings 2, 4, 5's four internal bugs) would not have been found by
   static reading alone, no matter how careful.

@@ -5,7 +5,7 @@ ngspice-36.0 on Linux.
 
 ## Step 1: extraction
 
-`magic -dnull -noconsole` loading `libs.tech/openmempdk/magic/openmempdk.tech`
+`magic -dnull -noconsole` loading `libs.tech/magic/openmempdk.tech`
 and `cells/MEM/layout/mem.mag`, then `extract all` + `ext2spice`,
 produces:
 

@@ -32,7 +32,7 @@ fi
 cp "$LIBS_REF/mag/openmempdk_pr__mem.mag" "$WORK/"
 
 cat > "$WORK/extract.tcl" <<EOF
-set rc [catch {tech load $REPO_ROOT/libs.tech/openmempdk/magic/openmempdk.tech -override} err]
+set rc [catch {tech load $REPO_ROOT/libs.tech/magic/openmempdk.tech -override} err]
 if {\$rc} { puts "tech load failed: \$err"; quit -noprompt }
 load openmempdk_pr__mem
 select top cell
@@ -57,7 +57,7 @@ cat > "$WORK/sim.spice" <<EOF
 .include "$LIBS_REF/spice/openmempdk_pr__mem__model.spice"
 .include "$LIBS_REF/spice/openmempdk_pr__mem.spice"
 
-* Real, necessary bridge: libs.tech/openmempdk/magic/openmempdk.tech's
+* Real, necessary bridge: libs.tech/magic/openmempdk.tech's
 * "device csubcircuit MEM M2 M1" extraction rule hardcodes the bare
 * device-class name "MEM" regardless of which cell is extracted (ADR
 * 0014 kept libs.tech/ out of scope for renaming) -- so the extracted
