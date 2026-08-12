@@ -30,6 +30,8 @@ from pathlib import Path
 from tkinter import ttk
 from unittest import mock
 
+import eda_tools
+
 from .. import exporters, project_io
 from ..gui import app as app_module
 from ..gui import (
@@ -366,12 +368,26 @@ class ToolsViewSafetyTests(unittest.TestCase):
                 self.assertEqual(str(tools_tab.install_button["state"]), "disabled")
 
     def test_install_button_enabled_for_a_tool_with_a_user_local_command(self):
+        # The button's enabled state depends on real detection
+        # (`not status.found`), which is only true on hosts that don't
+        # already have openlane on PATH -- the IIC-OSIC-TOOLS container
+        # bundles it, so on that host `found` is real-True and the test's
+        # premise ("a tool with a user-local command" meaning "not
+        # installed yet") no longer holds. Force `found=False` for
+        # openlane's real Tool definition so this test exercises
+        # tools_view's own found-vs-user_local button-state mapping in
+        # isolation, independent of whatever happens to be on this
+        # particular host's PATH.
+        openlane_tool = next(t for t in eda_tools.TOOL_REGISTRY if t.id == "openlane")
+        forced_status = eda_tools.ToolStatus(tool=openlane_tool, found=False, path=None, version=None)
         with tempfile.TemporaryDirectory() as tmp:
             with _isolated_wizard_app(Path(tmp)) as (wizard, root):
                 tools_tab = wizard.views["Toolchain"]
-                tools_tab.select_tool("openlane")
-                root.update()
-                self.assertEqual(str(tools_tab.install_button["state"]), "normal")
+                with mock.patch.object(eda_tools, "check_all", return_value=[forced_status]):
+                    tools_tab.refresh()
+                    tools_tab.select_tool("openlane")
+                    root.update()
+                    self.assertEqual(str(tools_tab.install_button["state"]), "normal")
 
     def test_confirming_runs_exactly_the_displayed_command(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -499,8 +515,20 @@ class NewElementWizardIntegrationTests(unittest.TestCase):
                 # this runs regardless of the assertion outcome (this
                 # exact failure mode is what caught it: an earlier,
                 # differently-broken version of this test left the grab
-                # dangling and hung the whole suite).
-                self.addCleanup(lambda: wiz.winfo_exists() and wiz.destroy())
+                # dangling and hung the whole suite). By the time this
+                # runs, _isolated_wizard_app's own `finally: root.destroy()`
+                # has usually already torn down the whole interpreter (its
+                # `with` block exits before addCleanup callables run), which
+                # makes winfo_exists() itself raise TclError rather than
+                # return False -- swallow that, it just means there's
+                # nothing left to clean up.
+                def _destroy_if_still_open():
+                    try:
+                        if wiz.winfo_exists():
+                            wiz.destroy()
+                    except tk.TclError:
+                        pass
+                self.addCleanup(_destroy_if_still_open)
 
                 wiz._choose_type("native")
                 wiz.device_id_var.set("MEM")  # already exists in _sample_project
