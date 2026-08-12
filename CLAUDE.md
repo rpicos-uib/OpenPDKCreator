@@ -470,7 +470,7 @@ the real toolchain end to end). See ADR 0008 for the full findings and
 Future Work.
 
 `scripts/pdk_wizard/tests/` is a real, isolated, stdlib-only automated
-test suite (185 tests as of this writing, verified passing under a real
+test suite (187 tests as of this writing, verified passing under a real
 Tk/Xvnc display inside the IIC-OSIC-TOOLS container): `python3 -m unittest
 discover -s scripts/pdk_wizard/tests -t scripts -v` from the repository
 root. See `scripts/pdk_wizard/tests/README.md` for what's covered

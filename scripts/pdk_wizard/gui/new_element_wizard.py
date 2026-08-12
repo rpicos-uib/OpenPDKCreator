@@ -125,18 +125,36 @@ class NewElementWizard(tk.Toplevel):
         self.label_var = add_entry("Label")
 
         if self.extraction_type == "native":
-            layer_names = [layer.name for layer in self.app.project.layers]
-            ttk.Label(self.body, text="Stack layers (comma-separated)").grid(
-                row=row, column=0, sticky="w", pady=3
+            ordered_layers = self.app.project.sorted_layers()
+            ttk.Label(self.body, text="Stack layers (Ctrl+click to select multiple)").grid(
+                row=row, column=0, columnspan=2, sticky="w", pady=(3, 0)
             )
-            self.stack_var = tk.StringVar()
-            ttk.Entry(self.body, textvariable=self.stack_var).grid(row=row, column=1, sticky="ew", pady=3)
             row += 1
-            ttk.Label(
-                self.body, text=f"Known layers: {', '.join(layer_names) or '(none yet)'}",
-                foreground="#666666", wraplength=320, justify="left",
-            ).grid(row=row, column=0, columnspan=2, sticky="w")
+            listbox_row = ttk.Frame(self.body)
+            listbox_row.grid(row=row, column=0, columnspan=2, sticky="ew", pady=(2, 3))
+            # EXTENDED (not MULTIPLE) is what gives Ctrl+click/Shift+click
+            # additive selection in Tk -- MULTIPLE toggles one item per
+            # click with no range support.
+            self.stack_listbox = tk.Listbox(
+                listbox_row, selectmode=tk.EXTENDED, exportselection=False,
+                height=min(len(ordered_layers), 6) or 1,
+            )
+            for layer in ordered_layers:
+                self.stack_listbox.insert(tk.END, layer.name)
+            self.stack_listbox.pack(side="left", fill="x", expand=True)
+            stack_scroll = ttk.Scrollbar(
+                listbox_row, orient="vertical", command=self.stack_listbox.yview
+            )
+            self.stack_listbox.configure(yscrollcommand=stack_scroll.set)
+            stack_scroll.pack(side="left", fill="y")
             row += 1
+            if not ordered_layers:
+                ttk.Label(
+                    self.body,
+                    text="(no layers defined yet -- add some on the Layers tab first)",
+                    foreground="#666666",
+                ).grid(row=row, column=0, columnspan=2, sticky="w")
+                row += 1
 
             ttk.Label(self.body, text="Terminals (role=layer, comma-separated)").grid(
                 row=row, column=0, sticky="w", pady=3
@@ -188,7 +206,13 @@ class NewElementWizard(tk.Toplevel):
         device = Device(device_id=device_id, label=self.label_var.get().strip() or device_id)
         device.extraction_type = self.extraction_type
         if self.extraction_type == "native":
-            device.stack_layers = [s.strip() for s in self.stack_var.get().split(",") if s.strip()]
+            # curselection() indices come back in ascending order, and the
+            # listbox was populated in sorted_layers() order, so this is
+            # always the real bottom-to-top stack order regardless of the
+            # order the user clicked in.
+            device.stack_layers = [
+                self.stack_listbox.get(i) for i in self.stack_listbox.curselection()
+            ]
             terminals: dict[str, str] = {}
             for entry in self.terminals_var.get().split(","):
                 if "=" in entry:

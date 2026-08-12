@@ -96,6 +96,14 @@ def find_toplevel(cls) -> tk.Toplevel:
     raise AssertionError(f"no open {cls.__name__} found")
 
 
+def select_layers(listbox: tk.Listbox, names) -> None:
+    """Ctrl+click-equivalent: select every row whose text is in *names*."""
+    listbox.selection_clear(0, tk.END)
+    for i in range(listbox.size()):
+        if listbox.get(i) in names:
+            listbox.selection_set(i)
+
+
 def load_file(dest_path: Path, source_path: Path, filetypes=(("All files", "*"),)) -> bool:
     with mock.patch(
         "tkinter.filedialog.askopenfilename", return_value=str(source_path)
@@ -220,7 +228,7 @@ shot("New Element", "new_element_step2_empty",
 
 wiz.device_id_var.set("MEM")
 wiz.label_var.set("Generic two-terminal memristor")
-wiz.stack_var.set("M1, MEMOX, M2")
+select_layers(wiz.stack_listbox, ("M1", "MEMOX", "M2"))
 wiz.terminals_var.set("TE=M2, BE=M1")
 shot("New Element", "new_element_step2_filled",
      "Step 2 filled in for \\texttt{MEM}: the real M1/MEMOX/M2 stack and "

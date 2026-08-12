@@ -410,6 +410,17 @@ class ToolsViewSafetyTests(unittest.TestCase):
                 threading_mock.Thread.return_value.start.assert_called_once()
 
 
+def _select_layers(listbox, names):
+    """Select every row in *listbox* whose text is in *names* -- the
+    Ctrl+click-equivalent for driving the New Element wizard's stack
+    layers Listbox (EXTENDED selectmode) without real mouse events."""
+
+    listbox.selection_clear(0, tk.END)
+    for i in range(listbox.size()):
+        if listbox.get(i) in names:
+            listbox.selection_set(i)
+
+
 class NewElementWizardIntegrationTests(unittest.TestCase):
     """The By Element tab's New button, end to end through the real
     ElementView + NewElementWizard, isolated the same way every other
@@ -425,7 +436,7 @@ class NewElementWizardIntegrationTests(unittest.TestCase):
                 wiz = self._find_toplevel(root, new_element_wizard.NewElementWizard)
                 wiz._choose_type("native")
                 wiz.device_id_var.set("NEWDEV")
-                wiz.stack_var.set("M1, MEMOX")
+                _select_layers(wiz.stack_listbox, ("M1", "MEMOX"))
                 wiz.terminals_var.set("TE=MEMOX, BE=M1")
                 wiz._create()
                 root.update()
@@ -434,6 +445,7 @@ class NewElementWizardIntegrationTests(unittest.TestCase):
                 new_device = wizard.project.device_by_id("NEWDEV")
                 self.assertIsNotNone(new_device)
                 self.assertEqual(new_device.extraction_type, "native")
+                self.assertEqual(new_device.stack_layers, ["M1", "MEMOX"])
                 self.assertEqual(new_device.terminals, {"TE": "MEMOX", "BE": "M1"})
                 # scaffolded, including the native-only extracted/ view
                 # and the lef/ black-box-abstract view (ADR 0013)
@@ -447,6 +459,39 @@ class NewElementWizardIntegrationTests(unittest.TestCase):
                 wiz._finish()
                 root.update()
                 self.assertEqual(element_tab.current_device_id, "NEWDEV")
+
+    def test_stack_layer_listbox_is_populated_in_real_stack_order(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, root):
+                element_tab = wizard.views["By Element"]
+                element_tab._new_element()
+                wiz = self._find_toplevel(root, new_element_wizard.NewElementWizard)
+                wiz._choose_type("native")
+
+                self.assertEqual(list(wiz.stack_listbox.get(0, tk.END)), ["M1", "MEMOX"])
+
+    def test_stack_layer_selection_order_follows_stack_not_click_order(self):
+        # Selecting MEMOX before M1 (as a real Ctrl+click user might) must
+        # still produce stack_layers in real bottom-to-top stack order,
+        # since curselection() always returns ascending listbox indices
+        # and the listbox itself is populated via sorted_layers().
+        with tempfile.TemporaryDirectory() as tmp:
+            with _isolated_wizard_app(Path(tmp)) as (wizard, root):
+                element_tab = wizard.views["By Element"]
+                element_tab._new_element()
+                wiz = self._find_toplevel(root, new_element_wizard.NewElementWizard)
+                wiz._choose_type("native")
+                wiz.device_id_var.set("ORDERDEV")
+                wiz.stack_listbox.selection_set(1)  # MEMOX first
+                wiz.stack_listbox.selection_set(0)  # then M1
+                wiz.terminals_var.set("TE=MEMOX, BE=M1")
+                wiz._create()
+                root.update()
+
+                new_device = wizard.project.device_by_id("ORDERDEV")
+                self.assertEqual(new_device.stack_layers, ["M1", "MEMOX"])
+                wiz._finish()
+                root.update()
 
     def test_new_hierarchical_element_gets_no_extracted_view(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -482,7 +527,7 @@ class NewElementWizardIntegrationTests(unittest.TestCase):
                 wiz = self._find_toplevel(root, new_element_wizard.NewElementWizard)
                 wiz._choose_type("native")
                 wiz.device_id_var.set("PREDEV")
-                wiz.stack_var.set("M1, MEMOX")
+                _select_layers(wiz.stack_listbox, ("M1", "MEMOX"))
                 wiz.terminals_var.set("TE=MEMOX, BE=M1")
                 wiz._create()
                 root.update()
