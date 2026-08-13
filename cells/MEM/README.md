@@ -1,6 +1,6 @@
 # MEM
 
-`MEM` is the canonical two-terminal memristor primitive in OpenMemPDK.
+`MEM` is the canonical two-terminal memristor primitive in `openmempdk`.
 
 ## Ports
 

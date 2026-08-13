@@ -35,7 +35,7 @@ calls into rather than logic embedded only in the GUI.
 
 # Decision
 
-**Toolchain.** OpenMemPDK's reference FOSS toolchain, one tool per
+**Toolchain.** OpenPDKCreator's reference FOSS toolchain, one tool per
 concern, each tied to a specific cell view or `rules_db/`-generated
 file:
 
@@ -60,7 +60,7 @@ No commercial tool is part of the reference chain, per
 [[0001-project-philosophy]]'s FOSS-only stance. Magic, KLayout, and
 Netgen were chosen over alternatives (see Alternatives Considered)
 because they are the toolchain every major open PDK (SkyWater
-SKY130, GF180MCU, IHP SG13G2) already standardizes on, so OpenMemPDK's
+SKY130, GF180MCU, IHP SG13G2) already standardizes on, so `openmempdk`'s
 `rules_db/`-generated formats (`drc/rules.lydrc` is already KLayout DRC
 Ruby syntax; `pex/rules.tcl` and `lvs/setup.tcl` are already Magic- and
 Netgen-flavored Tcl) require no format change to become real, working
@@ -169,7 +169,7 @@ and are what the checker inspects), but kept as the recommended fast
 path in `docs/eda-toolchain.md` for a contributor who would rather not
 manage nine tools' versions individually -- it already bundles this
 exact tool list for SKY130/GF180/IHP130 and needs no modification to
-also work against OpenMemPDK's own `rules_db/`-generated files.
+also work against `openmempdk`'s own `rules_db/`-generated files.
 
 # Consequences
 
@@ -201,7 +201,7 @@ the Docker fast path exists specifically to blunt that cost.
 # Future Work
 
 - No end-to-end run of any of the three workflows against a real
-  OpenMemPDK primitive exists yet (e.g. actually extracting `MEM` in
+  `openmempdk` primitive exists yet (e.g. actually extracting `MEM` in
   Magic and comparing against its schematic in Netgen). Doing that run
   and fixing whatever `pex/rules.tcl`/`lvs/setup.tcl` syntax gaps it
   surfaces is the natural next step once the placeholder rule values

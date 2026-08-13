@@ -1,6 +1,6 @@
 # Example projects
 
-This directory contains example designs that exercise the OpenMemPDK primitives at increasing architectural scale.
+This directory contains example designs that exercise `openmempdk`'s primitives at increasing architectural scale.
 
 Each example includes:
 

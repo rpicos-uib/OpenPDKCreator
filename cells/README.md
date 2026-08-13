@@ -1,6 +1,6 @@
 # Primitive cells
 
-This directory contains the primitive device libraries that form the basis of OpenMemPDK.
+This directory contains the primitive device libraries that form the basis of `openmempdk`.
 
 Every primitive uses the same view organization:
 

@@ -1,7 +1,7 @@
 # PDK Wizard
 
-A Tkinter GUI for authoring OpenMemPDK's rule database
-(`rules_db/`). See [ADR 0002](../../docs/ADR/0002-rule-database-and-pdk-wizard.md),
+A Tkinter GUI, part of OpenPDKCreator, for authoring a PDK's rule
+database (`rules_db/` -- today, `openmempdk`'s own). See [ADR 0002](../../docs/ADR/0002-rule-database-and-pdk-wizard.md),
 [ADR 0003](../../docs/ADR/0003-device-recognition-rules.md),
 [ADR 0004](../../docs/ADR/0004-compact-model-parameter-linkage.md),
 [ADR 0005](../../docs/ADR/0005-lvs-extraction-procedures-are-hand-authored.md),
@@ -155,7 +155,7 @@ step) stays available on the By Element tab's own cards afterward.
   [ADR 0004](../../docs/ADR/0004-compact-model-parameter-linkage.md) for
   why the model (equations) and its cards (values) are two separate
   tabs/files rather than one.
-- **Toolchain tab** — checks which tools in OpenMemPDK's FOSS EDA
+- **Toolchain tab** — checks which tools in OpenPDKCreator's FOSS EDA
   toolchain (schematic capture, analog/digital/mixed-signal simulation,
   layout, DRC, LVS, digital synthesis/place-and-route/timing signoff)
   are installed, with a detail pane per tool (purpose, which view it

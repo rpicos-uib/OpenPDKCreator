@@ -1,7 +1,7 @@
 # Architecture Decision Records
 
 This directory contains the Architecture Decision Records (ADRs) for
-OpenMemPDK.
+OpenPDKCreator.
 
 ## Purpose
 
@@ -30,6 +30,7 @@ sources conflict with an ADR, the ADR wins.
 | [0013](0013-predefined-cells-and-lef-abstracts.md) | Predefined Cells: `lef/` Joins the View Set as a Real, Hand-Authored Black-Box Abstract, and the New Element Wizard Gains an Optional Bulk-Import Step | Accepted |
 | [0014](0014-open-pdks-format-packaging.md) | Packaging `libs.ref/`: Exporting the Wizard's Data as a Real, Installable open_pdks-Format PDK | Accepted |
 | [0015](0015-flatten-libs-tech.md) | Flattening `libs.tech/`: Dropping the Redundant `openmempdk/` Nesting to Match Real open_pdks | Accepted |
+| [0016](0016-openpdkcreator-tool-identity.md) | Renaming the Project: `OpenPDKCreator` Is the Tool, `openmempdk` Is the Demo PDK It Ships | Accepted |
 
 ## Process
 

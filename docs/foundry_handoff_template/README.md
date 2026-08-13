@@ -1,11 +1,11 @@
 # Foundry handoff template package
 
-This directory contains a concrete starter package for the foundry-owned portion of OpenMemPDK.
+This directory contains a concrete starter package for the foundry-owned portion of `openmempdk`.
 
 Every file is pre-created and populated with:
 
 - the required columns or section structure,
-- OpenMemPDK-facing layer and device names,
+- `openmempdk`-facing layer and device names,
 - placeholder records covering the expected technology topics,
 - `FILL_THE_CORRECT_VALUE` markers wherever the repository needs authoritative foundry input.
 

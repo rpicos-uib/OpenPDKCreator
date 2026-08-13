@@ -38,7 +38,7 @@ ${CPP} ${SKY130$*_DEFS} magic/${TECH}.tech ${MAGIC_STAGING_$*}/${SKY130$*}.tech
 real, installed *file* is named `sky130A.tech` (the PDK *variant*'s own
 name), staged at `libs.tech/magic/sky130A.tech`. The directory is flat;
 the filename keeps the PDK's own identity. This is exactly the shape to
-match for OpenMemPDK.
+match for `openmempdk`.
 
 **Two real bugs were found and verified during the design of this ADR**,
 not by inspecting file content for the literal string

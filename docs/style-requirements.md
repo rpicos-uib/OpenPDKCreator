@@ -1,6 +1,6 @@
 # Style requirements
 
-OpenMemPDK uses a documentation-first style because the repository is expected to evolve from placeholder collateral into a production-quality research PDK.
+OpenPDKCreator uses a documentation-first style because `openmempdk`, its demo PDK, is expected to evolve from placeholder collateral into a production-quality research PDK.
 
 ## Required style rules
 

@@ -36,7 +36,7 @@ downstream files from the authored data" mechanism -- only ever reads
 touches `cells/`, `models/`, or `libs.ref/` at all.
 
 `docs/foundry_handoff_template/` is a different, unrelated concept --
-foundry-owned *input* requirements (what OpenMemPDK needs *from* a real
+foundry-owned *input* requirements (what `openmempdk` needs *from* a real
 foundry to replace its placeholders), not PDK *output* packaging (what this
 repository hands *to* a real tool). This ADR does not touch it.
 
@@ -228,7 +228,7 @@ introducing a second kind of generated-artifact discipline.
 
 **Reusing `docs/foundry_handoff_template/`** for this instead of a new
 `libs.ref/` population step. Rejected: that package is deliberately scoped
-to foundry-owned *inputs* OpenMemPDK needs to receive (process definition,
+to foundry-owned *inputs* `openmempdk` needs to receive (process definition,
 physical rules, extraction data -- see
 `docs/foundry-information-requirements.md`'s own opening lines), an
 entirely different audience and direction (inbound) from packaging this
@@ -251,7 +251,7 @@ wrapped them), wire the wizard afterward as a separate, real fast-follow.
 
 # Consequences
 
-**Advantages.** OpenMemPDK now has a real, populated, standard-shaped
+**Advantages.** OpenPDKCreator now has a real, populated, standard-shaped
 `libs.ref/openmempdk_pr/` tree -- the concrete missing "last step" between
 "the wizard lets you author technology data" and "a real tool can consume
 this PDK the way it would consume sky130." `scripts/check_cell_coherence.py`'s

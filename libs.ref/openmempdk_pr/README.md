@@ -1,7 +1,7 @@
 # openmempdk_pr
 
 `openmempdk_pr` is the real, populated open_pdks-format reference library
-for OpenMemPDK's primitives -- the same on-disk shape real open-source PDKs
+for `openmempdk`'s primitives -- the same on-disk shape real open-source PDKs
 (SkyWater sky130, GlobalFoundries gf180mcu) ship in
 (`libs.ref/<family>_<tag>/{cdl,gds,lef,lib,mag,maglef,spice,verilog,xschem}/`),
 so a real EDA tool pointed at this directory finds device views exactly
@@ -30,8 +30,8 @@ longer exists.
 | `verilog/` | Behavioral Verilog | `cells/<device>/verilog/*.v` |
 | `lib/` | Liberty timing placeholders | `cells/<device>/liberty/*.lib` |
 | `lef/` | LEF black-box abstracts | `cells/<device>/lef/*.lef` |
-| `extracted/` | LVS extraction-procedure commentary (OpenMemPDK-specific, no direct open_pdks equivalent) | `cells/<device>/extracted/*.tcl` |
-| `tests/` | Per-device test decks (OpenMemPDK-specific) | `cells/<device>/tests/*` |
+| `extracted/` | LVS extraction-procedure commentary (`openmempdk`-specific, no direct open_pdks equivalent) | `cells/<device>/extracted/*.tcl` |
+| `tests/` | Per-device test decks (`openmempdk`-specific) | `cells/<device>/tests/*` |
 
 Naming: `openmempdk_pr__<device lowercased>[__<corner>.corner].<ext>`, e.g.
 `openmempdk_pr__mem.spice`, `openmempdk_pr__mem__model__tt.corner.spice`,

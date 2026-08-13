@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Standalone checker, installer (for a safe few tools), and launcher (for
-a safe few tools) for the FOSS EDA toolchain OpenMemPDK is designed
+a safe few tools) for the FOSS EDA toolchain OpenPDKCreator is designed
 against.
 
 Usable two ways:
@@ -78,7 +78,7 @@ class InstallGuidance:
 
 @dataclass(frozen=True)
 class LaunchGuidance:
-    """How to open this tool already pointed at OpenMemPDK's own real
+    """How to open this tool already pointed at this PDK's own real
     files -- e.g. Magic with the technology loaded, KLayout with the
     layer properties file loaded -- rather than a bare, unconfigured
     instance the user would have to point at the PDK by hand. Like
@@ -572,7 +572,7 @@ def cmd_launch(tool_id: str) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="eda_tools.py",
-        description="Check/install the OpenMemPDK FOSS EDA toolchain (docs/ADR/0007-foss-eda-toolchain.md).",
+        description="Check/install the OpenPDKCreator FOSS EDA toolchain (docs/ADR/0007-foss-eda-toolchain.md).",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 

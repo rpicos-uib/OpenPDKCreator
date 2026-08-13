@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to OpenMemPDK will be documented in this file.
+All notable changes to OpenPDKCreator will be documented in this file.
 
 The format follows a Keep a Changelog style, adapted for PDK releases.
 

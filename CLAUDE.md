@@ -1,12 +1,18 @@
 # CLAUDE.md
 
-# OpenMemPDK Development Guide
+# OpenPDKCreator Development Guide
 
-You are the lead software architect of the OpenMemPDK project.
+You are the lead software architect of the OpenPDKCreator project.
 
 This is NOT a coding exercise.
 
-This is the design and implementation of what should become the first complete, open-source, OpenPDK-compatible Process Design Kit (PDK) for memristive technologies.
+This is the design and implementation of OpenPDKCreator, an open-source
+PDK-authoring toolkit, and of `openmempdk`, the first complete,
+open-source, OpenPDK-compatible Process Design Kit (PDK) for memristive
+technologies built with it. See
+[ADR 0016](docs/ADR/0016-openpdkcreator-tool-identity.md) for why the
+tool and the demo PDK it ships are named, and treated, as two distinct
+things.
 
 Your goal is to produce software and documentation of sufficient quality that the repository could eventually become a community reference implementation for memristor-based integrated circuit design.
 
@@ -22,7 +28,7 @@ Whenever unsure, prefer clean architecture over clever implementation.
 PROJECT VISION
 -------------------------------------------------------------------------------
 
-OpenMemPDK should become for memristive technologies what Sky130 became for open CMOS.
+OpenPDKCreator ships `openmempdk` as its flagship demo PDK. `openmempdk` should become for memristive technologies what Sky130 became for open CMOS.
 
 The repository should support:
 
@@ -357,7 +363,7 @@ see docs/ADR/0004, 0005, and 0006 before building anything that
 generates a model's equations, an extraction algorithm, or a symbol's
 raw geometry from code.
 
-`docs/ADR/` (0001 through 0015, `docs/ADR/README.md` is the index) is
+`docs/ADR/` (0001 through 0016, `docs/ADR/README.md` is the index) is
 the authoritative record of *why* the repository is shaped this way --
 read it before assuming an architectural question is still open. In
 order: 0001 project philosophy and repository architecture; 0002 the
@@ -575,8 +581,26 @@ memxbar.tcl`, `cells/MEMSER/spice/memser.spice`) were fixed at the
 source and `libs.ref/openmempdk_pr/` regenerated to propagate, never
 hand-edited directly.
 
+[ADR 0016](docs/ADR/0016-openpdkcreator-tool-identity.md) renames the
+project/tool itself to **OpenPDKCreator**, after a real, dedicated
+inventory of every `OpenMemPDK`/`openmempdk` occurrence found that most
+of the repository's own prose described the tool and the demo PDK it
+ships as the same thing (e.g. the old `README.md`: *"OpenMemPDK is an
+open-source process design kit..."* -- true of the demo content, false
+of the wizard/toolchain infrastructure that authors it). `openmempdk`
+keeps its own name as the specific, real memristor PDK this repository
+ships and continues to develop -- no technology file, packaged artifact,
+or Magic-internal tech identifier was renamed, and neither was the
+repository's own top-level directory (it keeps serving double duty as
+`openmempdk`'s own `$PDK_ROOT` entry, per ADR 0014/0015's own rationale;
+renaming it would also have broken the container's hardcoded
+`/foss/designs/openmempdk` working directory and every `tutorial/sim/*`
+fixture's hardcoded absolute path). Sentences that conflated the two
+were rewritten, not mechanically substituted, so nothing ships a false
+claim about what the tool is.
+
 `scripts/pdk_wizard/tests/` is a real, isolated, stdlib-only automated
-test suite (196 tests as of this writing, verified passing under a real
+test suite (200 tests as of this writing, verified passing under a real
 Tk/Xvnc display inside the IIC-OSIC-TOOLS container): `python3 -m unittest
 discover -s scripts/pdk_wizard/tests -t scripts -v` from the repository
 root. See `scripts/pdk_wizard/tests/README.md` for what's covered
@@ -826,7 +850,7 @@ Design accordingly.
 
 ## -----------------------------------------------------------------------------
 
-One of the primary goals of OpenMemPDK is to remain maintainable over many years
+One of the primary goals of OpenPDKCreator is to remain maintainable over many years
 and across many contributors (both human and AI).
 
 To achieve this, every significant architectural decision MUST be recorded as an
@@ -1002,7 +1026,7 @@ If a conflict exists, the higher-level document takes precedence.
 
 ## LONG-TERM OBJECTIVE
 
-The ADR collection should become a complete engineering history of OpenMemPDK.
+The ADR collection should become a complete engineering history of OpenPDKCreator.
 
 A contributor joining the project years later should be able to understand not
 only how the system works, but why every major architectural decision was made.

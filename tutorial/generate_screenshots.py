@@ -146,13 +146,13 @@ root.geometry("1150x900+20+20")
 root.update()
 
 print("== Step 0: blank project, By Element tab ==")
-shot("OpenMemPDK Wizard", "blank_by_element",
+shot("OpenPDKCreator Wizard", "blank_by_element",
      "The wizard on a brand-new, empty project: no layers, no devices, "
      "\\texttt{rules\\_db/} not yet written.")
 
 app.show_tab("Overview")
 app.views["Overview"].refresh()
-shot("OpenMemPDK Wizard", "blank_overview",
+shot("OpenPDKCreator Wizard", "blank_overview",
      "The Overview tab confirms zero layers, design rules, extraction "
      "parameters, devices, and device-model bindings.")
 app.show_tab("By Element")
@@ -161,7 +161,7 @@ print("== Part 1: defining the memristor's layers ==")
 app.show_tab("Layers")
 layers_tab = app.views["Layers"]
 layers_tab.refresh()
-shot("OpenMemPDK Wizard", "layers_empty", "The Layers tab, still empty.")
+shot("OpenPDKCreator Wizard", "layers_empty", "The Layers tab, still empty.")
 
 REAL_LAYERS = [
     dict(name="M1", gds_layer=1, gds_datatype=0, purpose="drawing", plane="routing",
@@ -200,11 +200,11 @@ for i, spec in enumerate(REAL_LAYERS):
     layers_tab._commit_form_to_layer()
     layers_tab.refresh()
     if i == 0:
-        shot("OpenMemPDK Wizard", "layers_first_added",
+        shot("OpenPDKCreator Wizard", "layers_first_added",
              "The first layer, \\texttt{M1} (bottom electrode), just added "
              "through the Layers tab's form.")
 
-shot("OpenMemPDK Wizard", "layers_full_stack",
+shot("OpenPDKCreator Wizard", "layers_full_stack",
      "All six layers of the virtual memristive process defined: "
      "\\texttt{M1}, \\texttt{MEMOX}, \\texttt{M2}, \\texttt{MEMVIA}, "
      "\\texttt{PIN}, \\texttt{TEXT} -- the same stack "
@@ -214,7 +214,7 @@ print("== Part 1b: adding a design rule (M1 minimum width) ==")
 app.show_tab("Design Rules")
 rules_tab = app.views["Design Rules"]
 rules_tab.refresh()
-shot("OpenMemPDK Wizard", "design_rules_empty",
+shot("OpenPDKCreator Wizard", "design_rules_empty",
      "The Design Rules tab, still empty.")
 
 rules_tab._new_rule()
@@ -230,7 +230,7 @@ rules_tab.vars["status"].set("confirmed")
 rules_tab._auto_name_rule()
 rules_tab._commit_form_to_rule()
 rules_tab.refresh()
-shot("OpenMemPDK Wizard", "design_rules_min_width",
+shot("OpenPDKCreator Wizard", "design_rules_min_width",
      "A real design rule added through the Design Rules tab: "
      "\\texttt{M1} minimum width $= 0.5\\,\\mu\\text{m}$, auto-named "
      "\\texttt{M1.W.1}. This is the exact rule "
@@ -278,7 +278,7 @@ shot("New Element", "new_element_step3_import",
 wiz._finish()
 
 element_tab.refresh()
-shot("OpenMemPDK Wizard", "by_element_mem_created",
+shot("OpenPDKCreator Wizard", "by_element_mem_created",
      "Back on By Element: \\texttt{MEM} now exists, with every view "
      "scaffolded (empty) underneath \\texttt{cells/MEM/}.")
 
@@ -287,7 +287,7 @@ app.show_tab("Symbol")
 sym_tab = app.views["Symbol"]
 sym_tab.refresh()
 sym_tab.select_device("MEM")
-shot("OpenMemPDK Wizard", "symbol_mem_not_created",
+shot("OpenPDKCreator Wizard", "symbol_mem_not_created",
      "Symbol tab for \\texttt{MEM}: not yet created on disk.")
 
 # _new_symbol() already seeds two default pins (P1 left, P2 right) --
@@ -300,13 +300,13 @@ symbol_format.layout_pins(sym_tab.symbol.body_or_default(), sym_tab.symbol.pins)
 sym_tab.symbol.label_text = "MEM"
 sym_tab._refresh_pin_tree()
 sym_tab._redraw()
-shot("OpenMemPDK Wizard", "symbol_mem_pins_drawn",
+shot("OpenPDKCreator Wizard", "symbol_mem_pins_drawn",
      "\\texttt{TE} and \\texttt{BE} pins added through the Symbol tab's "
      "own editor -- the live canvas redraws in real xschem "
      "\\texttt{B}-box pin syntax (ADR 0008 finding (a)).")
 
 sym_tab._save()
-shot("OpenMemPDK Wizard", "symbol_mem_saved",
+shot("OpenPDKCreator Wizard", "symbol_mem_saved",
      "Saved: \\texttt{cells/MEM/symbol/mem.sym} now exists on disk, "
      "real xschem-readable text.")
 
@@ -324,7 +324,7 @@ load_file(mem_scratch / "spice" / "mem.spice", REAL_MEM_DIR / "spice" / "mem.spi
 load_file(mem_scratch / "veriloga" / "mem.va", REAL_MEM_DIR / "veriloga" / "mem.va",
           filetypes=(("Verilog-A", "*.va"), ("All files", "*")))
 element_tab.refresh()
-shot("OpenMemPDK Wizard", "by_element_mem_linked",
+shot("OpenPDKCreator Wizard", "by_element_mem_linked",
      "\\texttt{MEM}'s layout, LEF abstract, SPICE, and Verilog-A views "
      "linked in via \\textit{Load from file...} -- each copied from "
      "this repository's own real, Magic/ngspice/OpenVAF-verified files, "
@@ -344,7 +344,7 @@ app.show_tab("Models")
 models_tab = app.views["Models"]
 models_tab.refresh()
 models_tab.select_model("mem")
-shot("OpenMemPDK Wizard", "models_mem_definition",
+shot("OpenPDKCreator Wizard", "models_mem_definition",
      "Models tab: \\texttt{mem}'s corner-independent equations "
      "(\\texttt{models/mem.spice}) -- real, hand-authored text, never "
      "generated from a schema (ADR 0004).")
@@ -353,7 +353,7 @@ app.show_tab("Parameter Cards")
 cards_tab = app.views["Parameter Cards"]
 cards_tab.refresh()
 cards_tab.select_model("mem")
-shot("OpenMemPDK Wizard", "parameter_cards_mem_tt",
+shot("OpenPDKCreator Wizard", "parameter_cards_mem_tt",
      "Parameter Cards tab: the \\texttt{tt} corner's real "
      "\\texttt{Ron}/\\texttt{Roff}/\\texttt{Vset}/\\texttt{Vreset} "
      "values for \\texttt{mem}.")
@@ -368,7 +368,7 @@ binding_tab.vars["model"].set("mem")
 binding_tab.vars["status"].set("placeholder")
 binding_tab._commit_form_to_device_model()
 binding_tab.refresh()
-shot("OpenMemPDK Wizard", "device_models_mem_binding",
+shot("OpenPDKCreator Wizard", "device_models_mem_binding",
      "Device Models tab: \\texttt{MEM} bound to the \\texttt{mem} "
      "compact model -- a single fact, independent of \\texttt{MEM}'s "
      "layer stack (ADR 0004).")
@@ -395,7 +395,7 @@ load_file(mempar_scratch / "layout" / "mempar.mag", REAL_MEMPAR_DIR / "layout" /
 load_file(mempar_scratch / "spice" / "mempar.spice", REAL_MEMPAR_DIR / "spice" / "mempar.spice",
           filetypes=(("SPICE", "*.spice"), ("All files", "*")))
 element_tab.refresh()
-shot("OpenMemPDK Wizard", "by_element_mempar_linked",
+shot("OpenPDKCreator Wizard", "by_element_mempar_linked",
      "\\texttt{MEMPAR} created and linked to its real, Magic-verified "
      "layout (two \\texttt{MEM} sub-cell instances) and lumped SPICE "
      "view.")
@@ -404,14 +404,14 @@ print("== Part 7: Toolchain tab (real detection in this container) ==")
 app.show_tab("Toolchain")
 tools_tab = app.views["Toolchain"]
 tools_tab.refresh()
-shot("OpenMemPDK Wizard", "toolchain_real_detection",
+shot("OpenPDKCreator Wizard", "toolchain_real_detection",
      "Toolchain tab: real, live detection of the FOSS EDA toolchain "
      "inside the IIC-OSIC-TOOLS container this tutorial was generated "
      "in -- not a static table.")
 
 tools_tab.select_tool("magic")
 tools_tab.detail_text.see(tk.END)  # scroll down to the Launch section
-shot("OpenMemPDK Wizard", "toolchain_launch_magic",
+shot("OpenPDKCreator Wizard", "toolchain_launch_magic",
      "Selecting a found tool shows its real \\textit{Launch...} "
      "configuration -- for Magic, the exact \\texttt{tech load ... "
      "-override} startup script and working directory it will open "
@@ -420,7 +420,7 @@ shot("OpenMemPDK Wizard", "toolchain_launch_magic",
 print("== Part 8: Save (regenerate every downstream file) ==")
 app.show_tab("By Element")
 app.save()
-shot("OpenMemPDK Wizard", "saved_status_bar",
+shot("OpenPDKCreator Wizard", "saved_status_bar",
      "File \\textgreater\\ Save: \\texttt{rules\\_db/*.yaml} written and "
      "every downstream file (KLayout \\texttt{.lyp}, foundry-handoff "
      "CSVs, \\texttt{drc/rules.drc}, \\texttt{pex/rules.tcl}, "
@@ -436,7 +436,7 @@ tools_tab.refresh()
 # silently overwrite real simulation plots with this step's own
 # screenshots.
 _counter[0] = 30
-shot("OpenMemPDK Wizard", "toolchain_open_pdks_button",
+shot("OpenPDKCreator Wizard", "toolchain_open_pdks_button",
      "The Toolchain tab's toolbar: \\textit{Package as open\\_pdks...} "
      "(plus \\textit{Also remove stale files}), calling "
      "\\texttt{export\\_open\\_pdks.export\\_all()}/\\texttt{clean\\_stale()} "

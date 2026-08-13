@@ -1,6 +1,6 @@
 # Issue template
 
-Please include the following when filing an OpenMemPDK issue:
+Please include the following when filing an OpenPDKCreator issue:
 
 1. The repository path or file being discussed.
 2. The primitive, layer, or flow stage affected.

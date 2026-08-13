@@ -1,6 +1,6 @@
 # Foundry information requirements
 
-This document defines **exactly which foundry-owned inputs are required** to replace the current OpenMemPDK physical placeholders with foundry-qualified content.
+This document defines **exactly which foundry-owned inputs are required** to replace the current openmempdk physical placeholders with foundry-qualified content.
 
 It is intentionally focused on the **foundry side of the PDK**:
 
@@ -16,7 +16,7 @@ It intentionally does **not** ask for final compact models in this phase. Simula
 
 ## Why this document exists
 
-OpenMemPDK already contains the correct structural insertion points for:
+openmempdk already contains the correct structural insertion points for:
 
 - Magic technology setup,
 - KLayout technology and DRC,
@@ -43,7 +43,7 @@ If any of those seven questions cannot be answered, the repository can still car
 
 ## Deliverables summary
 
-| Topic | Required now | Where OpenMemPDK uses it |
+| Topic | Required now | Where openmempdk uses it |
 | --- | --- | --- |
 | Legal redistribution terms | Yes | repository packaging, public release scope |
 | Layer stack and naming | Yes | `docs/`, Magic, KLayout, LEF |
@@ -65,7 +65,7 @@ The foundry must state the non-technical constraints under which the technology 
 
 ### Required information
 
-| Item | Why OpenMemPDK needs it |
+| Item | Why openmempdk needs it |
 | --- | --- |
 | Public/open redistribution status | Determines whether files can be committed directly into the open repository |
 | NDA or access restrictions | Determines whether some collateral must remain as documented hooks only |
@@ -161,7 +161,7 @@ For every conductive, active, via, and marker layer that participates in layout:
 
 ## 5. Memristor device-formation definition
 
-This is the most important missing piece for OpenMemPDK.
+This is the most important missing piece for openmempdk.
 
 ### Required information
 
@@ -321,7 +321,7 @@ Even research processes often have manufacturability limits beyond simple min-wi
 
 ## 12. Test structures and characterization macros
 
-OpenMemPDK can be physically far more useful if the foundry provides the structures they already trust for process monitoring.
+openmempdk can be physically far more useful if the foundry provides the structures they already trust for process monitoring.
 
 ### Strongly requested information
 
@@ -337,7 +337,7 @@ These are not strictly mandatory for the first physical deck, but they make futu
 
 ## 13. Documentation provenance requirements
 
-For every number the foundry provides, OpenMemPDK needs provenance.
+For every number the foundry provides, openmempdk needs provenance.
 
 ### Required metadata per rule/value
 
@@ -353,7 +353,7 @@ Without provenance, numbers tend to look authoritative while being impossible to
 
 ## 14. Preferred format of the handoff package
 
-The easiest way to populate OpenMemPDK accurately is for the foundry to provide the following package:
+The easiest way to populate openmempdk accurately is for the foundry to provide the following package:
 
 The repository also includes a ready-to-fill starter package under `docs/foundry_handoff_template/` using `FILL_THE_CORRECT_VALUE` placeholders.
 
@@ -533,7 +533,7 @@ xbar_16x16_pcm,Crossbar process-control macro,"M1,MEMOX,M2",array_uniformity,"Us
 
 ## 15. Appendix A: exact file-writing conventions
 
-This appendix is normative for OpenMemPDK handoff preparation. If a foundry provides data in another format internally, it should still be translated into this public-facing shape before integration into the repository.
+This appendix is normative for openmempdk handoff preparation. If a foundry provides data in another format internally, it should still be translated into this public-facing shape before integration into the repository.
 
 ### 15.1 General CSV rules
 
@@ -596,7 +596,7 @@ If the foundry uses different internal units, convert them before delivery or pr
 
 ### 15.5 Layer naming rules
 
-Use uppercase public layer names, matching OpenMemPDK conventions.
+Use uppercase public layer names, matching openmempdk conventions.
 
 #### Preferred public layer names
 
@@ -615,7 +615,7 @@ Use uppercase public layer names, matching OpenMemPDK conventions.
 - `DUMMY_FILL`
 - `DENSITY_EXCLUDE`
 
-If a foundry uses internal names such as `BE_METAL`, `OX_CORE`, or `TOP_ROUTING`, those may be listed in notes, but the `public_name` column should still use the OpenMemPDK-facing abstraction unless the abstraction itself is being formally revised.
+If a foundry uses internal names such as `BE_METAL`, `OX_CORE`, or `TOP_ROUTING`, those may be listed in notes, but the `public_name` column should still use the openmempdk-facing abstraction unless the abstraction itself is being formally revised.
 
 ### 15.6 Allowed purpose tokens
 
@@ -958,7 +958,7 @@ The following are insufficient on their own:
 
 ## 19. Completion checklist
 
-The foundry part of OpenMemPDK can be considered physically populated only when all of the following are true:
+The foundry part of openmempdk can be considered physically populated only when all of the following are true:
 
 - [ ] Every public layer has an approved name and GDS mapping.
 - [ ] Every public layer has drawing/pin/text purpose definitions.

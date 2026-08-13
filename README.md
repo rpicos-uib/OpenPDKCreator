@@ -1,6 +1,15 @@
-# OpenMemPDK
+# OpenPDKCreator
 
-OpenMemPDK is an open-source process design kit for a **generic memristive technology** aimed at research, education, and early prototyping.
+OpenPDKCreator is an open-source **PDK-authoring toolkit**: a rule
+database (`rules_db/`), a Tkinter GUI (the PDK Wizard) to edit it, and
+standalone scripts to check the FOSS EDA toolchain, verify cross-view
+coherence, and package the result in the real open_pdks on-disk format.
+It ships one real, worked-example PDK built with that toolkit --
+`openmempdk`, an open-source PDK for a **generic memristive technology**,
+aimed at research, education, and early prototyping. See
+[ADR 0016](docs/ADR/0016-openpdkcreator-tool-identity.md) for why the
+tool and the demo PDK it ships are named, and treated, as two distinct
+things.
 
 The repository layout intentionally follows conventions familiar to engineers who have used mature open PDKs such as SKY130:
 
@@ -27,7 +36,8 @@ Where information is not yet known, the repository uses explicit `TODO` markers 
 
 ## Virtual technology definition
 
-OpenMemPDK currently assumes a six-layer virtual process:
+`openmempdk`, the demo PDK this repository ships, currently assumes a
+six-layer virtual process:
 
 | Logical layer | Purpose |
 | --- | --- |

@@ -1,6 +1,6 @@
 # Contribution guidelines
 
-OpenMemPDK welcomes contributions that improve clarity, consistency, model fidelity, and flow realism.
+OpenPDKCreator welcomes contributions that improve clarity, consistency, model fidelity, and flow realism.
 
 ## General expectations
 

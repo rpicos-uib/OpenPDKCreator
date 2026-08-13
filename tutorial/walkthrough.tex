@@ -31,16 +31,16 @@
   citecolor=blue!50!black,
 }
 
-\title{OpenMemPDK PDK Wizard: A Step-by-Step Walkthrough\\
+\title{OpenPDKCreator PDK Wizard: A Step-by-Step Walkthrough\\
 \large From a blank project to a simulated hierarchical memristor cell}
-\author{OpenMemPDK}
+\author{OpenPDKCreator}
 \date{\today}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-This document walks through the OpenMemPDK PDK Wizard end to end: starting
+This document walks through the OpenPDKCreator PDK Wizard end to end: starting
 from a completely blank project, it defines a memristor's layer stack, adds
 a real design rule and catches a genuine DRC violation with it (deliberately
 made, detected, and fixed with real KLayout batch DRC), creates the
@@ -71,7 +71,7 @@ import and call, not the Tkinter view classes underneath each tab.
 
 \subsection{What this document is}
 
-OpenMemPDK ships a Tkinter GUI, the \emph{PDK Wizard}
+OpenPDKCreator ships a Tkinter GUI, the \emph{PDK Wizard}
 (\texttt{scripts/pdk\_wizard/}, launched as \texttt{python3 wizard.py} from
 the repository root), that edits \texttt{rules\_db/} -- the single source of
 truth for layers, design rules, extraction/PEX parameters, device-recognition
@@ -119,7 +119,7 @@ bridge between two \texttt{MEM} sub-cell instances, and
 section does not currently make \texttt{MEMVIA} actually bridge the two
 planes under real Magic extraction -- confirmed twice, with different
 layout techniques, root cause narrowed but not fully isolated (see
-\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0011-hierarchical-device-extraction.md}{ADR
+\href{https://github.com/rpicos-uib/OpenPDKCreator/blob/main/docs/ADR/0011-hierarchical-device-extraction.md}{ADR
 0011}'s Future Work). Rather than fabricate a walkthrough for something that
 does not actually work in this repository today, this document uses
 \texttt{MEMPAR} (a \emph{parallel} union of two memristors) for the
@@ -164,7 +164,7 @@ own summary page.
 \section{Defining the memristor's layers}
 % ============================================================
 
-OpenMemPDK's virtual process is a six-layer stack: two conductor layers
+\texttt{openmempdk}'s virtual process is a six-layer stack: two conductor layers
 (\texttt{M1}, \texttt{M2}), an active switching layer between them
 (\texttt{MEMOX}), a via/selector-contact layer (\texttt{MEMVIA}), and two
 annotation layers (\texttt{PIN}, \texttt{TEXT}). The Layers tab starts empty
@@ -339,7 +339,7 @@ wizard. Its first question is the one that shapes everything else: is this
 element recognized directly from a real layer-stack overlap in the layout
 (\emph{native}), or is it a schematic-level composition of other elements
 (\emph{hierarchical})? (Figure~\ref{fig:newelstep1}). \texttt{MEM} is the
-former -- OpenMemPDK's only physically-recognized primitive, every other
+former -- \texttt{openmempdk}'s only physically-recognized primitive, every other
 primitive in this repository is a hierarchical composition of it.
 
 Step 2's form differs by choice; for a native element it asks for the device
@@ -361,14 +361,14 @@ Clicking \emph{Create} writes the \texttt{rules\_db/devices.yaml} entry and
 scaffolds \texttt{cells/MEM/\{layout,lef,symbol,spice,veriloga,verilog,\allowbreak
 liberty,tests,extracted\}/} (an \texttt{extracted} view too, since native
 devices get a real LVS extraction procedure of their own -- see
-\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0006-extracted-view-per-cell.md}{ADR
+\href{https://github.com/rpicos-uib/OpenPDKCreator/blob/main/docs/ADR/0006-extracted-view-per-cell.md}{ADR
 0006}), via \texttt{element\_scaffold.scaffold\_device\_directories}
 (Appendix~\ref{app:api:element_scaffold}) -- directories and a short
 per-view \texttt{README.md} only, deliberately no placeholder content
 files, so a view's real content is always either hand-authored or
 linked in, never fabricated. An optional Step 3 (Figure~\ref{fig:newelstep3}) offers to
 bulk-link already-existing files right away -- the ``predefined cell'' case
-(\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0013-predefined-cells-and-lef-abstracts.md}{ADR
+(\href{https://github.com/rpicos-uib/OpenPDKCreator/blob/main/docs/ADR/0013-predefined-cells-and-lef-abstracts.md}{ADR
 0013}) -- skipped here in favor of linking each view individually in
 Section~\ref{sec:linking}, to show that path too. Back on By Element,
 \texttt{MEM} now exists with every view scaffolded, empty
@@ -432,7 +432,7 @@ syntax -- the format this repository's extraction found, the hard way, is
 the only one that actually netlists in real xschem (a symbol built from the
 older, incorrect \texttt{P}-line syntax has \emph{zero} pins under a real
 xschem build; see
-\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0008-eda-toolchain-coherence-audit.md}{ADR
+\href{https://github.com/rpicos-uib/OpenPDKCreator/blob/main/docs/ADR/0008-eda-toolchain-coherence-audit.md}{ADR
 0008} finding (a)). Figure~\ref{fig:sympins} shows the result.
 \emph{Save} writes \texttt{cells/MEM/symbol/mem.sym}
 (Figure~\ref{fig:symsaved}). The tab's canvas is a thin presentation
@@ -475,9 +475,9 @@ Five of \texttt{MEM}'s views -- \texttt{layout}, \texttt{lef},
 \texttt{spice}, \texttt{veriloga}, and (not used here) \texttt{verilog} and
 \texttt{liberty} -- have no dedicated editing tab at all, because none of
 them is wizard-managed: they are real, hand-authored text
-(\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0004-compact-model-parameter-linkage.md}{ADR
+(\href{https://github.com/rpicos-uib/OpenPDKCreator/blob/main/docs/ADR/0004-compact-model-parameter-linkage.md}{ADR
 0004},
-\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0005-lvs-extraction-procedures-are-hand-authored.md}{ADR
+\href{https://github.com/rpicos-uib/OpenPDKCreator/blob/main/docs/ADR/0005-lvs-extraction-procedures-are-hand-authored.md}{ADR
 0005}). Each gets an \emph{Edit} (raw text) and a \emph{Load from file...}
 button right on its By Element card. This walkthrough uses \emph{Load from
 file...} to link in four already-existing, already tool-verified files from
@@ -765,7 +765,7 @@ layer stack (Figure~\ref{fig:mempar-step2}): \texttt{MEMPAR}, composed of two
 \texttt{MEM} instances. A hierarchical device gets no \texttt{extracted}
 view of its own -- its composition is expressed by its \emph{layout}
 instantiating its components directly as real Magic sub-cells
-(\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0011-hierarchical-device-extraction.md}{ADR
+(\href{https://github.com/rpicos-uib/OpenPDKCreator/blob/main/docs/ADR/0011-hierarchical-device-extraction.md}{ADR
 0011}), not by a per-device extraction procedure.
 
 Linking in the real, already Magic-verified
@@ -998,7 +998,7 @@ sky130-style \texttt{corner.sym} (the real mechanism
 whose \texttt{format} string substitutes a \texttt{corner=} property into a
 single \texttt{.lib} directive) was tried first, adapted to this
 repository's own per-corner-\emph{file} convention
-(\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0004-compact-model-parameter-linkage.md}{ADR
+(\href{https://github.com/rpicos-uib/OpenPDKCreator/blob/main/docs/ADR/0004-compact-model-parameter-linkage.md}{ADR
 0004} -- separate \texttt{models/\textless corner\textgreater/mem.spice}
 cards, not sky130's single multi-section \texttt{.lib} file) as
 \texttt{.include .../models/@corner/mem.spice}. This hit a real,
@@ -1333,7 +1333,7 @@ screenshot either.
 particular run is idempotent -- byte-identical to what is already
 committed (confirmed via \texttt{git status} during this feature's own
 live-driven verification,
-\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0014-open-pdks-format-packaging.md}{ADR
+\href{https://github.com/rpicos-uib/OpenPDKCreator/blob/main/docs/ADR/0014-open-pdks-format-packaging.md}{ADR
 0014}'s Future Work).
 
 \begin{lstlisting}[caption={Real, captured output of \texttt{python3 scripts/export\_open\_pdks.py} against this repository (58 files: one per device/view, plus each corner card, that has real content).},label={lst:openpdkspackaging}]
@@ -1379,9 +1379,9 @@ every view exactly where it would expect to find \texttt{sky130A}'s
 own. This section explains that format directly: both halves confirmed
 against real, published \texttt{fossi-foundation/open-pdks} source, not
 assumed
-(\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0014-open-pdks-format-packaging.md}{ADR
+(\href{https://github.com/rpicos-uib/OpenPDKCreator/blob/main/docs/ADR/0014-open-pdks-format-packaging.md}{ADR
 0014},
-\href{https://github.com/rpicos-uib/OpenMemPDK/blob/main/docs/ADR/0015-flatten-libs-tech.md}{ADR
+\href{https://github.com/rpicos-uib/OpenPDKCreator/blob/main/docs/ADR/0015-flatten-libs-tech.md}{ADR
 0015}).
 
 \subsection{\texttt{libs.tech/}: one flat directory per tool}

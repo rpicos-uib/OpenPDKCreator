@@ -1,6 +1,6 @@
 # GitHub metadata
 
-This directory contains project-maintenance templates for the public OpenMemPDK repository.
+This directory contains project-maintenance templates for the public OpenPDKCreator repository.
 
 Future additions may include CI workflows for:
 

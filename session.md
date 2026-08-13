@@ -3,21 +3,26 @@
 Last updated: 2026-08-12 (libs.tech flattening ADR 0015; walkthrough
 extended with open_pdks packaging, format explainer, Python API appendix).
 
-This file exists so work on OpenMemPDK can pick up cleanly from a
+This file exists so work on OpenPDKCreator can pick up cleanly from a
 different computer. It is a snapshot, not part of the PDK specification
 — if it and the code/docs disagree, trust the code/docs (see ADR 0001's
 specification hierarchy) and update this file.
 
 ## Where things stand
 
-OpenMemPDK is a SKY130-style scaffold for a generic memristive PDK
-(6-layer virtual process, 6 logical primitives, placeholder DRC/LVS/PEX).
+OpenPDKCreator is a PDK-authoring toolkit (`rules_db/`, the PDK Wizard
+GUI, the EDA-toolchain checker, the open_pdks packager) that ships one
+real, worked-example PDK: `openmempdk`, a SKY130-style scaffold for a
+generic memristive PDK (6-layer virtual process, 6 logical primitives,
+placeholder DRC/LVS/PEX). See
+[ADR 0016](docs/ADR/0016-openpdkcreator-tool-identity.md) for why the
+tool and the demo PDK are named, and treated, as two distinct things.
 This session's work was entirely about **tooling to author that
 placeholder data consistently**, not about filling in real technology
 values — those are still all placeholders on purpose (see
 `docs/ADR/0001-project-philosophy.md`).
 
-Repo: **https://github.com/rpicos-uib/OpenMemPDK** (private). This
+Repo: **https://github.com/rpicos-uib/OpenPDKCreator** (private). This
 repository is a standalone extraction of `PDK/openmempdk/` out of a much
 larger personal monorepo — see "How this repo relates to the monorepo"
 below if you're the one who has to redo that extraction again.
@@ -1027,7 +1032,8 @@ all of it.
 ## Overleaf-GitHub sync: two real collisions this session, know the risk
 
 Pushing this session's work to the standalone repo
-(`https://github.com/rpicos-uib/OpenMemPDK`) collided with Overleaf's
+(`https://github.com/rpicos-uib/OpenPDKCreator`, named `OpenMemPDK` at
+the time) collided with Overleaf's
 own git bridge sync **twice** — worth knowing if you edit `tutorial/*.tex`
 in Overleaf and this repo from two places:
 
@@ -1549,8 +1555,8 @@ new regression. 53 pages, up from the original 40.
 See `TODO.md` for the actionable checklist of what's not done yet.
 
 ```
-git clone https://github.com/rpicos-uib/OpenMemPDK.git
-cd OpenMemPDK
+git clone https://github.com/rpicos-uib/OpenPDKCreator.git openmempdk
+cd openmempdk
 pip install pyyaml   # only non-stdlib dependency
 python3 wizard.py
 ```

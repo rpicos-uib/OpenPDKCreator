@@ -15,7 +15,7 @@ This directory collects project-level documentation for users, researchers, and 
 
 ## Design intent
 
-The documentation is written as if OpenMemPDK were the first public release of a serious long-term open PDK effort. Placeholder sections are explicit so future contributors know where calibrated data and qualified flows must be inserted.
+The documentation is written as if `openmempdk` were the first public release of a serious long-term open PDK effort. Placeholder sections are explicit so future contributors know where calibrated data and qualified flows must be inserted.
 
 For a concrete foundry-facing deliverable package, see `foundry_handoff_template/`.
 

@@ -1,7 +1,7 @@
 # Rule database
 
 This directory is the **single authoritative source of truth** for
-OpenMemPDK's parameterized technology data: layers, design rules,
+`openmempdk`'s parameterized technology data: layers, design rules,
 extraction (PEX) parameters, device-recognition (LVS) rules, and
 device-to-compact-model bindings (see
 [ADR 0002](../docs/ADR/0002-rule-database-and-pdk-wizard.md),

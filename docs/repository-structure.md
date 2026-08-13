@@ -1,6 +1,6 @@
 # Repository structure
 
-OpenMemPDK follows an OpenPDK-style split between technology, reference views, primitive cells, verification, and examples.
+`openmempdk`, the demo PDK OpenPDKCreator ships, follows an OpenPDK-style split between technology, reference views, primitive cells, verification, and examples.
 
 ## Top-level directories
 

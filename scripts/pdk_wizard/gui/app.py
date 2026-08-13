@@ -48,12 +48,12 @@ _COMMIT_METHOD_NAMES = (
     "_commit_form_to_device_model",
 )
 
-WINDOW_TITLE = "OpenMemPDK Wizard"
+WINDOW_TITLE = "OpenPDKCreator Wizard"
 WIZARD_README = project_io.REPO_ROOT / "scripts" / "pdk_wizard" / "README.md"
 ABOUT_TEXT = (
-    "OpenMemPDK Wizard\n\n"
+    "OpenPDKCreator Wizard\n\n"
     "A GUI editor for rules_db/, the authoritative source of truth for "
-    "OpenMemPDK's layers, design rules, extraction (PEX) parameters, LVS "
+    "a PDK's layers, design rules, extraction (PEX) parameters, LVS "
     "device-recognition rules, and device-to-model bindings.\n\n"
     "Saving writes rules_db/*.yaml and regenerates every downstream file "
     "derived from it (openmempdk.lyp, the KLayout layer map, the "
@@ -68,7 +68,7 @@ ABOUT_TEXT = (
     "and the Extracted tab holds a native device's real extraction "
     "algorithm (cells/<device>/extracted/<device>.tcl) -- a view "
     "alongside layout/symbol/spice/veriloga/verilog/liberty/tests.\n\n"
-    "The Toolchain tab checks which tools in OpenMemPDK's FOSS EDA "
+    "The Toolchain tab checks which tools in OpenPDKCreator's FOSS EDA "
     "toolchain (schematic capture, analog/digital/mixed-signal "
     "simulation, layout, DRC, LVS, digital synthesis/place-and-route) "
     "are installed, via the standalone scripts/eda_tools.py -- also not "
@@ -163,7 +163,7 @@ class WizardApp:
         self.views["Docs"].open_file(WIZARD_README)
 
     def show_about(self):
-        messagebox.showinfo("About OpenMemPDK Wizard", ABOUT_TEXT)
+        messagebox.showinfo("About OpenPDKCreator Wizard", ABOUT_TEXT)
 
     def layer_colors(self) -> dict[str, tuple[str, str]]:
         return {layer.name: (layer.frame_color, layer.fill_color) for layer in self.project.layers}

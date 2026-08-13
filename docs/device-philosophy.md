@@ -1,6 +1,6 @@
 # Device philosophy
 
-OpenMemPDK models the memristor as a **first-class primitive** rather than as an incidental overlap between conductors.
+`openmempdk` models the memristor as a **first-class primitive** rather than as an incidental overlap between conductors.
 
 ## Why this matters
 

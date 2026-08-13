@@ -2,9 +2,28 @@
 
 ## Repository naming
 
-- Repository name: `openmempdk`
-- Project name: `OpenMemPDK`
-- Primitive library name: `openmempdk_pr`
+See [ADR 0016](ADR/0016-openpdkcreator-tool-identity.md) for why these
+are three distinct names, not one:
+
+- Tool/project name: `OpenPDKCreator` -- the PDK-authoring toolkit
+  itself (`rules_db/`, the PDK Wizard GUI, `scripts/eda_tools.py`,
+  `scripts/export_open_pdks.py`, `scripts/check_cell_coherence.py`).
+  Used in document titles, the GitHub repository name, and prose
+  describing the tool.
+- Demo PDK name: `openmempdk` -- the specific, generic memristive PDK
+  this repository ships and continues to develop as `OpenPDKCreator`'s
+  worked example. Used for every technology file
+  (`libs.tech/*/openmempdk*`) and in prose describing this PDK variant's
+  own layer stack, devices, or generated decks.
+- Repository directory / GitHub repo checkout name: `openmempdk` --
+  kept distinct from the GitHub repo's own name (`OpenPDKCreator`)
+  deliberately: the checked-out tree doubles as `openmempdk`'s own
+  `$PDK_ROOT` entry, matching real open_pdks convention (see
+  [ADR 0014](ADR/0014-open-pdks-format-packaging.md),
+  [ADR 0015](ADR/0015-flatten-libs-tech.md)).
+- Primitive library name: `openmempdk_pr` -- the real open_pdks
+  library-exchange family/tag `openmempdk`'s packaged views use under
+  `libs.ref/openmempdk_pr/`.
 
 ## Device naming
 

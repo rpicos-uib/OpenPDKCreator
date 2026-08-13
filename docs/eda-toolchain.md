@@ -4,7 +4,7 @@ This is the concrete, installable toolchain behind
 [ADR 0007](ADR/0007-foss-eda-toolchain.md): one FOSS tool per concern,
 each tied to a specific `cells/<device>` view or `rules_db/`-generated
 file, covering analog, digital, and mixed-signal design against
-OpenMemPDK. No commercial tool is part of it, per
+`openmempdk`. No commercial tool is part of it, per
 [ADR 0001](ADR/0001-project-philosophy.md).
 
 Check what you have installed, and get install guidance for what you
@@ -55,7 +55,7 @@ maintained, all-in-one Docker/Podman image that already bundles Magic,
 KLayout, Netgen, xschem, ngspice, Xyce, OpenVAF, Yosys, OpenROAD,
 OpenSTA, and more, built and version-matched to work together. It
 targets SKY130/GF180/IHP130 PDKs but the tools themselves work
-unmodified against OpenMemPDK's own `rules_db/`-generated files (they
+unmodified against `openmempdk`'s own `rules_db/`-generated files (they
 don't know or care which PDK's rule deck they're loading). This is the
 recommended path for a new contributor who doesn't want to manage nine
 tools' build systems individually:

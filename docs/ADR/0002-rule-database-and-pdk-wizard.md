@@ -33,7 +33,7 @@ directly, in its `drc` block:
 # from a single rule database.
 ```
 
-Per [[0001-project-philosophy]], OpenMemPDK prioritizes interface
+Per [[0001-project-philosophy]], OpenPDKCreator prioritizes interface
 stability and explicit placeholders over premature fidelity, but it does
 not tolerate silent divergence between files that claim to describe the
 same technology fact. As soon as a contributor edits one of these files

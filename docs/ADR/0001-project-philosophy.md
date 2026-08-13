@@ -1,6 +1,6 @@
 # Title
 
-Project Philosophy and Repository Architecture for OpenMemPDK
+Project Philosophy and Repository Architecture for OpenPDKCreator
 
 # Status
 
@@ -12,10 +12,13 @@ Accepted
 
 # Context
 
-OpenMemPDK aims to become the first complete, open-source, OpenPDK-compatible
-Process Design Kit (PDK) for memristive technologies — a role analogous to
-what Sky130 occupies for open CMOS. No such reference PDK exists today for
-memristor-based analog, digital, and in-memory-computing design.
+This repository (renamed `OpenPDKCreator` in
+[ADR 0016](0016-openpdkcreator-tool-identity.md); referred to below by
+its name at the time, `OpenMemPDK`) aims to ship the first complete,
+open-source, OpenPDK-compatible Process Design Kit (PDK) for memristive
+technologies — a role analogous to what Sky130 occupies for open CMOS.
+No such reference PDK exists today for memristor-based analog, digital,
+and in-memory-computing design.
 
 Before any device, model, or verification content could be written, three
 foundational questions had to be answered:
@@ -38,7 +41,7 @@ build on.
 
 # Decision
 
-OpenMemPDK MUST follow an OpenPDK-style repository layout modeled on
+OpenPDKCreator MUST follow an OpenPDK-style repository layout modeled on
 SkyWater's SKY130, so that engineers already familiar with mature open PDKs
 can navigate the project without relearning conventions. Concretely, the
 top-level layout is:
@@ -58,7 +61,7 @@ openmempdk/
 └── pex/           # Parasitic extraction placeholders
 ```
 
-OpenMemPDK MUST separate **logical devices** from **physical technologies** as
+OpenPDKCreator MUST separate **logical devices** from **physical technologies** as
 a first-class architectural boundary. Circuit schematics reference logical
 primitives only; a technology library supplies layers, colors, DRC, LVS,
 extraction, compact models, and PCells for a specific fabrication process
@@ -67,14 +70,14 @@ encode assumptions about which technology realizes them. This is what allows
 the same schematic to retarget across memristive technologies without
 modification.
 
-OpenMemPDK MUST adopt a **specification-first** philosophy: documentation
+OpenPDKCreator MUST adopt a **specification-first** philosophy: documentation
 defines intended behavior, and software implements the documentation, not the
 reverse. Every directory carries a `README.md`; every architecturally
 significant decision is recorded as an ADR under `docs/ADR/`, numbered
 sequentially, using the template defined in the project's contributor
 instructions.
 
-OpenMemPDK MUST prioritize **repository shape and interface stability** over
+OpenPDKCreator MUST prioritize **repository shape and interface stability** over
 initial device fidelity. The first release intentionally ships:
 
 - a virtual, generic six-layer process (`M1`, `MEMOX`, `M2`, `MEMVIA`, `PIN`,
@@ -132,7 +135,7 @@ requires its own ADR per the AI Contributor Policy.
 
 **Interoperability.** Following established OpenPDK conventions (Magic,
 KLayout, LEF, Netgen, ngspice/Xyce entry points) makes it more likely that
-existing open-source EDA tooling can consume OpenMemPDK with minimal
+existing open-source EDA tooling can consume `openmempdk` with minimal
 adaptation, and lowers the barrier for tool maintainers to add memristor
 support.
 
