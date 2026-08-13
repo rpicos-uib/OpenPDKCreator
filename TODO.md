@@ -9,12 +9,33 @@ error messages, and the reasoning behind each item live in
 and
 [`docs/ADR/0013-predefined-cells-and-lef-abstracts.md`](docs/ADR/0013-predefined-cells-and-lef-abstracts.md)'s,
 and
-[`docs/ADR/0014-open-pdks-format-packaging.md`](docs/ADR/0014-open-pdks-format-packaging.md)'s
+[`docs/ADR/0014-open-pdks-format-packaging.md`](docs/ADR/0014-open-pdks-format-packaging.md)'s,
+and
+[`docs/ADR/0017-multi-project-support-and-open-pdks-import.md`](docs/ADR/0017-multi-project-support-and-open-pdks-import.md)'s
 Future Work sections and [`session.md`](session.md) — read those before
 starting any item below, they are not duplicated here.
 
 ## Next up
 
+- [ ] Switch projects within one running Wizard GUI session (a
+      `File > Open Project...` picker calling `project_paths.activate`
+      again on a live `WizardApp`) instead of requiring a restart with
+      a different `--project`. See ADR 0017's Future Work.
+- [ ] A real, meaningful `File > Save` final-format regenerator
+      (`.lyp`/DRC deck/PEX deck/LVS setup) for non-default projects --
+      deliberately skipped in ADR 0017's first pass, since a generator
+      that scales to a real, ~190-layer imported PDK is a substantially
+      different problem than this project's own ~9-check-type demo deck.
+- [ ] Deeper `scripts/import_open_pdks.py` rule-extraction coverage:
+      composite multi-step DRC checks, and KLayout DRC methods beyond
+      `.width()`/`.space()`/`.sep()` (`.separation()`, `.overlap()`,
+      `.enclosing()`). See ADR 0017's Future Work for exactly which
+      real construct (IHP's own `NW.b1`) this pass already confirms it
+      can't reliably parse.
+- [ ] Multi-family `libs.ref/` support: `scripts/import_open_pdks.py`
+      links one `--family`'s device views per run today; a real PDK
+      (IHP's SG13G2) can have several (`sg13g2_pr`, `sg13g2_io`,
+      `sg13g2_sram`, `sg13g2_stdcell`).
 - [x] ~~Wire a real "Package as open_pdks" action into the wizard~~ --
       done: Toolchain tab toolbar, "Package as open_pdks..." button plus
       an "Also remove stale files" checkbox, calling
@@ -42,6 +63,38 @@ starting any item below, they are not duplicated here.
       (filename/subckt-name mismatch, not a path depth one) --
       `examples/mem_packaged_layout_to_simulation/run.sh`'s bridge
       subckt still applies; see that ADR's Future Work.
+- [x] ~~Import an existing, real open_pdks-format PDK for editing, and
+      real multi-project support so it can actually be opened~~ -- done:
+      [ADR 0017](docs/ADR/0017-multi-project-support-and-open-pdks-import.md),
+      `scripts/pdk_wizard/project_paths.py`, `scripts/import_open_pdks.py`,
+      `python3 wizard.py --project <name>`. Verified against a real,
+      fetched subset of IHP's own open-source SG13G2 PDK: 377 real
+      layers imported byte-accurate from its real `.lyp`, real
+      technology files linked in unmodified, its GDS-only
+      `libs.ref/sg13g2_pr/` honestly linked as one reference file (no
+      per-device split exists to fabricate), and 5 real design rules
+      best-effort-extracted with byte-accurate values (3 real composite
+      checks correctly skipped, not guessed at). A real bug was caught
+      during this verification, not assumed away: the value-variable-to-
+      JSON-key indirection was computed but never used, silently
+      leaving every extracted rule's value `None` until compared against
+      the real source by hand.
+- [x] ~~Wire `scripts/import_open_pdks.py` into the wizard GUI itself~~
+      -- done: Toolchain tab's "Import PDK..." button
+      (`gui/import_pdk_dialog.py`, `ImportPdkDialog`) collects the
+      external PDK root, project name, optional `libs.ref` family, and
+      a dry-run checkbox, then calls `import_open_pdks.run_import` in-
+      process after an explicit confirmation, the same footing
+      "Package as open_pdks..." already uses. Verified for real inside
+      the container against the same IHP scratch data (dry-run wrote
+      nothing and matched the CLI's own summary; a real run wrote real
+      files under `projects/<name>/`; the `"openmempdk"` name guard
+      correctly refuses). `scripts/pdk_wizard/tests/
+      test_import_pdk_dialog.py` covers the dialog's own validation/
+      confirmation/error-handling (10 tests, `run_import` mocked --
+      already covered separately against real data). This was
+      deliberately deferred out of the original pass; see ADR 0017's
+      Future Work.
 
 - [x] ~~Add a New/Remove Element sub-wizard and generic file-linking to
       the By Element tab~~ — done: `gui/new_element_wizard.py` asks

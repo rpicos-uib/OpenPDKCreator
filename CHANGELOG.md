@@ -8,6 +8,73 @@ The format follows a Keep a Changelog style, adapted for PDK releases.
 
 ### Added
 
+- Real multi-project support and a real, honestly-bounded importer for
+  external open_pdks-format PDKs. See
+  [ADR 0017](docs/ADR/0017-multi-project-support-and-open-pdks-import.md).
+  Every non-default project lives as one self-contained subtree,
+  `projects/<name>/{rules_db,cells,models,libs.tech}/` --
+  `python3 wizard.py --project <name>` opens (or creates, blank) one;
+  `openmempdk` itself is untouched, staying exactly where it is today.
+  `scripts/pdk_wizard/project_paths.py` (new) is the single,
+  authoritative definition of the convention, shared by the wizard and
+  the new `scripts/import_open_pdks.py`. `File > Save` only regenerates
+  final-format tech files for the default project; a non-default
+  project's `rules_db/*.yaml` is still written, with a clear status
+  message explaining why the rest is skipped.
+  `scripts/import_open_pdks.py` imports a real external PDK in four
+  honestly-bounded phases: real, reliable layer import from its `.lyp`;
+  real technology files linked in verbatim, never parsed; device/cell
+  views linked via the same machinery the New Element wizard already
+  uses (or honestly reported and linked as one reference file when no
+  per-device split exists); and best-effort, regex-based design-rule
+  extraction that reports what it can't confidently parse rather than
+  guessing. Verified against a real, fetched subset of IHP's own
+  open-source SG13G2 PDK: 377 real layers imported byte-accurate, and
+  5 real design rules extracted with byte-accurate numeric values
+  (3 real composite checks correctly skipped, not guessed at). A real
+  bug was caught during this verification: a value-variable-to-JSON-key
+  indirection was computed but never used, silently leaving every
+  extracted rule's value `None` until caught by comparing against the
+  real source by hand. A second real bug was caught by running the full
+  test suite: unconditionally reassigning the `gui/*.py` module path
+  constants on every `WizardApp` construction silently broke
+  `test_gui.py`'s own scratch-directory test isolation for the default
+  project -- fixed by skipping that reassignment entirely when the
+  default project is active.
+
+- `scripts/import_open_pdks.py` wired into the wizard GUI itself: the
+  Toolchain tab's new "Import PDK..." button
+  (`gui/import_pdk_dialog.py`, `ImportPdkDialog`) collects the external
+  PDK root, project name, optional `libs.ref` family, and a dry-run
+  checkbox, then calls `import_open_pdks.run_import` in-process after
+  an explicit confirmation naming exactly what will happen -- the same
+  footing "Package as open_pdks..." already established. Deliberately
+  deferred out of ADR 0017's original pass so the import logic could be
+  verified standalone first; see that ADR's Future Work. Verified for
+  real inside the container against the same IHP scratch data: a
+  dry-run wrote nothing and matched the CLI's own summary exactly; a
+  real run wrote real files under `projects/<name>/`; the
+  `"openmempdk"` name guard correctly refuses to import over the
+  default project. New `scripts/pdk_wizard/tests/
+  test_import_pdk_dialog.py` (10 tests) covers the dialog's own
+  validation/confirmation/error-handling, mocking `run_import` itself
+  (already covered separately against real data) -- full suite now 210
+  tests, all passing.
+
+- `tutorial/walkthrough.tex` extended with a new "Multi-project support
+  and importing a real open_pdks PDK" section covering the work above:
+  the real IHP evidence behind the importer's design, a real, captured
+  `import_open_pdks.py` log against a real local IHP subset, and two
+  real screenshots of the Wizard opened against the resulting imported
+  project (`--project`) -- produced by a new
+  `tutorial/generate_import_screenshots.py`, which imports into a real,
+  temporary `projects/ihp_sg13g2_demo/` and deletes it again afterward
+  (IHP's own real source data is not redistributed in this repository).
+  Two new Appendix module subsections (`project_paths.py`,
+  `import_open_pdks.py`, twelve modules total now). Found and fixed the
+  same class of LaTeX bug as the previous walkthrough session: three
+  function signatures overflowing their `description`-list label.
+
 - `tutorial/walkthrough.tex` extended to cover the Toolchain tab's
   `Package as open_pdks...` action (a real, freshly captured screenshot
   plus real, captured `export_open_pdks.py` output), a new "The

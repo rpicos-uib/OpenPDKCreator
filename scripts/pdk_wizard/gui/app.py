@@ -19,11 +19,12 @@ docs/ADR/0006-extracted-view-per-cell.md.
 
 from __future__ import annotations
 
+import argparse
 import time
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from .. import exporters, project_io
+from .. import exporters, project_io, project_paths
 from .device_models_view import DeviceModelsView
 from .devices_view import DevicesView
 from .docs_view import DocsView
@@ -76,23 +77,46 @@ ABOUT_TEXT = (
     "packages cells/<device>/<view>/* and models/* into the real "
     "open_pdks-format libs.ref/openmempdk_pr/ tree, via "
     "scripts/export_open_pdks.py.\n\n"
+    "'python3 wizard.py --project <name>' opens projects/<name>/ instead "
+    "of openmempdk's own default project -- created blank on first use, "
+    "or populated for real from an existing open_pdks-format PDK via "
+    "'python3 scripts/import_open_pdks.py <path> --name <name>'. "
+    "Final-format regeneration on Save is only available for the "
+    "default openmempdk project today.\n\n"
     "See docs/ADR/0002-rule-database-and-pdk-wizard.md, "
     "docs/ADR/0003-device-recognition-rules.md, "
     "docs/ADR/0004-compact-model-parameter-linkage.md, "
     "docs/ADR/0005-lvs-extraction-procedures-are-hand-authored.md, "
     "docs/ADR/0006-extracted-view-per-cell.md, "
-    "docs/ADR/0007-foss-eda-toolchain.md, and "
-    "docs/ADR/0014-open-pdks-format-packaging.md for the architecture, "
-    "and Help > PDK Wizard Guide for usage."
+    "docs/ADR/0007-foss-eda-toolchain.md, "
+    "docs/ADR/0014-open-pdks-format-packaging.md, and "
+    "docs/ADR/0017-multi-project-support-and-open-pdks-import.md for the "
+    "architecture, and Help > PDK Wizard Guide for usage."
 )
 
 
 class WizardApp:
-    def __init__(self, root: tk.Tk):
+    def __init__(self, root: tk.Tk, project_name: str | None = None):
+        self.paths = project_paths.resolve(project_name)
+        if not self.paths.is_default:
+            # Deliberately skipped for the default project: every
+            # gui/*.py module's CELLS_DIR/REPO_ROOT/MODELS_DIR already
+            # points at openmempdk's own real paths at import time, and
+            # scripts/pdk_wizard/tests/test_gui.py's own
+            # _isolated_wizard_app relies on being able to pre-patch
+            # those same constants (into a scratch temp directory)
+            # *before* constructing a WizardApp for the default
+            # project -- unconditionally reassigning them here would
+            # silently clobber that test isolation back to the real
+            # repository paths.
+            project_paths.activate(self.paths)  # before any tab view is built
+
         self.root = root
-        self.root.title(WINDOW_TITLE)
+        self.root.title(
+            WINDOW_TITLE if self.paths.is_default else f"{WINDOW_TITLE} -- {self.paths.name}"
+        )
         self.root.geometry("1100x650")
-        self.project = project_io.load_project()
+        self.project = project_io.load_project(self.paths.rules_db_dir)
 
         self._build_menu()
 
@@ -184,11 +208,24 @@ class WizardApp:
                 if commit:
                     commit()
                     break
-        project_io.save_program_format(self.project)
-        written = exporters.export_all(self.project)
-        self.status.set(
-            f"Saved rules_db/ and regenerated {len(written)} files at {time.strftime('%H:%M:%S')}"
-        )
+        project_io.save_program_format(self.project, self.paths.rules_db_dir)
+        if self.paths.is_default:
+            written = exporters.export_all(self.project)
+            self.status.set(
+                f"Saved rules_db/ and regenerated {len(written)} files at {time.strftime('%H:%M:%S')}"
+            )
+        else:
+            # Final-format regeneration (.lyp/DRC deck/PEX deck/LVS setup)
+            # is only meaningful for the default project today -- an
+            # imported project's real technology files (from
+            # scripts/import_open_pdks.py) already exist and are more
+            # authoritative than anything this still-mostly-placeholder
+            # rules_db/ could regenerate. See docs/ADR/0017's Decision.
+            self.status.set(
+                f"Saved {self.paths.name}/rules_db/ at {time.strftime('%H:%M:%S')} "
+                "(final-format regeneration is only available for the default "
+                "openmempdk project)"
+            )
         for view in self.views.values():
             if hasattr(view, "refresh"):
                 view.refresh()
@@ -198,7 +235,7 @@ class WizardApp:
             "Reload from disk", "Discard unsaved changes and reload rules_db/ from disk?"
         ):
             return
-        self.project = project_io.load_project()
+        self.project = project_io.load_project(self.paths.rules_db_dir)
         for view in self.views.values():
             if hasattr(view, "refresh"):
                 view.refresh()
@@ -206,8 +243,19 @@ class WizardApp:
 
 
 def main():
+    parser = argparse.ArgumentParser(description="OpenPDKCreator PDK Wizard")
+    parser.add_argument(
+        "--project",
+        default=None,
+        help="Open projects/<name>/ instead of openmempdk's own, default, "
+             "repository-root project. Created blank on first use if it "
+             "doesn't exist yet. See docs/ADR/0017-multi-project-support-"
+             "and-open-pdks-import.md.",
+    )
+    args = parser.parse_args()
+
     root = tk.Tk()
-    WizardApp(root)
+    WizardApp(root, project_name=args.project)
     root.mainloop()
 
 

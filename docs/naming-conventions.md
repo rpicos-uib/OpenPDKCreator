@@ -24,6 +24,13 @@ are three distinct names, not one:
 - Primitive library name: `openmempdk_pr` -- the real open_pdks
   library-exchange family/tag `openmempdk`'s packaged views use under
   `libs.ref/openmempdk_pr/`.
+- Other project names: arbitrary, user-chosen, lowercase-with-
+  underscores by convention (e.g. `ihp_sg13g2`) -- every project other
+  than `openmempdk` lives under `projects/<name>/`, created via
+  `python3 wizard.py --project <name>` or populated via `python3
+  scripts/import_open_pdks.py <path> --name <name>` (see
+  [ADR 0017](ADR/0017-multi-project-support-and-open-pdks-import.md)).
+  `openmempdk` itself is never aliased into `projects/openmempdk/`.
 
 ## Device naming
 

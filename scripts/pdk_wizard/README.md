@@ -28,9 +28,18 @@ Requires only the Python standard library plus PyYAML (`pip install
 pyyaml` if not already present). No other dependency is needed —
 Tkinter ships with CPython.
 
+`--project <name>` opens `projects/<name>/` instead of `openmempdk`'s
+own default project — created blank on first use, or populated for real
+from an external open_pdks-format PDK via
+`python3 scripts/import_open_pdks.py <path> --name <name>` first. See
+[ADR 0017](../../docs/ADR/0017-multi-project-support-and-open-pdks-import.md).
+Switching projects means restarting with a different `--project`; there
+is no in-session picker yet.
+
 ## What it does
 
-- **Overview tab** — scans the whole `openmempdk/` tree for
+- **Overview tab** — scans the active project's own tree (`openmempdk`'s
+  own, or `projects/<name>/` when `--project <name>` is given) for
   `TODO` / `FILL_THE_CORRECT_VALUE` markers, bucketed by top-level
   directory, so you can see at a glance what still needs data. Layers,
   Design Rules, Extraction Rules, Devices, and Device Models entries are
@@ -182,6 +191,16 @@ step) stays available on the By Element tab's own cards afterward.
   "Also remove stale files" checkbox opts into `--clean`'s behavior
   (removing packaged files whose real source no longer exists). See
   [ADR 0014](../../docs/ADR/0014-open-pdks-format-packaging.md).
+  "Import PDK..." (`gui/import_pdk_dialog.py`) opens a small dialog
+  collecting an external open_pdks-format PDK's root directory (with a
+  Browse button), a project name, an optional `libs.ref` family, and a
+  dry-run checkbox, then calls the standalone
+  `scripts/import_open_pdks.py`'s `run_import()` in-process — same
+  footing as Package — after an explicit confirmation naming exactly
+  what will happen. A successful, non-dry-run import lands in
+  `projects/<name>/`; open it with `python3 wizard.py --project <name>`
+  (switching projects within one running session isn't supported yet).
+  See [ADR 0017](../../docs/ADR/0017-multi-project-support-and-open-pdks-import.md).
 - **Docs tab** — browse every Markdown file in the repo; View by default,
   Edit to make it editable, Save to write it back to disk.
 - **Help menu** — "PDK Wizard Guide" opens this file in the Docs tab;

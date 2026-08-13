@@ -76,6 +76,19 @@ only) extends to its tests.
   `--run` always refuses; `--run` executes nothing but the one recorded
   `user_local` command; `install` without `--run` never calls
   `subprocess` at all).
+- `test_import_pdk_dialog.py` — the Toolchain tab's "Import PDK..."
+  form (`gui/import_pdk_dialog.py`, ADR 0017): validation (missing/
+  nonexistent PDK root, empty name, the `"openmempdk"` default-project
+  guard, each asserted to never reach `run_import`), the confirmation
+  gate (declining never calls `run_import`), dry-run vs. real-run
+  argument passing and summary rendering (including the real-run-only
+  restart instruction), a `run_import` failure surfacing via
+  `messagebox.showerror` without crashing, and the Browse button's
+  root-fill/name-default behavior. `import_open_pdks.run_import` itself
+  is mocked here — it's already covered end-to-end against real IHP
+  data separately (see ADR 0017's own verification) — the same split
+  `test_gui.py`'s Toolchain-tab tests use for `export_open_pdks.
+  export_all`.
 
 ## Isolation discipline
 

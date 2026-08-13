@@ -1,7 +1,9 @@
 # Session notes — resume point
 
-Last updated: 2026-08-12 (libs.tech flattening ADR 0015; walkthrough
-extended with open_pdks packaging, format explainer, Python API appendix).
+Last updated: 2026-08-13 (renamed to OpenPDKCreator, ADR 0016; real
+multi-project support + open_pdks importer, ADR 0017; walkthrough
+extended to cover both; the importer now also wired into the wizard
+GUI itself).
 
 This file exists so work on OpenPDKCreator can pick up cleanly from a
 different computer. It is a snapshot, not part of the PDK specification
@@ -1549,6 +1551,166 @@ defect class actually fixed above); the remaining ~50 `Underfull`
 warnings are ordinary loose-spacing notices (`\sloppy` was already set
 before this session touched the file) and pre-date this change, not a
 new regression. 53 pages, up from the original 40.
+
+## Renamed to OpenPDKCreator; real multi-project support and an open_pdks importer
+
+Asked to rename the project (it had grown well past "a memristor PDK")
+and, separately, to add an "import function" for a real external
+open_pdks PDK (IHP's SG13G2 named as the example). Both landed in this
+session, the rename first.
+
+**Rename.** A dedicated survey of every `OpenMemPDK`/`openmempdk`
+occurrence found the real shape of the problem before touching
+anything: most of the repository's own prose described the tool and
+the demo PDK as the same thing (`README.md`: *"OpenMemPDK is an
+open-source process design kit..."* -- true of the demo content, false
+of the toolchain that authors it). Renamed the tool/project to
+`OpenPDKCreator`; kept `openmempdk` as the demo PDK's own name
+(explicit user choice -- it's a real, distinct memristor PDK); kept the
+repository's own top-level directory named `openmempdk` too, for two
+real, concrete reasons found during the survey, not a style call: the
+container's own `/foss/designs/openmempdk` working directory and every
+`tutorial/sim/*` fixture hardcode that absolute path, and ADR 0014/0015
+already document the repo root doubling as `openmempdk`'s own
+`$PDK_ROOT` entry. Sentences that conflated tool-and-PDK were rewritten,
+not mechanically substituted (`docs/ADR/0016`). Renamed the GitHub repo
+too (`gh repo rename`) and set its About description/topics.
+
+**Multi-project support + import.** Asked directly for an "import
+function" for a real external open_pdks PDK; clarified mid-planning
+that this was really a request for real multi-project support ("we
+need to be able to use/create/import different PDK[s]... store all of
+this in different locations"), not just a one-way script nobody could
+then open. Researched both halves against real evidence before
+designing anything:
+
+- Fetched IHP-Open-PDK's actual structure via the real GitHub API --
+  confirmed its `.lyp` has the four fields this project's own `Layer`
+  model already tracks on every real entry (a reliable import target),
+  but its `libs.tech/magic/` has ~30 interdependent real Tcl/tech files
+  and its real KLayout DRC deck `include`s ~25 rule-deck files with
+  values loaded from a separate JSON config by variable name -- no
+  generic algorithm decompiles that into a structured schema, and none
+  was attempted.
+- Read the real wizard code and found `WizardApp.__init__`/`save()`/
+  `reload()` all call `project_io`'s functions bare, even though those
+  functions already accept a directory parameter; found six `gui/*.py`
+  modules each independently define their own `CELLS_DIR`/`REPO_ROOT`/
+  `MODELS_DIR`; found `test_gui.py`'s own `_isolated_wizard_app`
+  already proves the exact redirection mechanism multi-project support
+  needs (as a temporary, reverted test patch).
+
+Built `scripts/pdk_wizard/project_paths.py` (the single, shared
+definition of `projects/<name>/{rules_db,cells,models,libs.tech}/`,
+`resolve`/`activate`), wired `wizard.py --project <name>` through
+`gui/app.py`, and built `scripts/import_open_pdks.py` (four phases:
+real layer import; real technology-file linking, never parsed; real
+device-view linking reusing `element_scaffold.py`; best-effort,
+regex-based design-rule extraction, honestly reporting what it can't
+parse). `File > Save` only regenerates final-format tech files for the
+default project -- an imported PDK's real files are already more
+authoritative than anything a placeholder `rules_db/` could regenerate.
+
+Verified against a real, fetched subset of IHP's actual SG13G2 PDK
+(sparse-downloaded, not a full ~400MB clone): 377 real layers imported
+byte-accurate against the raw `.lyp` (confirmed `Substrate.drawing` ->
+`40/0` -> `#ffffff`/`#ffffff`, matching the real file exactly); real
+technology files linked in; its GDS-only `libs.ref/sg13g2_pr/` (no
+per-device split at all) honestly reported and linked as one reference
+file rather than a fabricated split; 5 real design rules extracted with
+byte-accurate values (`NW.b`/`NW.f1`/`NW.f1.digibnd`/`Act.a`/`Act.b`,
+cross-checked against the real `sg13g2_tech_default.json` by hand) and
+3 real composite checks (`NW.b1` and its two constituent sub-checks)
+correctly skipped rather than guessed at.
+
+Two real bugs caught by actually running things, not assumed away:
+
+1. The value-variable-to-JSON-key indirection (`nw_b_value` ->
+   `'NW_b'` -> `0.62`) was computed (`value_var_to_key`) but never
+   actually used in the value lookup -- every extracted rule's `value`
+   silently stayed `None` until caught by comparing the real written
+   YAML against the real JSON config by hand.
+2. `WizardApp.__init__` originally called `project_paths.activate()`
+   unconditionally, including for the *default* project -- which
+   silently clobbered `test_gui.py`'s own scratch-directory patches
+   back to the real repository paths, defeating its whole test
+   isolation. Caught by running the full 200-test suite (one real
+   failure, `test_save_invokes_program_format_save_and_export_all_
+   exactly_once`), not by inspection. Fixed by skipping `activate()`
+   entirely when the default project is active.
+
+Full 200-test suite, all 6 `examples/*/run.sh`, `check_cell_coherence.
+py`, and `export_open_pdks.py` re-verified with zero regressions
+afterward. The real IHP test fixture (`projects/ihp_test/`, ~1.8MB of
+real third-party data) was deleted before committing -- it's Apache-2.0
+licensed and fine to fetch/test against locally, but has no reason to
+be redistributed inside this repository's own history.
+
+**Walkthrough extended to cover both** (a new
+`tutorial/generate_import_screenshots.py`, matching
+`generate_screenshots.py`'s own real-xwd-capture convention): imports a
+real, local IHP subset into a real, temporary
+`projects/ihp_sg13g2_demo/`, screenshots the real Wizard opened against
+it, then deletes the project again the same way the ADR 0017
+verification itself did. New `\section{Multi-project support and
+importing a real open\_pdks PDK}` in `walkthrough.tex` -- the real
+captured import log (`sim/import_open_pdks_log.txt`), both real
+screenshots, and two new Appendix module subsections
+(`project_paths.py`, `import_open_pdks.py`, now twelve modules total).
+Found the same class of LaTeX bug as the previous walkthrough session
+while compiling: three `\item[\texttt{...}]` labels (one 284pt over the
+margin) overflowed since a `description` list's own label never wraps
+regardless of content -- fixed the same way, moving each long signature
+out of the label and into the wrapping body text. `pdflatex` compiles
+clean afterward: zero undefined refs, zero overfull boxes, 58 pages.
+
+## Import script wired into the wizard GUI (ADR 0017, this session)
+
+ADR 0017's original pass deliberately shipped `import_open_pdks.py` as
+a standalone CLI script first, per an explicit choice made mid-planning
+("Standalone script first (Recommended)") so the import logic itself
+could be verified against real IHP data before adding a GUI layer on
+top. This session closed that gap: the Toolchain tab now has a real
+"Import PDK..." button next to "Package as open_pdks..." button,
+opening a new `gui/import_pdk_dialog.py` (`ImportPdkDialog`) -- a form
+collecting the external PDK root (with a Browse button that
+auto-fills the project name from its basename), project name, optional
+`libs.ref` family, and a dry-run checkbox, then calling
+`import_open_pdks.run_import` in-process after an explicit
+`messagebox.askyesno` confirmation naming exactly what will happen,
+the same footing "Package as open_pdks..." already established.
+Guards against importing over the literal `"openmempdk"` project name.
+
+Verified for real inside the IIC-OSIC-TOOLS container, not just by
+inspection: constructed a real `WizardApp`, opened the Toolchain tab,
+drove `ImportPdkDialog` directly against the same real IHP scratch data
+ADR 0017's own verification used. A dry-run produced output identical
+to the CLI's own summary (377 layers, 5 rules extracted, 3 skipped) and
+confirmed zero files written. A real (non-dry-run) run wrote real files
+under `projects/ihp_gui_test/` (`rules_db/`, `libs.tech/{imported_
+reference,klayout,magic}/`) and showed the expected restart-instruction
+line (switching projects within one running session still isn't
+supported -- that's the next ADR 0017 Future Work item). The
+`"openmempdk"` name guard correctly triggered `messagebox.showerror`
+with the exact expected message. The real `projects/ihp_gui_test/` test
+artifact was deleted afterward, same discipline as every other real
+IHP-data verification this project has done.
+
+New `scripts/pdk_wizard/tests/test_import_pdk_dialog.py` (10 tests)
+covers the dialog's own responsibility -- form validation, the
+confirmation gate, dry-run vs. real-run argument passing and summary
+rendering, a `run_import` failure surfacing via `messagebox.showerror`
+without crashing, and the Browse button's fill/default-name behavior --
+mocking `import_open_pdks.run_import` itself (already covered
+separately against real data), the same split `test_gui.py`'s
+Toolchain-tab tests use for `export_open_pdks.export_all`. Full suite
+re-run afterward: 210/210 tests passing (200 existing + 10 new), zero
+regressions.
+
+ADR 0017's own Future Work section, `TODO.md`, and `CHANGELOG.md` were
+all updated to mark this done, following the same `~~...~~` -- done:
+precedent ADR 0014 set when its own "Package as open_pdks" button was
+wired in.
 
 ## How to resume
 

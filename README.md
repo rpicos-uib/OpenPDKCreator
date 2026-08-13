@@ -71,6 +71,15 @@ The canonical layer numbering is documented in `docs/layer-definitions.md` and i
    digital synthesis/place-and-route) this PDK is designed against, and
    how to check what you have installed
    (`python3 scripts/eda_tools.py check`).
+8. OpenPDKCreator isn't limited to `openmempdk`: `python3 wizard.py
+   --project <name>` opens (or creates, blank, on first use) a second,
+   fully separate project under `projects/<name>/`, and `python3
+   scripts/import_open_pdks.py <path-to-a-real-open_pdks-PDK> --name
+   <name>` populates one for real from an existing open_pdks-format PDK
+   (layers, technology files, device views, and a best-effort pass at
+   design rules -- see
+   [ADR 0017](docs/ADR/0017-multi-project-support-and-open-pdks-import.md)
+   for exactly what is and isn't automated, and why).
 
 ## Status
 

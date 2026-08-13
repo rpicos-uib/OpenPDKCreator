@@ -19,6 +19,7 @@
 | `pex/` | Parasitic extraction placeholders |
 | `rules_db/` | Authoritative, program-format source of truth for layers, design rules, extraction parameters, device-recognition rules, and device-to-compact-model bindings (see [ADR 0002](ADR/0002-rule-database-and-pdk-wizard.md), [ADR 0003](ADR/0003-device-recognition-rules.md), [ADR 0004](ADR/0004-compact-model-parameter-linkage.md), [ADR 0005](ADR/0005-lvs-extraction-procedures-are-hand-authored.md), and [ADR 0006](ADR/0006-extracted-view-per-cell.md)) |
 | `tutorial/` | `walkthrough.tex`: a step-by-step PDK Wizard walkthrough (blank project through a native and a hierarchical element, real screenshots/logs/plots throughout, none fabricated), `slides.tex`: a Beamer slide-deck version of it, plus the scripts that generated both |
+| `projects/` | Every non-default project's own self-contained subtree, `projects/<name>/{rules_db,cells,models,libs.tech}/` -- created blank via `python3 wizard.py --project <name>`, or populated for real from an external open_pdks-format PDK via `python3 scripts/import_open_pdks.py <path> --name <name>` (see [ADR 0017](ADR/0017-multi-project-support-and-open-pdks-import.md)). Does not exist until a first non-default project is created or imported. |
 
 `libs.tech/klayout/openmempdk.lyp`, the layer-map and
 LVS-boolean-rules files under `docs/foundry_handoff_template/`,

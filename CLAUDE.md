@@ -363,7 +363,7 @@ see docs/ADR/0004, 0005, and 0006 before building anything that
 generates a model's equations, an extraction algorithm, or a symbol's
 raw geometry from code.
 
-`docs/ADR/` (0001 through 0016, `docs/ADR/README.md` is the index) is
+`docs/ADR/` (0001 through 0017, `docs/ADR/README.md` is the index) is
 the authoritative record of *why* the repository is shaped this way --
 read it before assuming an architectural question is still open. In
 order: 0001 project philosophy and repository architecture; 0002 the
@@ -599,8 +599,65 @@ fixture's hardcoded absolute path). Sentences that conflated the two
 were rewritten, not mechanically substituted, so nothing ships a false
 claim about what the tool is.
 
+[ADR 0017](docs/ADR/0017-multi-project-support-and-open-pdks-import.md)
+adds real multi-project support and a real, honestly-bounded importer
+for external open_pdks-format PDKs. Every non-default project lives as
+one self-contained subtree, `projects/<name>/{rules_db,cells,models,
+libs.tech}/` -- `openmempdk` itself is untouched, staying exactly where
+it is today at the repository root. `scripts/pdk_wizard/project_paths.py`
+(new) is the single, authoritative definition of that convention
+(`resolve`/`activate`), shared by the wizard (`python3 wizard.py
+--project <name>`, threaded through `gui/app.py`) and the new
+`scripts/import_open_pdks.py`. `activate()` reassigns the seven
+`gui/*.py` module-level `CELLS_DIR`/`REPO_ROOT`/`MODELS_DIR` constants
+found by a dedicated survey -- the same mechanism
+`scripts/pdk_wizard/tests/test_gui.py`'s own `_isolated_wizard_app`
+already proved correct for test isolation, made real and permanent (but
+deliberately skipped for the *default* project specifically so it can
+never clobber that same test isolation -- a real bug caught by running
+the full suite, not assumed safe). `completeness.overview()` gained a
+`root` parameter for the same reason (its old bare default silently
+scanned `openmempdk`'s own tree regardless of which project was active).
+`File > Save` only regenerates final-format tech files
+(`exporters.export_all()`) for the default project; a non-default
+project's `rules_db/*.yaml` is still written, with a clear status-bar
+message explaining why the rest is skipped.
+
+`scripts/import_open_pdks.py` was verified against a real, fetched
+subset of IHP's own open-source SG13G2 PDK (`github.com/IHP-GmbH/
+IHP-Open-PDK`), not assumed: its real `.lyp` (377 real layer entries,
+confirmed byte-accurate after import), a handful of real Magic tech/
+`.tcl` files, real KLayout DRC rule-deck files, and its real GDS-only
+`libs.ref/sg13g2_pr/` (no per-device split -- linked as a single
+technology-level reference file, honestly reported as such rather than
+fabricating a split). The best-effort design-rule extraction correctly
+pulled 5 real rules with real, byte-accurate numeric values (cross-
+referenced against IHP's own JSON config by variable name) and
+correctly skipped 3 real composite-check constructs it can't reliably
+parse, each reported by exact file:line -- verified by hand against the
+real source, not just "didn't crash." A real bug was caught this way
+during development: the value-variable-to-JSON-key indirection was
+computed but never actually used, silently leaving every extracted
+rule's `value` as `None` until the mismatch was noticed and fixed by
+comparing extracted output against the real JSON file directly.
+
+The import script is now also wired into the wizard GUI itself: the
+Toolchain tab's "Import PDK..." button (`gui/import_pdk_dialog.py`,
+`ImportPdkDialog`) collects the external PDK root, project name,
+optional `libs.ref` family, and a dry-run checkbox, then calls
+`import_open_pdks.run_import` in-process after an explicit
+confirmation naming exactly what will happen -- the same footing
+"Package as open_pdks..." already established. Verified for real
+inside the container: a dry-run against the same real IHP scratch data
+above wrote nothing and showed the identical summary the CLI itself
+prints; a real (non-dry-run) run wrote real files under
+`projects/<name>/`; the `"openmempdk"` name guard correctly refuses to
+import over the default project. This was deliberately deferred out of
+ADR 0017's original pass (the user chose to verify the import logic
+standalone first); see that ADR's Future Work for the full story.
+
 `scripts/pdk_wizard/tests/` is a real, isolated, stdlib-only automated
-test suite (200 tests as of this writing, verified passing under a real
+test suite (210 tests as of this writing, verified passing under a real
 Tk/Xvnc display inside the IIC-OSIC-TOOLS container): `python3 -m unittest
 discover -s scripts/pdk_wizard/tests -t scripts -v` from the repository
 root. See `scripts/pdk_wizard/tests/README.md` for what's covered

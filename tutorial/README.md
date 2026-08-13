@@ -11,8 +11,10 @@ rather than the originally-requested `MEMANTI` (antiparallel union) --
 repository (ADR 0011's Future Work), not something this document fabricates
 a working example of. It then documents the Toolchain tab's
 `Package as open_pdks...` action, explains the real open_pdks on-disk
-format that produces (ADR 0014/0015), and closes with a full public-function
-reference (Appendix A) for the ten core Python modules underneath the GUI.
+format that produces (ADR 0014/0015), covers real multi-project support
+and importing an external open_pdks PDK (ADR 0017), and closes with a
+full public-function reference (Appendix A) for the twelve core Python
+modules underneath the GUI.
 
 Compile with any TeX distribution (e.g. paste into Overleaf) --
 `pdflatex walkthrough.tex` twice for the cross-references. Only standard
@@ -49,6 +51,21 @@ already depends on (see `docs/eda-toolchain.md`; a display -- real or Xvnc
   version-controlled, so it just regenerates already-committed content
   byte-identically (see ADR 0014's Future Work) rather than writing anything
   new.
+- `generate_import_screenshots.py` produces `figures/32_*.png` and
+  `figures/33_*.png` (the multi-project/open_pdks-import section, ADR
+  0017): imports a real, local subset of IHP's own open-source SG13G2
+  PDK into a real, temporary `projects/ihp_sg13g2_demo/` via
+  `scripts/import_open_pdks.py`, screenshots the real Wizard opened
+  against it (`--project ihp_sg13g2_demo`), then deletes that project
+  again -- IHP's own real source data is not redistributed inside this
+  repository (Apache-2.0 licensed, fine to fetch/test against locally,
+  no reason to commit it here). Also writes
+  `sim/import_open_pdks_log.txt`, the real captured terminal output
+  `walkthrough.tex`'s own lstlisting reproduces. Run from the repository
+  root, with a real local IHP subset already fetched somewhere reachable
+  (see ADR 0017's own verification for exactly which files):
+  `DISPLAY=:1 python3 tutorial/generate_import_screenshots.py
+  <path-to-real-ihp-subset>`.
 - `sim/mem_iv.spice` + `sim/plot_mem_iv.py` reproduce `figures/25_mem_iv_sweep.png`
   (real `ngspice` transient of `MEM`'s pinched hysteresis loop, `tt` corner).
 - `sim/mempar_iv.spice` + `sim/plot_mempar_iv.py` reproduce

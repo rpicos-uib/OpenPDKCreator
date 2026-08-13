@@ -1,0 +1,11 @@
+Imported into projects/ihp_sg13g2_demo/:
+  layers: 377
+  libs.tech/magic/: 4 file(s)
+  libs.tech/klayout/: 5 file(s)
+  libs.tech/imported_reference/: 1 file(s)
+  note: libs.ref/sg13g2_pr/ has no recognized per-device <family>__<tag>.<ext> split (1 file(s) found across 1 view dir(s)) -- linked as technology-level reference under libs.tech/imported_reference/sg13g2_pr/, not split per device.
+  design rules extracted: 5 (status: placeholder, verify before trusting)
+  design rules skipped (not auto-extracted): 3
+    - libs.tech/klayout/tech/drc/rule_decks/feol/5_1_nwell.drc:44: 'NW.b1' -- .output() on 'nw_b1', which isn't a direct width()/space()/sep() result (a composite or derived check -- not auto-extracted)
+    - libs.tech/klayout/tech/drc/rule_decks/feol/5_1_nwell.drc:41: 'nw_b1_l1' has a real width()/space()/sep() call but no matching .output() found on that exact variable (not auto-extracted)
+    - libs.tech/klayout/tech/drc/rule_decks/feol/5_1_nwell.drc:42: 'nw_b1_l2' has a real width()/space()/sep() call but no matching .output() found on that exact variable (not auto-extracted)

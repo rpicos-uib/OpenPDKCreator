@@ -40,6 +40,13 @@ this involves no external tool or process -- it is called in-process,
 the same way ``exporters.export_all()`` already is for ``File > Save``,
 after the same explicit confirmation dialog naming exactly what it will
 do.
+
+"Import PDK..." opens ``gui/import_pdk_dialog.py``, a small form
+collecting the real inputs ``scripts/import_open_pdks.py`` needs (an
+external open_pdks-format PDK root, a project name, an optional
+``libs.ref`` family) and calling it in-process, the same footing as
+Package -- see docs/ADR/0017-multi-project-support-and-open-pdks-
+import.md.
 """
 
 from __future__ import annotations
@@ -53,6 +60,8 @@ from tkinter import messagebox, ttk
 
 import eda_tools
 import export_open_pdks
+
+from .import_pdk_dialog import ImportPdkDialog
 
 
 class ToolsView(ttk.Frame):
@@ -91,6 +100,9 @@ class ToolsView(ttk.Frame):
         ).pack(side="right", padx=(0, 12))
         ttk.Button(
             toolbar, text="Package as open_pdks...", command=self._confirm_and_package,
+        ).pack(side="right", padx=(0, 6))
+        ttk.Button(
+            toolbar, text="Import PDK...", command=self._open_import_dialog,
         ).pack(side="right", padx=(0, 6))
 
     # -- table ---------------------------------------------------
@@ -339,6 +351,11 @@ class ToolsView(ttk.Frame):
         if clean:
             message += f"; removed {len(removed)} stale file(s)"
         self.app.status.set(f"{message} at {time.strftime('%H:%M:%S')}")
+
+    # -- import PDK (opens its own dialog; in-process, no external tool) ----
+
+    def _open_import_dialog(self):
+        ImportPdkDialog(self.winfo_toplevel())
 
     # -- install (only ever for a non-privileged user_local command) --------
 

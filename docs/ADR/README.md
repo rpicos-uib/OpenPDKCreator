@@ -31,6 +31,7 @@ sources conflict with an ADR, the ADR wins.
 | [0014](0014-open-pdks-format-packaging.md) | Packaging `libs.ref/`: Exporting the Wizard's Data as a Real, Installable open_pdks-Format PDK | Accepted |
 | [0015](0015-flatten-libs-tech.md) | Flattening `libs.tech/`: Dropping the Redundant `openmempdk/` Nesting to Match Real open_pdks | Accepted |
 | [0016](0016-openpdkcreator-tool-identity.md) | Renaming the Project: `OpenPDKCreator` Is the Tool, `openmempdk` Is the Demo PDK It Ships | Accepted |
+| [0017](0017-multi-project-support-and-open-pdks-import.md) | Multi-Project Support (`projects/<name>/`) and a Real, Honestly-Bounded open_pdks Importer | Accepted |
 
 ## Process
 

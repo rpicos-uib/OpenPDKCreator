@@ -78,14 +78,22 @@ truth for layers, design rules, extraction/PEX parameters, device-recognition
 rules, and device-to-compact-model bindings. This walkthrough drives that
 real GUI, live, against a genuinely empty project (no layers, no devices,
 nothing in \texttt{rules\_db/} at all) and builds it up into two working
-device cells, capturing a real screenshot after every step. Section~\ref{sec:packaging}
-onward extends the walkthrough past that point: how the wizard packages
-everything it just authored into the real open\_pdks format
-(Section~\ref{sec:openpdksformat}), and, in
-Appendix~\ref{app:pythonref}, a reference for every public function in
-the ten core Python modules underneath the GUI -- useful once a reader
-wants to script against this repository directly, e.g. from a CI job or
-an external generator, rather than through the Tk interface.
+device cells, capturing a real screenshot after every step. (This
+document, and the tool itself, were renamed \texttt{OpenPDKCreator}
+after the walkthrough below was first written -- see
+\href{https://github.com/rpicos-uib/OpenPDKCreator/blob/main/docs/ADR/0016-openpdkcreator-tool-identity.md}{ADR
+0016}: the tool had grown into a general PDK-authoring toolkit, not just
+a single memristor PDK, and \texttt{openmempdk} is now understood as the
+one real, worked-example PDK it ships, not the whole project.)
+Section~\ref{sec:packaging} onward extends the walkthrough past that
+point: how the wizard packages everything it just authored into the
+real open\_pdks format (Section~\ref{sec:openpdksformat}), how it opens
+and imports \emph{other} PDKs entirely (Section~\ref{sec:multiproject}),
+and, in Appendix~\ref{app:pythonref}, a reference for every public
+function in the twelve core Python modules underneath the GUI -- useful
+once a reader wants to script against this repository directly, e.g.
+from a CI job or an external generator, rather than through the Tk
+interface.
 
 \subsection{How this document was produced}
 
@@ -1555,6 +1563,190 @@ assumed correct because it was correct once.
 
 \clearpage
 % ============================================================
+\section{Multi-project support and importing a real open\_pdks PDK}
+\label{sec:multiproject}
+% ============================================================
+
+Everything so far has authored, packaged, or extracted exactly one PDK:
+\texttt{openmempdk}. But OpenPDKCreator's own tooling -- \texttt{rules\_db/},
+the Wizard, \texttt{eda\_tools.py}, \texttt{export\_open\_pdks.py},
+\texttt{check\_cell\_coherence.py} -- was never actually memristor-specific
+(Section~\ref{sec:openpdksformat}'s own packaging logic works purely off
+whatever real content sits under \texttt{cells/}/\texttt{models/}). This
+section covers the natural next question: can OpenPDKCreator use,
+create, or import a PDK other than \texttt{openmempdk}? As of
+\href{https://github.com/rpicos-uib/OpenPDKCreator/blob/main/docs/ADR/0017-multi-project-support-and-open-pdks-import.md}{ADR
+0017}, yes -- with the same honesty this document has applied
+throughout: real, reliable capability where it exists (layer import),
+and an explicit, reported boundary where a fully general solution
+genuinely doesn't exist (design-rule/LVS decompilation).
+
+\subsection{Every non-default project is its own subtree}
+
+\texttt{openmempdk} keeps living exactly where it always has, at the
+repository root -- nothing about it changed. Every \emph{other} project
+lives as one self-contained subtree,
+\texttt{projects/\allowbreak\textless name\textgreater/\allowbreak\{rules\_db,cells,models,libs.tech\}/},
+resolved by a single new module,
+\texttt{scripts/pdk\_wizard/project\_paths.py}, shared by the wizard and
+the importer so the convention can never drift between the two.
+\texttt{python3 wizard.py --project \textless name\textgreater} opens
+it -- blank, on first use (\texttt{project\_io.load\_project} already
+treats a missing \texttt{rules\_db\_dir} as an empty project, so
+"create" and "open" are the same code path), or already populated by a
+real import (below). The window title changes to show which project is
+active (Figure~\ref{fig:importlayers}), and \emph{File~$>$~Save} only
+regenerates final-format tech files
+(\texttt{exporters.export\_all()}) for the default project -- an
+imported PDK's own real technology files are already more authoritative
+than anything this project's still-mostly-placeholder \texttt{rules\_db/}
+could regenerate for it.
+
+Switching which \texttt{gui/*.py} module points at which project's
+files turned out to already have a proven blueprint: this repository's
+own \texttt{scripts/pdk\_wizard/tests/test\_gui.py} redirects the exact
+same seven module-level constants into a scratch directory for every
+test it runs, to guarantee tests can never touch the real repository.
+\texttt{project\_paths.activate()} is that same real mechanism, made
+permanent instead of reverted after each test -- with one real
+correction found by running the full suite, not assumed safe: doing
+this unconditionally, even for the default project, silently clobbered
+\texttt{test\_gui.py}'s own scratch-directory patches back to the real
+repository paths, since a plain attribute reassignment inside
+\texttt{WizardApp.\_\_init\_\_} runs \emph{after} a test's own
+\texttt{mock.patch} has already taken effect. Fixed by skipping
+\texttt{activate()} entirely when the default project is active.
+
+\subsection{Importing a real, external open\_pdks PDK}
+\label{sec:import}
+
+\texttt{scripts/import\_open\_pdks.py} is the reverse of
+Section~\ref{sec:openpdksformat}'s own \texttt{export\_open\_pdks.py}:
+given a real, external open\_pdks-format PDK, bring it into a
+\texttt{projects/\textless name\textgreater/} for editing. It was
+designed and verified against IHP's own real, open-source SG13G2 PDK
+(\texttt{github.com/IHP-GmbH/IHP-Open-PDK}), fetched via the real
+GitHub API, not assumed -- and what that PDK's real structure actually
+looks like directly shaped the design:
+
+\begin{itemize}
+  \item Its real KLayout \texttt{.lyp} has $\sim$190 real layers, each
+  with far more fields than this project's own \texttt{Layer} model
+  tracks -- but the four fields it \emph{does} track
+  (\texttt{name}/\texttt{source}/\texttt{frame-color}/\texttt{fill-color})
+  are confirmed present on every real entry. A genuine, reliable import
+  target.
+  \item Its real \texttt{libs.tech/magic/} has $\sim$30 files: the tech
+  file split across five \texttt{.tech} files plus a dozen
+  device-specific \texttt{.tcl} scripts. No generic algorithm
+  "decompiles" real, hand-tuned engineering code like this into a
+  structured schema, and this script doesn't try -- real technology
+  files are copied in verbatim, never parsed, exactly the way
+  \texttt{openmempdk.tech} itself is opaque to the tools that load it.
+  \item Its real \texttt{libs.ref/sg13g2\_pr/} is a single GDS file,
+  not the per-device \texttt{.mag}/\texttt{.spice} split
+  \texttt{cells/\textless Device\textgreater/} uses -- confirmed, not
+  assumed, and handled honestly: linked in as one technology-level
+  reference file, with that fact reported explicitly, rather than
+  fabricating a device split that isn't there.
+  \item Its real DRC deck \texttt{include}s $\sim$25 separate KLayout
+  DRC Ruby-script rule-deck files, with numeric values loaded from a
+  separate JSON config by variable name. Some real checks are a single
+  \texttt{.width()}/\texttt{.space()}/\texttt{.sep()} call feeding
+  directly into \texttt{.output()} -- reliably regex-matchable; others
+  are composite, combining several intermediate variables before one
+  final \texttt{.output()} call -- not reliably matchable by any simple
+  pattern, and reported as skipped rather than guessed at.
+\end{itemize}
+
+Four phases follow directly from this: (A) real layer import from the
+target's \texttt{.lyp}; (B) real technology files linked in verbatim
+under \texttt{projects/\textless name\textgreater/libs.tech/\textless
+tool\textgreater/}; (C) device/cell views linked via the same
+\texttt{element\_scaffold.scaffold\_device\_directories} the New Element
+wizard already uses (Section~\ref{sec:memcreate}), or honestly reported
+and linked as one reference file when no per-device split exists; (D) a
+real, best-effort design-rule extraction, cross-referencing each
+matched value's variable name against a real JSON config when one
+exists, emitting every rule as \texttt{status: placeholder} and every
+unmatched construct as a reported, file:line-tagged skip -- never a
+silent guess. Full function reference in
+Appendix~\ref{app:api:import_open_pdks}.
+
+\subsection{A real, worked example}
+
+Running the importer against a real, local subset of IHP's own SG13G2
+PDK (the \texttt{.lyp}, a handful of real Magic tech/\texttt{.tcl}
+files, its real DRC deck plus two real rule-deck files, its real JSON
+config, and its real GDS-only reference library):
+
+\begin{lstlisting}[caption={Real, captured output of \texttt{python3 scripts/import\_open\_pdks.py \textless path\textgreater\ --name ihp\_sg13g2\_demo --family sg13g2\_pr} against a real, local subset of IHP's own SG13G2 PDK.},label={lst:importlog}]
+Imported into projects/ihp_sg13g2_demo/:
+  layers: 377
+  libs.tech/magic/: 4 file(s)
+  libs.tech/klayout/: 5 file(s)
+  libs.tech/imported_reference/: 1 file(s)
+  note: libs.ref/sg13g2_pr/ has no recognized per-device <family>__<tag>.<ext> split (1 file(s) found across 1 view dir(s)) -- linked as technology-level reference under libs.tech/imported_reference/sg13g2_pr/, not split per device.
+  design rules extracted: 5 (status: placeholder, verify before trusting)
+  design rules skipped (not auto-extracted): 3
+    - libs.tech/klayout/tech/drc/rule_decks/feol/5_1_nwell.drc:44: 'NW.b1' -- .output() on 'nw_b1', which isn't a direct width()/space()/sep() result (a composite or derived check -- not auto-extracted)
+    - libs.tech/klayout/tech/drc/rule_decks/feol/5_1_nwell.drc:41: 'nw_b1_l1' has a real width()/space()/sep() call but no matching .output() found on that exact variable (not auto-extracted)
+    - libs.tech/klayout/tech/drc/rule_decks/feol/5_1_nwell.drc:42: 'nw_b1_l2' has a real width()/space()/sep() call but no matching .output() found on that exact variable (not auto-extracted)
+\end{lstlisting}
+
+The three skipped lines are all the same real rule, \texttt{NW.b1}
+("Min. PWell width between NWell regions"): its real source computes
+two intermediate regions (\texttt{nw\_b1\_l1}, a \texttt{.space()} call;
+\texttt{nw\_b1\_l2}, a \texttt{.sep()} call) and only calls
+\texttt{.output()} on a \emph{third}, derived variable joining them --
+exactly the composite shape Section~\ref{sec:import} described as
+unmatchable, caught here on real source, not a hypothetical. The other
+three real rules in the same file (\texttt{NW.b}, \texttt{NW.f1},
+\texttt{NW.f1.digibnd}) and two from a second file
+(\texttt{Act.a}, \texttt{Act.b}) are each a direct
+check-then-\texttt{.output()} call on the \emph{same} variable, and all
+five were extracted with byte-accurate real values, hand-verified
+against IHP's own real JSON config afterward (\texttt{NW\_b: 0.62},
+\texttt{NW\_f1: 0.62}, \texttt{NW\_f1\_digibnd: 0.24}, matching
+exactly).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/32_import_layers_tab.png}
+  \caption{The Layers tab, real \texttt{ihp\_sg13g2\_demo} project open
+  (window title) after a real import: 377 real layers, each still
+  \texttt{status: placeholder} (real GDS numbers and colors don't make
+  \texttt{plane}/\texttt{stack\_order} real too), \texttt{Notes} recording
+  real provenance.}
+  \label{fig:importlayers}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/33_import_overview_tab.png}
+  \caption{The Overview tab's real completeness scan, now covering
+  \texttt{projects/ihp\_sg13g2\_demo/} instead of \texttt{openmempdk}'s
+  own tree -- 377 layers and 5 design rules, both honestly \texttt{0\%}
+  done (imported, not yet human-verified).}
+  \label{fig:importoverview}
+\end{figure}
+
+A second real bug, distinct from the one already described in
+Section~\ref{sec:multiproject}'s previous subsection, was caught while
+first verifying this example: the design-rule extractor computed the
+mapping from a check's real Ruby variable name (e.g.\ \texttt{nw\_b\_value})
+to its real JSON config key (e.g.\ \texttt{'NW\_b'}), but never actually
+used that mapping when resolving the final numeric value -- every
+extracted rule's \texttt{value} silently stayed \texttt{None} until the
+real, written \texttt{design\_rules.yaml} was compared against the real
+JSON file by hand and the mismatch became obvious. Both bugs are exactly
+the kind of thing this document has tried to surface honestly
+throughout (the DRC section's own deliberate mistake-then-fix,
+Section~\ref{sec:drc}) rather than present a clean final result with the
+real detour omitted.
+
+\clearpage
+% ============================================================
 \section{Conclusion and further work}
 \label{sec:futurework}
 % ============================================================
@@ -1600,9 +1792,9 @@ does not work today.
 Beyond this walkthrough itself, Section~\ref{sec:openpdksformat}
 documents the real open\_pdks format everything above ends up packaged
 into, and Appendix~\ref{app:pythonref} is a reference for every public
-function in the ten Python modules this document has been driving all
-along -- useful once a reader wants to script against this repository
-directly rather than through the Tk GUI.
+function in the twelve Python modules this document has been driving
+all along -- useful once a reader wants to script against this
+repository directly rather than through the Tk GUI.
 
 \appendix
 
@@ -1615,7 +1807,7 @@ importable code -- not the GUI internals underneath each tab
 these modules, per this wizard's own "logic lives outside \texttt{gui/},
 the tab is just list/form/diagram machinery" convention (noted
 explicitly in several of these modules' own docstrings). Scoped to the
-ten modules a script or contributor would actually import: the rule
+twelve modules a script or contributor would actually import: the rule
 database and its persistence (\texttt{models.py}, \texttt{schema.py},
 \texttt{project\_io.py}), final-format generation
 (\texttt{exporters.py}), open\_pdks packaging
@@ -1623,8 +1815,10 @@ database and its persistence (\texttt{models.py}, \texttt{schema.py},
 (\texttt{eda\_tools.py}), the cross-view coherence checker
 (\texttt{check\_cell\_coherence.py}), the symbol file format
 (\texttt{symbol\_format.py}), the Overview tab's completeness scan
-(\texttt{completeness.py}), and new-device directory scaffolding
-(\texttt{element\_scaffold.py}). Signatures use Python's own type-hint
+(\texttt{completeness.py}), new-device directory scaffolding
+(\texttt{element\_scaffold.py}), multi-project path resolution
+(\texttt{project\_paths.py}), and open\_pdks import
+(\texttt{import\_open\_pdks.py}). Signatures use Python's own type-hint
 syntax as written in each module's source.
 
 \begin{small}
@@ -2044,6 +2238,105 @@ be hand-authored or linked in, never fabricated by this step.
   entirely, if it exists -- unconditionally, once called; callers (the
   By Element tab's \emph{Remove} button) must confirm with the user
   first.
+\end{description}
+
+\subsection{\texttt{project\_paths.py}}
+\label{app:api:project_paths}
+
+The single, authoritative definition of the
+\texttt{projects/\textless name\textgreater/} multi-project convention
+(Section~\ref{sec:multiproject}), shared by the wizard and
+\texttt{import\_open\_pdks.py} so the two can never drift apart. One
+dataclass, two functions.
+
+\begin{description}
+  \item[\texttt{ProjectPaths}] Frozen dataclass: \texttt{name},
+  \texttt{is\_default}, \texttt{project\_root} (\texttt{None} for the
+  default project), \texttt{rules\_db\_dir}, \texttt{cells\_dir},
+  \texttt{models\_dir}, \texttt{libs\_tech\_dir} (\texttt{None} for the
+  default project), \texttt{scan\_root} (what
+  \texttt{completeness.overview()} should scan).
+  \item[\texttt{resolve(name: str | None) -> ProjectPaths}] \texttt{None}
+  or the literal string \texttt{"openmempdk"} resolves to today's real,
+  unchanged repository-root paths; any other name resolves to
+  \texttt{projects/\textless name\textgreater/...}. Computes paths only
+  -- creates nothing on disk (a missing \texttt{rules\_db\_dir} already
+  loads as an empty project, which is what makes opening a
+  not-yet-existing name genuinely start a new, blank project).
+  \item[\texttt{activate(paths: ProjectPaths) -> None}] Reassigns
+  \texttt{element\_view}/\texttt{symbol\_view}/\texttt{extracted\_view}/
+  \texttt{new\_element\_wizard}'s \texttt{CELLS\_DIR}/\texttt{REPO\_ROOT}
+  and \texttt{models\_view}/\texttt{parameter\_cards\_view}'s
+  \texttt{MODELS\_DIR} to match \emph{paths}. Must be called before
+  constructing any tab view. Deliberately leaves
+  \texttt{docs\_view.REPO\_ROOT} untouched (the Docs tab always shows
+  this tool's own documentation regardless of active project) and never
+  called at all for the default project (see
+  Section~\ref{sec:multiproject}'s own account of the real test-isolation
+  bug this avoids).
+\end{description}
+
+\subsection{\texttt{import\_open\_pdks.py}}
+\label{app:api:import_open_pdks}
+
+Imports a real, external open\_pdks-format PDK into
+\texttt{projects/\textless name\textgreater/} (Section~\ref{sec:import}).
+Four phase functions, one orchestrator, plus the same
+\texttt{build\_parser}/\texttt{main} CLI shape every standalone script
+in this repository uses.
+
+\begin{description}
+  \item[\texttt{find\_lyp(pdk\_root: Path) -> Path | None}] The first
+  real \texttt{.lyp} found anywhere under the target's
+  \texttt{libs.tech/}.
+  \item[\texttt{import\_layers(pdk\_root: Path, lyp\_path: Path) ->
+  list[Layer]}] Real XML parsing (\texttt{xml.etree.ElementTree}, not
+  string matching) of every \texttt{\textless properties\textgreater}
+  block's name/source/frame-color/fill-color. Deliberately keeps a real
+  \texttt{.lyp}'s own \texttt{\textless name\textgreater} verbatim as
+  \texttt{Layer.name} rather than trying to split it into a
+  name-plus-purpose pair -- real foundry data (confirmed against IHP's
+  own file) uses far more distinct trailing segments than this
+  project's own \texttt{purpose} field was ever meant to enumerate, and
+  splitting on them would risk silently colliding distinct real layers
+  onto the same name.
+  \item[\texttt{link\_tech\_files(pdk\_root: Path, dest\_libs\_tech:
+  Path, dry\_run: bool) -> dict[str, int]}] Verbatim copy of every real
+  file under the target's \texttt{libs.tech/\{magic,klayout,netgen,
+  lef\}/}, preserving internal relative structure, plus a real
+  provenance \texttt{README.md} per tool. Never parses any of it.
+  \item[\texttt{link\_device\_views}] \texttt{(pdk\_root: Path, family:
+  str, cells\_dir: Path, libs\_tech\_dir: Path, dry\_run: bool) ->
+  tuple[dict[str, int], int, list[str]]}. Recognizes the real
+  open\_pdks \texttt{\textless family\textgreater\_\_\textless
+  tag\textgreater.\textless ext\textgreater} naming convention under
+  \texttt{libs.ref/\textless family\textgreater/}; for each device tag
+  found, calls \texttt{element\_scaffold.
+  scaffold\_device\_directories} (Appendix~\ref{app:api:element_scaffold})
+  then copies its real view files in. When no such split is recognized
+  (confirmed real for IHP's own GDS-only \texttt{sg13g2\_pr}), links
+  everything found as one reference file instead and says so.
+  \item[\texttt{extract\_design\_rules}] \texttt{(pdk\_root: Path,
+  drc\_root: Path | None) -> tuple[list[DesignRule], list[str]]}. The
+  real, regex-based, honestly-bounded pattern from
+  Section~\ref{sec:import} -- returns
+  every emitted rule \emph{and} every skipped construct's real
+  file:line, never silently dropping the latter.
+  \item[\texttt{run\_import}] \texttt{(pdk\_root: Path, name: str,
+  family: str | None, dry\_run: bool) -> ImportSummary}. Runs all four
+  phases in order and returns their combined counts. Refuses to import
+  into the literal name \texttt{"openmempdk"}.
+  \item[\texttt{print\_summary(name: str, summary: ImportSummary,
+  dry\_run: bool) -> None}] The real, human-readable report --
+  Listing~\ref{lst:importlog} in Section~\ref{sec:import} is real,
+  captured output of exactly this function.
+  \item[\texttt{build\_parser() -> argparse.ArgumentParser}] The
+  positional \texttt{pdk\_root} plus \texttt{--name}/\texttt{--family}/
+  \texttt{--dry-run} flags.
+  \item[\texttt{main(argv: list[str] | None = None) -> int}] CLI entry
+  point: \texttt{python3 scripts/import\_open\_pdks.py \textless
+  pdk\_root\textgreater\ [--name \textless name\textgreater] [--family
+  \textless family\textgreater] [--dry-run]}.
 \end{description}
 
 \end{small}

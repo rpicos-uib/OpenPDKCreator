@@ -122,7 +122,7 @@ class AppConstructionTests(unittest.TestCase):
                 with mock.patch.object(project_io, "save_program_format") as save_mock, \
                      mock.patch.object(exporters, "export_all", return_value=[]) as export_mock:
                     wizard.save()
-                save_mock.assert_called_once_with(wizard.project)
+                save_mock.assert_called_once_with(wizard.project, wizard.paths.rules_db_dir)
                 export_mock.assert_called_once_with(wizard.project)
 
 

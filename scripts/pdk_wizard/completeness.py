@@ -115,12 +115,18 @@ def repo_scan_summaries(root: Path = REPO_ROOT) -> list[SectionSummary]:
     return summaries
 
 
-def overview(project: Project) -> list[SectionSummary]:
+def overview(project: Project, root: Path = REPO_ROOT) -> list[SectionSummary]:
+    """*root* is the project's own root to scan for open markers --
+    defaults to this tool's own repository root (``openmempdk``'s), but
+    a caller operating on a different project (see
+    ``project_paths.py``) passes that project's own root instead, so
+    the scan covers the active project, not always ``openmempdk``'s."""
+
     return [
         layer_summary(project),
         design_rule_summary(project),
         extraction_parameter_summary(project),
         device_summary(project),
         device_model_summary(project),
-        *repo_scan_summaries(),
+        *repo_scan_summaries(root),
     ]

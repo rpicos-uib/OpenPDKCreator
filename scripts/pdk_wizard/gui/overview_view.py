@@ -74,7 +74,7 @@ class OverviewView(ttk.Frame):
         for row in self.tree.get_children():
             self.tree.delete(row)
         self._summaries_by_iid = {}
-        for i, summary in enumerate(completeness.overview(self.app.project)):
+        for i, summary in enumerate(completeness.overview(self.app.project, root=self.app.paths.scan_root)):
             iid = str(i)
             self._summaries_by_iid[iid] = summary
             kind = "editable here" if summary.editable else "info only"

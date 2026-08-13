@@ -98,5 +98,13 @@
   {
     "file": "31_toolchain_open_pdks_button.png",
     "caption": "The Toolchain tab's toolbar: \\textit{Package as open\\_pdks...} (plus \\textit{Also remove stale files}), calling \\texttt{export\\_open\\_pdks.export\\_all()}/\\texttt{clean\\_stale()} in-process -- no external tool involved, the same footing as \\textit{File \\textgreater\\ Save} (ADR 0014)."
+  },
+  {
+    "file": "32_import_layers_tab.png",
+    "caption": "The Layers tab after a real import from IHP's own SG13G2 PDK -- \\texttt{ihp\\_sg13g2\\_demo} in the window title confirms a non-default project is open."
+  },
+  {
+    "file": "33_import_overview_tab.png",
+    "caption": "The Overview tab's real completeness scan, now covering \\texttt{projects/ihp\\_sg13g2\\_demo/} instead of \\texttt{openmempdk}'s own tree."
   }
 ]
