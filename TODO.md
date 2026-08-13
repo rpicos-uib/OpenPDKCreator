@@ -36,6 +36,15 @@ starting any item below, they are not duplicated here.
       links one `--family`'s device views per run today; a real PDK
       (IHP's SG13G2) can have several (`sg13g2_pr`, `sg13g2_io`,
       `sg13g2_sram`, `sg13g2_stdcell`).
+- [ ] A real, end-to-end example (matching `examples/`'s existing rigor)
+      driving a real EDA tool against an imported project's linked
+      technology files, once one has been imported for real and kept
+      around as a fixture -- this session's IHP import verifications
+      (`projects/ihp_test/`, `projects/ihp_gui_test/`,
+      `projects/ihp_sg13g2_demo/`) were all deliberately deleted
+      afterward since IHP's own data isn't redistributed in this repo;
+      a fixture for this item needs its own, explicitly-kept-around
+      real import. See ADR 0017's Future Work.
 - [x] ~~Wire a real "Package as open_pdks" action into the wizard~~ --
       done: Toolchain tab toolbar, "Package as open_pdks..." button plus
       an "Also remove stale files" checkbox, calling

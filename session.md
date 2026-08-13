@@ -1710,7 +1710,27 @@ regressions.
 ADR 0017's own Future Work section, `TODO.md`, and `CHANGELOG.md` were
 all updated to mark this done, following the same `~~...~~` -- done:
 precedent ADR 0014 set when its own "Package as open_pdks" button was
-wired in.
+wired in. Committed (`b813d8c` in the monorepo) and pushed to the
+standalone GitHub repo (`9369e71` on `main`, via the rsync-over-a-fresh-
+clone flow -- see "How this repo relates to the monorepo" below); the
+old scratch clones this created were cleaned up from `/tmp` afterward.
+
+**A stray background test run produced a false failure signal worth
+recording.** After the push, an old background `unittest discover`
+process (started earlier in the session, before
+`test_import_pdk_dialog.py` existed) finally completed: it reported
+only 200 tests (not 210) and 6 failures/errors, after running for
+~80 minutes -- both figures wildly inconsistent with every other run
+this session. Root cause: it had been racing a second, later
+`unittest discover` invocation against the same Xvnc `:1` display at
+the same time -- concurrent Tk GUI test runs against one shared display
+can spuriously fail (e.g. `winfo_children()[-1]` picking up the wrong
+process's window). A fresh, isolated re-run immediately afterward
+confirmed the real state: **210/210 passing, 42 seconds**, matching
+every prior run exactly. Nothing in the codebase needed fixing --
+worth remembering that a long-running background test result reporting
+a different test count than expected is a signal to distrust it and
+re-run cleanly, not to start debugging a phantom regression.
 
 ## How to resume
 
