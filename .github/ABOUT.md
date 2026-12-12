@@ -1,7 +1,5 @@
 # GitHub metadata
 
-> **Looking for the newer, general toolkit?** See [openPDKcreator](https://github.com/FOSSEDAlab/openpdkcreator-toolkit), which works with open PDKs in general. This repository is the earlier, memristor-specific toolkit.
-
 This directory contains project-maintenance templates for the public OpenPDKCreator repository.
 
 Future additions may include CI workflows for:
