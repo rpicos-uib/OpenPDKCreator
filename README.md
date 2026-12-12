@@ -1,5 +1,7 @@
 # OpenPDKCreator
 
+> **Looking for the newer, general toolkit?** See [openPDKcreator](https://github.com/FOSSEDAlab/openpdkcreator-toolkit), which works with open PDKs in general. This repository is the earlier, memristor-specific toolkit.
+
 OpenPDKCreator is an open-source **PDK-authoring toolkit**: a rule
 database (`rules_db/`), a Tkinter GUI (the PDK Wizard) to edit it, and
 standalone scripts to check the FOSS EDA toolchain, verify cross-view
